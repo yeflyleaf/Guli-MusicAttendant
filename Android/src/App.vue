@@ -1,0 +1,423 @@
+<template>
+  <div class="app-shell">
+    <SplashOverlay
+      v-if="showSplash && settingsStore.isLoaded"
+      :theme="settingsStore.splashTheme"
+      :disabled="isStartup && settingsStore.disableSplashScreen"
+      @finished="handleSplashFinished"
+    />
+
+    <main
+      ref="mainScrollRef"
+      class="main-scroll"
+      :class="{
+        'has-mini-player': Boolean(playerStore.currentSong && !playerStore.showFullPlayer),
+        'startup-hidden': showSplash && isStartup && !settingsStore.disableSplashScreen,
+      }"
+    >
+      <router-view v-slot="{ Component }">
+        <keep-alive :include="['HomeView', 'LocalMusicView', 'FavoritesView', 'RecentlyPlayedView', 'PlaylistsView']" :max="6">
+          <component :is="Component" :key="route.fullPath" />
+        </keep-alive>
+      </router-view>
+    </main>
+
+    <MiniPlayerBar
+      :class="{ 'startup-hidden': showSplash && isStartup && !settingsStore.disableSplashScreen }"
+    />
+    <BottomNav
+      :class="{ 'startup-hidden': showSplash && isStartup && !settingsStore.disableSplashScreen }"
+    />
+
+    <FullPlayerOverlay
+      @open-sleep-timer="openSleepTimer()"
+      @open-song-actions="handleOpenCurrentActions"
+      @open-add-to-playlist="handleOpenCurrentPlaylistAdd"
+    />
+
+    <PlayQueueSheet />
+
+    <SongActionSheet
+      :visible="sheets.songActionVisible"
+      :song="sheets.songActionTarget"
+      :show-remove-from-playlist="sheets.songActionOptions.showRemoveFromPlaylist"
+      :show-remove-from-history="sheets.songActionOptions.showRemoveFromHistory"
+      :show-hide-from-local="sheets.songActionOptions.showHideFromLocal"
+      :show-delete="sheets.songActionOptions.showDelete"
+      @close="closeSongActions()"
+      @action="handleSongAction"
+    />
+
+    <AddToPlaylistSheet
+      :visible="sheets.addToPlaylistVisible"
+      :song-ids="sheets.addToPlaylistIds"
+      :on-added="sheets.addToPlaylistOnAdded"
+      @close="closeAddToPlaylist()"
+    />
+
+    <EditSongModal
+      :visible="sheets.editSongVisible"
+      :song="sheets.editSongTarget"
+      @close="closeEditSong()"
+      @save="handleSaveSongInfo"
+    />
+
+    <LyricsEditorModal
+      :visible="sheets.lyricsEditorVisible"
+      :song="sheets.lyricsEditorTarget"
+      @close="closeLyricsEditor()"
+    />
+
+    <CreatePlaylistModal
+      :visible="sheets.playlistModalVisible"
+      :mode="sheets.playlistModalMode"
+      :initial-name="sheets.playlistModalName"
+      :initial-description="sheets.playlistModalDesc"
+      @close="closePlaylistModal()"
+      @submit="handlePlaylistSubmit"
+    />
+
+    <FolderFilterSheet
+      :visible="sheets.folderFilterVisible"
+      @close="closeFolderFilter()"
+    />
+
+    <SleepTimerSheet
+      :visible="sheets.sleepTimerVisible"
+      @close="closeSleepTimer()"
+    />
+
+    <ConfirmDialog />
+    <ToastContainer />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { App } from '@capacitor/app'
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import AddToPlaylistSheet from '@/components/Base/AddToPlaylistSheet.vue'
+import ConfirmDialog from '@/components/Base/ConfirmDialog.vue'
+import CreatePlaylistModal from '@/components/Base/CreatePlaylistModal.vue'
+import EditSongModal from '@/components/Base/EditSongModal.vue'
+import FolderFilterSheet from '@/components/Base/FolderFilterSheet.vue'
+import LyricsEditorModal from '@/components/Base/LyricsEditorModal.vue'
+import SleepTimerSheet from '@/components/Base/SleepTimerSheet.vue'
+import SongActionSheet, { type SongActionType } from '@/components/Base/SongActionSheet.vue'
+import ToastContainer from '@/components/Base/ToastContainer.vue'
+import BottomNav from '@/components/Layout/BottomNav.vue'
+import FullPlayerOverlay from '@/components/Layout/FullPlayerOverlay.vue'
+import MiniPlayerBar from '@/components/Layout/MiniPlayerBar.vue'
+import PlayQueueSheet from '@/components/Layout/PlayQueueSheet.vue'
+import SplashOverlay from '@/components/Layout/SplashOverlay.vue'
+import { useAudioEngine } from '@/composables/useAudioEngine'
+import { useBackButton } from '@/composables/useBackButton'
+import { showConfirm } from '@/composables/useConfirm'
+import { triggerLightHaptic } from '@/composables/useHaptics'
+import { useMemoryOptimization } from '@/composables/useMemoryOptimization'
+import { useOverlaySheets } from '@/composables/useOverlaySheets'
+import { usePlaybackGuard } from '@/composables/usePlaybackGuard'
+import { showToast } from '@/composables/useToast'
+import { isNativeAndroid } from '@/services/bridge'
+import { useLibraryStore } from '@/stores/library.store'
+import { usePlayerStore } from '@/stores/player.store'
+import { useSettingsStore } from '@/stores/settings.store'
+import { debounce } from '@/utils/debounce'
+
+const route = useRoute()
+const router = useRouter()
+const settingsStore = useSettingsStore()
+const libraryStore = useLibraryStore()
+const playerStore = usePlayerStore()
+const { t } = useI18n()
+
+const { init: initAudioEngine } = useAudioEngine()
+useMemoryOptimization()
+const { confirmPlayIfInvalid } = usePlaybackGuard()
+const {
+  sheets,
+  openSongActions,
+  closeSongActions,
+  openAddToPlaylist,
+  closeAddToPlaylist,
+  openEditSong,
+  closeEditSong,
+  openLyricsEditor,
+  closeLyricsEditor,
+  openSleepTimer,
+  closeSleepTimer,
+  closeFolderFilter,
+  closePlaylistModal,
+  closeTopSheet,
+} = useOverlaySheets()
+
+useBackButton(closeTopSheet)
+
+const showSplash = ref(true)
+const isStartup = ref(true)
+const mainScrollRef = ref<HTMLElement | null>(null)
+const routeScrollPositions = new Map<string, number>()
+
+const removeScrollGuard = router.beforeEach((_to, from) => {
+  if (mainScrollRef.value) {
+    routeScrollPositions.set(from.fullPath, mainScrollRef.value.scrollTop)
+  }
+})
+
+watch(
+  () => route.fullPath,
+  async (path) => {
+    await nextTick()
+    if (mainScrollRef.value) {
+      mainScrollRef.value.scrollTop = routeScrollPositions.get(path) ?? 0
+    }
+  },
+)
+
+const handleSplashFinished = () => {
+  showSplash.value = false
+  isStartup.value = false
+}
+
+const onShowSplash = () => {
+  isStartup.value = false
+  showSplash.value = true
+}
+
+const handleOpenCurrentActions = () => {
+  if (!playerStore.currentSong) return
+  openSongActions(playerStore.currentSong)
+}
+
+const handleOpenCurrentPlaylistAdd = () => {
+  if (!playerStore.currentSong) return
+  openAddToPlaylist([playerStore.currentSong.id])
+}
+
+const handleSongAction = async (type: SongActionType) => {
+  const song = sheets.songActionTarget
+  const options = sheets.songActionOptions
+  closeSongActions()
+  if (!song) return
+
+  switch (type) {
+    case 'play':
+      if (await confirmPlayIfInvalid(song)) {
+        await playerStore.play(song)
+      }
+      break
+    case 'playNext':
+      await playerStore.insertPlayNext(song)
+      showToast(t('player.addedToPlayNext'), 'success')
+      break
+    case 'addToQueue':
+      await playerStore.addToQueue(song)
+      showToast(t('player.addedToQueue'), 'success')
+      break
+    case 'toggleFavorite': {
+      const nextFav = await libraryStore.toggleFavorite(song.id)
+      if (nextFav !== null) {
+        void triggerLightHaptic()
+        showToast(
+          nextFav ? t('favoriteMusic.addedToFavorites') : t('favoriteMusic.removedFromFavorites'),
+          'success',
+        )
+      } else {
+        showToast(t('favoriteMusic.favoriteFailed'), 'error')
+      }
+      break
+    }
+    case 'addToPlaylist':
+      openAddToPlaylist([song.id])
+      break
+    case 'editInfo':
+      openEditSong(song)
+      break
+    case 'importLyrics': {
+      try {
+        const res = await libraryStore.importLyricsForTrack(song.id)
+        if (res.lyrics) {
+          showToast(t('lyrics.importSuccess'), 'success')
+        }
+      } catch {
+        showToast(t('lyrics.importFailed'), 'error')
+      }
+      break
+    }
+    case 'editLyrics':
+      openLyricsEditor(song)
+      break
+    case 'removeFromPlaylist':
+      if (options.onRemoveFromPlaylist) {
+        await options.onRemoveFromPlaylist(song)
+      }
+      break
+    case 'removeFromHistory':
+      if (options.onRemoveFromHistory) {
+        await options.onRemoveFromHistory(song)
+      }
+      break
+    case 'hideFromLocal': {
+      await libraryStore.hideFromLocal(song.id)
+      showToast(t('localMusic.removeSuccess'), 'success')
+      break
+    }
+    case 'delete': {
+      const ok = await showConfirm({
+        message: t('localMusic.confirmDeleteSingle'),
+        type: 'danger',
+      })
+      if (ok) {
+        await libraryStore.deleteMusic(song.id)
+        showToast(t('localMusic.deleteSuccess', { count: 1 }), 'success')
+      }
+      break
+    }
+  }
+}
+
+const handleSaveSongInfo = async (payload: { title: string; artist: string; album: string }) => {
+  const song = sheets.editSongTarget
+  closeEditSong()
+  if (!song) return
+  const ok = await libraryStore.updateMusic(song.id, payload)
+  if (ok) {
+    showToast(t('android.songUpdated'), 'success')
+  }
+}
+
+const handlePlaylistSubmit = async (payload: { name: string; description: string }) => {
+  const submitFn = sheets.playlistModalSubmit
+  closePlaylistModal()
+  if (submitFn) {
+    await submitFn(payload)
+  }
+}
+
+const saveStatusDebounced = debounce(() => {
+  if (settingsStore.rememberPlaybackStatus) {
+    playerStore.savePlaybackStatus()
+  }
+}, 1500)
+
+watch(
+  () => [
+    playerStore.queue.length,
+    playerStore.currentIndex,
+    playerStore.playMode,
+    playerStore.volume,
+    playerStore.isMuted,
+  ],
+  () => saveStatusDebounced(),
+)
+
+let progressInterval: ReturnType<typeof setInterval> | null = null
+watch(
+  () => playerStore.isPlaying,
+  (playing) => {
+    if (playing && settingsStore.rememberPlaybackStatus) {
+      if (progressInterval) clearInterval(progressInterval)
+      progressInterval = setInterval(() => {
+        playerStore.savePlaybackStatus()
+      }, 15000)
+    } else {
+      if (progressInterval) {
+        clearInterval(progressInterval)
+        progressInterval = null
+      }
+      if (settingsStore.rememberPlaybackStatus && playerStore.currentSong) {
+        playerStore.savePlaybackStatus()
+      }
+    }
+  },
+)
+
+let appStateHandle: PluginListenerHandle | null = null
+
+const handleBeforeUnload = () => {
+  if (settingsStore.rememberPlaybackStatus && playerStore.currentSong) {
+    playerStore.savePlaybackStatus()
+  }
+}
+
+onMounted(async () => {
+  window.addEventListener('show-splash-screen', onShowSplash)
+  window.addEventListener('beforeunload', handleBeforeUnload)
+
+  await initAudioEngine()
+
+  if (window.__preloadPromise) {
+    try {
+      await window.__preloadPromise
+    } catch {
+      // Fall through to explicit checks below
+    }
+  }
+
+  if (!settingsStore.isLoaded) {
+    await settingsStore.loadSettings()
+  }
+  if (!libraryStore.isLoaded) {
+    await libraryStore.loadAll()
+  }
+
+  if (settingsStore.rememberPlaybackStatus) {
+    await playerStore.restorePlaybackStatus()
+  }
+
+  if (isNativeAndroid() && settingsStore.autoScan && libraryStore.permissionStatus.granted) {
+    void libraryStore.scanDevice()
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    appStateHandle = await App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        void libraryStore.syncRecentPlayCounts()
+      } else if (settingsStore.rememberPlaybackStatus && playerStore.currentSong) {
+        playerStore.savePlaybackStatus()
+      }
+    })
+  }
+})
+
+onUnmounted(() => {
+  removeScrollGuard()
+  window.removeEventListener('show-splash-screen', onShowSplash)
+  window.removeEventListener('beforeunload', handleBeforeUnload)
+  if (progressInterval) clearInterval(progressInterval)
+  if (appStateHandle) void appStateHandle.remove()
+})
+</script>
+
+<style lang="scss" scoped>
+.app-shell {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--gradient-bg);
+  overflow: hidden;
+}
+
+.main-scroll {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: calc(var(--safe-top) + 14px) 16px calc(var(--bottom-nav-height) + var(--safe-bottom) + 20px);
+
+  &.has-mini-player {
+    padding-bottom: calc(var(--bottom-nav-height) + var(--mini-player-height) + var(--safe-bottom) + 28px);
+  }
+}
+
+.startup-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.25s ease;
+}
+</style>

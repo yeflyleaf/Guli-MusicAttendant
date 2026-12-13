@@ -1,0 +1,103 @@
+/**
+ * 全局样式令牌 (与桌面端主题一脉相承并针对移动端触控优化)
+ */
+
+// 主色调 - 炫彩紫粉渐变
+$primary-color: #8b5cf6;
+$primary-light: #a78bfa;
+$primary-dark: #7c3aed;
+$accent-color: #ec4899;
+$accent-light: #f472b6;
+
+// 背景色 - 深色主题
+$bg-primary: #0f0f1a;
+$bg-secondary: #1a1a2e;
+$bg-tertiary: #16213e;
+$bg-card: rgba(30, 30, 60, 0.65);
+$bg-hover: rgba(139, 92, 246, 0.14);
+
+// 背景色 - 浅色主题
+$bg-primary-light: #ffffff;
+$bg-secondary-light: #f8fafc;
+$bg-tertiary-light: #f1f5f9;
+$bg-card-light: rgba(255, 255, 255, 0.85);
+$bg-hover-light: rgba(139, 92, 246, 0.12);
+
+// 文字颜色 - 深色主题
+$text-primary: #f8fafc;
+$text-secondary: #94a3b8;
+$text-muted: #64748b;
+$text-disabled: #475569;
+
+// 文字颜色 - 浅色主题
+$text-primary-light: #0f172a;
+$text-secondary-light: #475569;
+$text-muted-light: #64748b;
+$text-disabled-light: #cbd5e1;
+
+// 边框颜色
+$border-color: rgba(255, 255, 255, 0.1);
+$border-color-light: rgba(255, 255, 255, 0.05);
+$border-color-hover: rgba(255, 255, 255, 0.2);
+$border-color-active: rgba(139, 92, 246, 0.5);
+
+$border-color-light-theme: rgba(15, 23, 42, 0.14);
+$border-color-light-theme-light: rgba(15, 23, 42, 0.08);
+
+// 功能色
+$success-color: #10b981;
+$warning-color: #f59e0b;
+$error-color: #ef4444;
+$info-color: #3b82f6;
+
+// 阴影
+$shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+$shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+$shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+$shadow-glow: 0 0 20px rgba(139, 92, 246, 0.3);
+$shadow-glow-strong: 0 0 40px rgba(139, 92, 246, 0.5);
+
+// 移动端尺寸
+$bottom-nav-height: 62px;
+$mini-player-height: 64px;
+$border-radius-sm: 8px;
+$border-radius-md: 12px;
+$border-radius-lg: 16px;
+$border-radius-xl: 24px;
+
+// 间距
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+$spacing-xxl: 48px;
+
+// 字体
+$font-family: 'Inter', 'PingFang SC', 'Noto Sans SC', 'Noto Sans Arabic', 'Microsoft YaHei', sans-serif;
+$font-size-xs: 0.857rem;
+$font-size-sm: 0.929rem;
+$font-size-base: 1rem;
+$font-size-md: 1.143rem;
+$font-size-lg: 1.286rem;
+$font-size-xl: 1.571rem;
+$font-size-xxl: 2rem;
+$font-weight-normal: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+
+// 动画
+$transition-fast: 0.15s ease;
+$transition-normal: 0.25s ease;
+$transition-slow: 0.4s ease;
+
+// 层级
+$z-sticky: 100;
+$z-mini-player: 200;
+$z-bottom-nav: 210;
+$z-full-player: 300;
+$z-sheet: 400;
+$z-modal: 500;
+$z-toast: 600;
+$z-splash: 700;

@@ -1,0 +1,104 @@
+@use 'sass:color';
+@use './theme-tokens.scss' as tokens;
+
+:root {
+  --primary-color: #{tokens.$primary-color};
+  --primary-color-rgb:
+    #{color.channel(tokens.$primary-color, 'red', $space: rgb)},
+    #{color.channel(tokens.$primary-color, 'green', $space: rgb)},
+    #{color.channel(tokens.$primary-color, 'blue', $space: rgb)};
+  --primary-light: #{tokens.$primary-light};
+  --primary-dark: #{tokens.$primary-dark};
+  --accent-color: #{tokens.$accent-color};
+
+  --bg-primary: #{tokens.$bg-primary};
+  --bg-primary-rgb:
+    #{color.channel(tokens.$bg-primary, 'red', $space: rgb)},
+    #{color.channel(tokens.$bg-primary, 'green', $space: rgb)},
+    #{color.channel(tokens.$bg-primary, 'blue', $space: rgb)};
+  --bg-secondary: #{tokens.$bg-secondary};
+  --bg-secondary-rgb:
+    #{color.channel(tokens.$bg-secondary, 'red', $space: rgb)},
+    #{color.channel(tokens.$bg-secondary, 'green', $space: rgb)},
+    #{color.channel(tokens.$bg-secondary, 'blue', $space: rgb)};
+  --bg-tertiary: #{tokens.$bg-tertiary};
+  --bg-card: #{tokens.$bg-card};
+  --bg-hover: #{tokens.$bg-hover};
+  --surface-elevated: rgba(22, 24, 44, 0.94);
+  --surface-subtle: rgba(255, 255, 255, 0.06);
+  --switch-track-bg: rgba(255, 255, 255, 0.16);
+
+  --text-primary: #{tokens.$text-primary};
+  --text-secondary: #{tokens.$text-secondary};
+  --text-muted: #{tokens.$text-muted};
+
+  --border-color: #{tokens.$border-color};
+  --border-color-light: #{tokens.$border-color-light};
+  --border-color-hover: #{tokens.$border-color-hover};
+  --border-color-active: #{tokens.$border-color-active};
+
+  --success-color: #{tokens.$success-color};
+  --warning-color: #{tokens.$warning-color};
+  --error-color: #{tokens.$error-color};
+  --info-color: #{tokens.$info-color};
+
+  --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+  --gradient-bg: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+  --gradient-card: linear-gradient(135deg, rgba(139, 92, 246, 0.14) 0%, rgba(236, 72, 153, 0.1) 100%);
+
+  --shadow-sm: #{tokens.$shadow-sm};
+  --shadow-md: #{tokens.$shadow-md};
+  --shadow-lg: #{tokens.$shadow-lg};
+  --shadow-glow: #{tokens.$shadow-glow};
+  --shadow-glow-strong: #{tokens.$shadow-glow-strong};
+
+  --transition-fast: #{tokens.$transition-fast};
+  --transition-normal: #{tokens.$transition-normal};
+
+  --font-size-base: 14px;
+  --bottom-nav-height: #{tokens.$bottom-nav-height};
+  --mini-player-height: #{tokens.$mini-player-height};
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html.light {
+  --primary-color: #{tokens.$primary-dark};
+  --primary-color-rgb:
+    #{color.channel(tokens.$primary-dark, 'red', $space: rgb)},
+    #{color.channel(tokens.$primary-dark, 'green', $space: rgb)},
+    #{color.channel(tokens.$primary-dark, 'blue', $space: rgb)};
+  --primary-light: #{tokens.$primary-light};
+  --primary-dark: #{tokens.$primary-dark};
+
+  --bg-primary: #{tokens.$bg-primary-light};
+  --bg-primary-rgb:
+    #{color.channel(tokens.$bg-primary-light, 'red', $space: rgb)},
+    #{color.channel(tokens.$bg-primary-light, 'green', $space: rgb)},
+    #{color.channel(tokens.$bg-primary-light, 'blue', $space: rgb)};
+  --bg-secondary: #{tokens.$bg-secondary-light};
+  --bg-secondary-rgb:
+    #{color.channel(tokens.$bg-secondary-light, 'red', $space: rgb)},
+    #{color.channel(tokens.$bg-secondary-light, 'green', $space: rgb)},
+    #{color.channel(tokens.$bg-secondary-light, 'blue', $space: rgb)};
+  --bg-tertiary: #{tokens.$bg-tertiary-light};
+  --bg-card: #{tokens.$bg-card-light};
+  --bg-hover: #{tokens.$bg-hover-light};
+  --surface-elevated: rgba(255, 255, 255, 0.96);
+  --surface-subtle: rgba(15, 23, 42, 0.06);
+  --switch-track-bg: rgba(15, 23, 42, 0.22);
+
+  --text-primary: #{tokens.$text-primary-light};
+  --text-secondary: #{tokens.$text-secondary-light};
+  --text-muted: #{tokens.$text-muted-light};
+
+  --border-color: #{tokens.$border-color-light-theme};
+  --border-color-light: #{tokens.$border-color-light-theme-light};
+  --border-color-hover: rgba(15, 23, 42, 0.28);
+  --border-color-active: #{tokens.$border-color-active};
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 8px 32px rgba(15, 23, 42, 0.14);
+  --shadow-glow: 0 0 20px rgba(109, 40, 217, 0.22);
+  --shadow-glow-strong: 0 0 36px rgba(109, 40, 217, 0.34);
+}

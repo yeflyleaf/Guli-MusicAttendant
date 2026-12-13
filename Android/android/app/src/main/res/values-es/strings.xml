@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Guli Música</string>
+    <string name="title_activity_main">Guli Música</string>
+    <string name="unknown_title">Pista desconocida</string>
+    <string name="unknown_artist">Artista desconocido</string>
+    <string name="unknown_album">Álbum desconocido</string>
+</resources>

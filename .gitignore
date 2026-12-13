@@ -1,7 +1,7 @@
-# ╔══════════════════════════════════════════════════════════════════════════╗
-# ║            Guli Music Attendant - Git Ignore Configuration               ║
-# ║                    Electron + Vite + Vue 3 Project                       ║
-# ╚══════════════════════════════════════════════════════════════════════════╝
+# ============================================================================
+#            Guli Music Attendant - Git Ignore Configuration
+#           Electron + Capacitor Android + Vite + Vue 3 Project
+# ============================================================================
 
 # ============================================================================
 #                                   LOGS
@@ -13,10 +13,15 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+firebase-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
-# ESLint output files (generated during linting)
+# ESLint / lint report outputs
 eslint-output.txt
 eslint-result.json
+lint-results-*.html
+lint-results-*.xml
+lint-results-*.sarif
 
 # ============================================================================
 #                               DEPENDENCIES
@@ -24,56 +29,313 @@ eslint-result.json
 node_modules/
 .npm/
 .pnpm-store/
-.yarn/
+.bun/
+.yarn/*
 !.yarn/patches
 !.yarn/plugins
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+.pnp.*
 .node_repl_history
+jspm_packages/
+prebuilds/
 
 # ============================================================================
-#                              BUILD OUTPUT
+#                      FRONTEND / VITE / ELECTRON OUTPUT
 # ============================================================================
 # Vite build output
 dist/
+dist-ssr/
 
 # Electron-Vite build output
 dist-electron/
 dist_electron/
 
-# Electron Builder output
+# Electron Builder output & packages
 release/
 out/
+*.asar
+*.asar.unpacked/
+latest.yml
+latest-mac.yml
+latest-linux.yml
+builder-debug.yml
+builder-effective-config.yaml
 
-# ============================================================================
-#                           ELECTRON INSTALLER FILES
-# ============================================================================
+# Electron & desktop installers
 *.blockmap
 *.dmg
 *.exe
+*.msi
+*.msix
+*.appx
 *.AppImage
 *.deb
 *.rpm
 *.snap
 *.pacman
 *.nupkg
-*.msi
+*.pkg
+*.flatpak
+*.node
+win-unpacked/
+mac/
+mac-arm64/
+mac-universal/
+linux-unpacked/
+linux-arm64-unpacked/
+Crashpad/
+*.dmp
+
+# ============================================================================
+#                     ANDROID / GRADLE / CAPACITOR OUTPUT
+# ============================================================================
+# Gradle cache & build outputs (scoped to Android/android so Frontend/build stays tracked)
+# Note: gradle/wrapper/*, gradlew*, capacitor.settings.gradle, and app/capacitor.build.gradle stay tracked intentionally.
+.gradle/
+.kotlin/
+Android/android/build/
+Android/android/release/
+Android/android/debug/
+Android/android/app/build/
+Android/android/app/release/
+Android/android/app/debug/
+Android/android/bin/
+Android/android/gen/
+Android/android/out/
+Android/android/proguard/
+Android/android/.cxx/
+Android/android/.externalNativeBuild/
+Android/android/app/.cxx/
+Android/android/app/.externalNativeBuild/
+
+# Android Studio / Lint / Fastlane / Profiling artifacts
+Android/android/captures/
+Android/android/.navigation/
+Android/android/lint/intermediates/
+Android/android/lint/generated/
+Android/android/lint/outputs/
+Android/android/lint/tmp/
+Android/android/freeline.py
+Android/android/freeline/
+Android/android/freeline_project_description.json
+Android/android/fastlane/report.xml
+Android/android/fastlane/Preview.html
+Android/android/fastlane/screenshots/
+Android/android/fastlane/test_output/
+output-metadata.json
+
+# Local Android SDK & machine-specific configuration
+local.properties
+
+# Capacitor synced & auto-generated mobile files
+Android/android/capacitor-cordova-android-plugins/
+Android/android/app/src/main/assets/public/
+Android/android/app/src/main/assets/capacitor.config.json
+Android/android/app/src/main/assets/capacitor.plugins.json
+Android/android/app/src/main/res/xml/config.xml
+Android/ios/App/App/public/
+Android/ios/App/App/capacitor.config.json
+Android/ios/App/App/capacitor.plugins.json
+Android/ios/App/build/
+Android/ios/App/Pods/
+Android/ios/DerivedData/
+Android/ios/capacitor-cordova-ios-plugins/
+
+# Android / iOS packages, compiled bytecode & JVM dumps
+*.apk
+*.apks
+*.aab
+*.aar
+*.idsig
+*.obb
+*.ap_
+*.ipa
+*.xcarchive/
+*.dSYM/
+*.dSYM.zip
+*.dex
+*.class
+*.hprof
+*.jfr
+*.trace
+hs_err_pid*
+replay_pid*
+
+# ============================================================================
+#                  SIGNING KEYS, CERTIFICATES & CREDENTIALS
+# ============================================================================
+*.jks
+*.keystore
+*.bks
+*.p12
+*.pkcs12
+*.pfx
+*.pem
+*.key
+*.p8
+*.der
+*.csr
+*.cert
+*.crt
+*.cer
+*.mobileprovision
+keystore.properties
+key.properties
+secrets.properties
+signing.properties
+release.properties
+local.defaults.properties
+upload-keystore.*
+play-store-*.json
+google-play-*.json
+google-services.json
+GoogleService-Info.plist
+
+# ============================================================================
+#                      ENVIRONMENT VARIABLES & LOCAL CONFIG
+# ============================================================================
+.env
+.env.*
+!.env.example
+!.env.development.example
+!.env.production.example
+!.env.local.example
+!.env.template
+!.env.sample
+
+*.local
+*.local.json
+*.local.yaml
+*.local.yml
 
 # ============================================================================
 #                              RUNTIME DATA
 # ============================================================================
-# SQLite databases
+# SQLite databases & WAL/SHM journal files
 *.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
 *.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
 *.db
 *.db-journal
 *.db-shm
 *.db-wal
+*.db3
+*.s3db
+*.sl3
+*.ldb
 
-# Application data (user-specific, generated at runtime)
-# Note: Keep project-required data directories tracked
+# Application data directories (user-specific, generated at runtime)
 Frontend/data/
+Android/data/
+
+# ============================================================================
+#                       TYPESCRIPT, VITE & TOOLING CACHES
+# ============================================================================
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+tsconfig.*.tsbuildinfo
+
+.vite/
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+vite.config.mts.timestamp-*
+electron.vite.config.*.timestamp-*
+*.timestamp-*-*.mjs
+*.timestamp-*-*.cjs
+
+.cache/
+.tmp/
+.temp/
+.parcel-cache/
+.turbo/
+.rollup.cache/
+.rolldown/
+.eslintcache
+.stylelintcache
+.prettiercache
+.sass-cache/
+*.tgz
+
+# ============================================================================
+#                                TESTING
+# ============================================================================
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+.vitest/
+__snapshots__/
+__screenshots__/
+cypress/videos/
+cypress/screenshots/
+*.exec
+*.ec
+blob-report/
+
+# ============================================================================
+#                         IDEs, EDITORS & AI TOOLING
+# ============================================================================
+# JetBrains IDEs (WebStorm, IntelliJ, Android Studio, etc.)
+.idea/
+*.iml
+*.ipr
+*.iws
+vcs.xml
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Visual Studio
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.user
+*.userprefs
+*.vcxproj.user
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Neovim
+*.sw[a-p]
+Session.vim
+.netrwhist
+/tags
+
+# Xcode / iOS IDE
+xcuserdata/
+*.xcuserdata/
+
+# Emacs
+\#*\#
+.projectile
+*.elc
+auto-save-list/
+tramp
+.cask/
+
+# Atom & JetBrains Fleet
+.atom/
+.fleet/
+
+# Local AI assistant scratch & personal settings
+.gemini/
+.codex/
+.aider*
+.cursor/
+.claude/settings.local.json
+CLAUDE.local.md
 
 # ============================================================================
 #                               OS FILES
@@ -106,105 +368,13 @@ $RECYCLE.BIN/
 *~
 .directory
 .Trash-*
-
-# ============================================================================
-#                          ENVIRONMENT VARIABLES
-# ============================================================================
-.env
-.env.*
-!.env.example
-!.env.development.example
-!.env.production.example
-!.env.local.example
-
-# ============================================================================
-#                            IDEs & EDITORS
-# ============================================================================
-# JetBrains IDEs (WebStorm, IntelliJ, etc.)
-.idea/
-*.iml
-*.ipr
-*.iws
-
-# VS Code
-# Note: .vscode is kept for shared settings; uncomment to ignore
-# .vscode/
-# *.code-workspace
-
-# Visual Studio
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.user
-*.userprefs
-*.vcxproj.user
-.vscode/
-
-# Sublime Text
-*.sublime-project
-*.sublime-workspace
-
-# Vim / Neovim
-*.sw?
-*.swp
-*.swo
-*.swn
-Session.vim
-.netrwhist
-tags
-
-# Emacs
-\#*\#
-.projectile
-*.elc
-auto-save-list/
-tramp
-.cask/
-
-# Atom
-.atom/
-
-# ============================================================================
-#                              TYPESCRIPT
-# ============================================================================
-*.tsbuildinfo
-tsconfig.tsbuildinfo
-tsconfig.*.tsbuildinfo
-
-# ============================================================================
-#                                 VITE
-# ============================================================================
-*.local
-.vite/
-vite.config.js.timestamp-*
-vite.config.ts.timestamp-*
-
-# ============================================================================
-#                                TESTING
-# ============================================================================
-coverage/
-.nyc_output/
-test-results/
-playwright-report/
-playwright/.cache/
-.vitest/
-__snapshots__/
-
-# ============================================================================
-#                                 CACHE
-# ============================================================================
-.cache/
-.parcel-cache/
-.turbo/
-.eslintcache
-.stylelintcache
-.prettiercache
-*.tgz
+.fuse_hidden*
+.nfs*
 
 # ============================================================================
 #                            TEMPORARY FILES
 # ============================================================================
+# Temporary & Patch Files
 *.bak
 *.tmp
 *.temp
@@ -212,32 +382,34 @@ __snapshots__/
 *.seed
 *.pid.lock
 *.orig
+*.rej
+~$*
 
 # ============================================================================
-#                              DOCUMENTATION
+#                          LOCAL / PERSONAL DOCUMENTS
+# ============================================================================
+*.txt
+!LICENSE.txt
+!NOTICE.txt
+!**/robots.txt
+!**/CMakeLists.txt
+!requirements.txt
+*.doc
+*.docx
+*.pdf
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+
+# ============================================================================
+#                             OPTIONAL: LOCK FILES
 # ============================================================================
 # Generated documentation (uncomment if applicable)
 # docs/.vitepress/dist/
 # docs/.vitepress/cache/
 
-# ============================================================================
-#                           OPTIONAL: LOCK FILES
-# ============================================================================
 # Uncomment the lock files you want to ignore (not recommended for reproducibility)
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
-
-# ============================================================================
-#                              LOCAL CONFIG
-# ============================================================================
-# Local configuration files that should not be committed
-*.local.json
-*.local.yaml
-*.local.yml
-
-
-
-*.txt
-*.docx
-*.pdf

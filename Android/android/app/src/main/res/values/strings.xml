@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Guli Music</string>
+    <string name="title_activity_main">Guli Music</string>
+    <string name="unknown_title">Unknown Track</string>
+    <string name="unknown_artist">Unknown Artist</string>
+    <string name="unknown_album">Unknown Album</string>
+    <string name="package_name" translatable="false">com.guli.musicattendant</string>
+    <string name="custom_url_scheme" translatable="false">com.guli.musicattendant</string>
+</resources>
