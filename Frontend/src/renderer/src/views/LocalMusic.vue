@@ -1,42 +1,70 @@
 <template>
   <div class="local-music-view">
-    <!-- 页面标题和操作栏 -->
-    <div class="page-header">
+    <!-- 顶部聚光灯页头 -->
+    <div class="spotlight-header craft-surface">
+      <div class="header-glow" aria-hidden="true"></div>
       <div class="header-left">
-        <h1 class="page-title">{{ $t('localMusic.title') }}</h1>
-        <span class="music-count">{{ $t('common.total') }} {{ libraryStore.musicCount }} {{ $t('common.songs') }}</span>
+        <div class="header-badge">
+          <el-icon><Headset /></el-icon>
+        </div>
+        <div>
+          <div class="title-row">
+            <h1 class="page-title">{{ $t('localMusic.title') }}</h1>
+            <span class="count-pill">
+              {{ libraryStore.musicCount }} {{ $t('common.songs') }}
+            </span>
+          </div>
+        </div>
       </div>
+
       <div class="header-right">
         <SearchBar class="local-search" />
+
+        <!-- 列表 / 黑胶网格切换器 -->
+        <div class="view-mode-switch">
+          <el-tooltip :content="$t('localMusic.viewList')" placement="bottom">
+            <button
+              type="button"
+              class="mode-btn"
+              :class="{ active: viewMode === 'list' }"
+              @click="viewMode = 'list'"
+            >
+              <el-icon><List /></el-icon>
+            </button>
+          </el-tooltip>
+          <el-tooltip :content="$t('localMusic.viewGrid')" placement="bottom">
+            <button
+              type="button"
+              class="mode-btn"
+              :class="{ active: viewMode === 'grid' }"
+              @click="viewMode = 'grid'"
+            >
+              <el-icon><Grid /></el-icon>
+            </button>
+          </el-tooltip>
+        </div>
+
         <el-button @click="handleRefresh" :loading="isRefreshing">
-          <el-icon>
-            <Refresh />
-          </el-icon>
-          {{ $t('common.refresh') || '刷新' }}
+          <el-icon><Refresh /></el-icon>
+          {{ $t('common.refresh') }}
         </el-button>
         <el-button @click="handleScanFolder">
-          <el-icon>
-            <FolderAdd />
-          </el-icon>
+          <el-icon><FolderAdd /></el-icon>
           {{ $t('settings.library.addFolder') }}
         </el-button>
         <el-button :type="isEditMode ? 'primary' : 'default'" @click="toggleEditMode">
-          <el-icon>
-            <Edit />
-          </el-icon>
+          <el-icon><Edit /></el-icon>
           {{ isEditMode ? $t('common.done') : $t('common.edit') }}
         </el-button>
         <el-button type="primary" @click="handlePlayAll" :disabled="musicList.length === 0">
-          <el-icon>
-            <VideoPlay />
-          </el-icon>
+          <el-icon><VideoPlay /></el-icon>
           {{ $t('localMusic.playAll') }}
         </el-button>
       </div>
     </div>
 
     <!-- 编辑模式工具栏 -->
-    <div class="toolbar" v-if="isEditMode">
+    <div v-if="isEditMode" class="toolbar craft-surface">
       <div class="toolbar-left">
         <el-checkbox v-model="selectAll" :indeterminate="isIndeterminate" @change="handleSelectAll">
           {{ $t('common.selectAll') }}
@@ -47,133 +75,196 @@
       </div>
     </div>
 
-    <!-- 歌曲列表 -->
+    <!-- 歌曲列表 / 网格容器 -->
     <div class="music-list">
-      <!-- 标准列表渲染（配合 keep-alive 持久化 DOM） -->
       <div class="list-content" ref="scrollContainer">
-        <div class="list-header">
-          <span class="col-index">#</span>
-          <span class="col-title sortable" :class="{ active: sortBy === 'title' }" @click="handleSort('title')"
-            v-if="settingsStore.localMusicHeaders.includes('title')">
-            {{ $t('settings.appearance.headerTitle') }}
-            <el-icon v-if="sortBy === 'title'" class="sort-icon">
-              <ArrowUp v-if="sortOrder === 'ASC'" />
-              <ArrowDown v-else />
-            </el-icon>
-          </span>
-          <span class="col-artist sortable" :class="{ active: sortBy === 'artist' }" @click="handleSort('artist')"
-            v-if="settingsStore.localMusicHeaders.includes('artist')">
-            {{ $t('settings.appearance.headerArtist') }}
-            <el-icon v-if="sortBy === 'artist'" class="sort-icon">
-              <ArrowUp v-if="sortOrder === 'ASC'" />
-              <ArrowDown v-else />
-            </el-icon>
-          </span>
-          <span class="col-album" v-if="settingsStore.localMusicHeaders.includes('album')">{{
-            $t('settings.appearance.headerAlbum') }}</span>
-          <span class="col-duration sortable" :class="{ active: sortBy === 'duration' }" @click="handleSort('duration')"
-            v-if="settingsStore.localMusicHeaders.includes('duration')">
-            {{ $t('settings.appearance.headerDuration') }}
-            <el-icon v-if="sortBy === 'duration'" class="sort-icon">
-              <ArrowUp v-if="sortOrder === 'ASC'" />
-              <ArrowDown v-else />
-            </el-icon>
-          </span>
-          <span class="col-created sortable" :class="{ active: sortBy === 'created_at' }"
-            @click="handleSort('created_at')" v-if="settingsStore.localMusicHeaders.includes('created_at')">
-            {{ $t('settings.appearance.headerCreatedAt') }}
-            <el-icon v-if="sortBy === 'created_at'" class="sort-icon">
-              <ArrowUp v-if="sortOrder === 'ASC'" />
-              <ArrowDown v-else />
-            </el-icon>
-          </span>
-          <span class="col-actions"></span>
-        </div>
-        <div v-for="(song, index) in visibleMusicList" :key="song.id" class="list-item" :class="{
-          active: playerStore.currentSong?.id === song.id,
-          selected: selectedIds.has(song.id),
-          invalid: libraryStore.invalidMusicIds.has(song.id),
-          missing: libraryStore.missingFileIds.has(song.id)
-        }" @dblclick="handlePlay(song, index)">
-          <span class="col-index">
-            <el-checkbox v-if="isEditMode" :model-value="selectedIds.has(song.id)"
-              @change="handleSelect(song.id, $event as boolean)" @click.stop />
-            <span class="index-num" v-show="!isEditMode || !selectedIds.has(song.id)">
-              <el-icon v-if="playerStore.currentSong?.id === song.id && playerStore.isPlaying">
-                <MusicPlay />
+        <!-- 列表视图 -->
+        <template v-if="viewMode === 'list'">
+          <div class="list-header craft-surface">
+            <span class="col-index">#</span>
+            <span
+              v-if="settingsStore.localMusicHeaders.includes('title')"
+              class="col-title sortable"
+              :class="{ active: sortBy === 'title' }"
+              @click="handleSort('title')"
+            >
+              {{ $t('settings.appearance.headerTitle') }}
+              <el-icon v-if="sortBy === 'title'" class="sort-icon">
+                <ArrowUp v-if="sortOrder === 'ASC'" />
+                <ArrowDown v-else />
               </el-icon>
-              <span v-else>{{ index + 1 }}</span>
             </span>
-          </span>
-
-          <div class="col-title" v-if="settingsStore.localMusicHeaders.includes('title')">
-            <div class="song-cover-small">
-              <img v-if="song.cover_path && song.cover_path.length > 5"
-                :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`" alt="" loading="lazy" />
-              <el-icon v-else>
-                <Headset />
+            <span
+              v-if="settingsStore.localMusicHeaders.includes('artist')"
+              class="col-artist sortable"
+              :class="{ active: sortBy === 'artist' }"
+              @click="handleSort('artist')"
+            >
+              {{ $t('settings.appearance.headerArtist') }}
+              <el-icon v-if="sortBy === 'artist'" class="sort-icon">
+                <ArrowUp v-if="sortOrder === 'ASC'" />
+                <ArrowDown v-else />
               </el-icon>
-            </div>
-            <div class="song-info">
-              <div class="song-name-wrapper">
-                <span class="song-name truncate" :title="song.title">{{ song.title }}</span>
-                <!-- 文件不存在警告 -->
-                <el-tooltip v-if="libraryStore.missingFileIds.has(song.id)"
-                  :content="$t('localMusic.missingFileTooltip')" placement="top">
-                  <el-icon class="missing-icon">
-                    <WarningFilled />
-                  </el-icon>
-                </el-tooltip>
-                <!-- 不在有效文件夹中警告 -->
-                <el-tooltip v-else-if="libraryStore.invalidMusicIds.has(song.id)"
-                  :content="$t('localMusic.invalidPathTooltip')" placement="top">
-                  <el-icon class="invalid-icon">
-                    <WarningFilled />
-                  </el-icon>
-                </el-tooltip>
+            </span>
+            <span v-if="settingsStore.localMusicHeaders.includes('album')" class="col-album">
+              {{ $t('settings.appearance.headerAlbum') }}
+            </span>
+            <span
+              v-if="settingsStore.localMusicHeaders.includes('duration')"
+              class="col-duration sortable"
+              :class="{ active: sortBy === 'duration' }"
+              @click="handleSort('duration')"
+            >
+              {{ $t('settings.appearance.headerDuration') }}
+              <el-icon v-if="sortBy === 'duration'" class="sort-icon">
+                <ArrowUp v-if="sortOrder === 'ASC'" />
+                <ArrowDown v-else />
+              </el-icon>
+            </span>
+            <span
+              v-if="settingsStore.localMusicHeaders.includes('created_at')"
+              class="col-created sortable"
+              :class="{ active: sortBy === 'created_at' }"
+              @click="handleSort('created_at')"
+            >
+              {{ $t('settings.appearance.headerCreatedAt') }}
+              <el-icon v-if="sortBy === 'created_at'" class="sort-icon">
+                <ArrowUp v-if="sortOrder === 'ASC'" />
+                <ArrowDown v-else />
+              </el-icon>
+            </span>
+            <span class="col-actions"></span>
+          </div>
+
+          <div
+            v-for="(song, index) in visibleMusicList"
+            :key="song.id"
+            class="list-item"
+            :class="{
+              active: playerStore.currentSong?.id === song.id,
+              selected: selectedIds.has(song.id),
+              invalid: libraryStore.invalidMusicIds.has(song.id),
+              missing: libraryStore.missingFileIds.has(song.id)
+            }"
+            @dblclick="handlePlay(song, index)"
+          >
+            <span class="col-index">
+              <el-checkbox
+                v-if="isEditMode"
+                :model-value="selectedIds.has(song.id)"
+                @change="handleSelect(song.id, $event as boolean)"
+                @click.stop
+              />
+              <span class="index-num" v-show="!isEditMode || !selectedIds.has(song.id)">
+                <el-icon v-if="playerStore.currentSong?.id === song.id && playerStore.isPlaying">
+                  <MusicPlay />
+                </el-icon>
+                <span v-else>{{ index + 1 }}</span>
+              </span>
+            </span>
+
+            <div class="col-title" v-if="settingsStore.localMusicHeaders.includes('title')">
+              <div class="song-cover-small" @click.stop="handlePlay(song, index)">
+                <img
+                  v-if="song.cover_path && song.cover_path.length > 5"
+                  :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`"
+                  alt=""
+                  loading="lazy"
+                />
+                <el-icon v-else><Headset /></el-icon>
+                <span class="cover-play-hover">
+                  <el-icon><VideoPlay /></el-icon>
+                </span>
+              </div>
+              <div class="song-info">
+                <div class="song-name-wrapper">
+                  <span class="song-name truncate" :title="song.title">{{ song.title }}</span>
+                  <el-tooltip
+                    v-if="libraryStore.missingFileIds.has(song.id)"
+                    :content="$t('localMusic.missingFileTooltip')"
+                    placement="top"
+                  >
+                    <el-icon class="missing-icon"><WarningFilled /></el-icon>
+                  </el-tooltip>
+                  <el-tooltip
+                    v-else-if="libraryStore.invalidMusicIds.has(song.id)"
+                    :content="$t('localMusic.invalidPathTooltip')"
+                    placement="top"
+                  >
+                    <el-icon class="invalid-icon"><WarningFilled /></el-icon>
+                  </el-tooltip>
+                </div>
               </div>
             </div>
-          </div>
 
-          <span class="col-artist truncate" :title="song.artist"
-            v-if="settingsStore.localMusicHeaders.includes('artist')">{{ song.artist }}</span>
-          <span class="col-album truncate" :title="song.album"
-            v-if="settingsStore.localMusicHeaders.includes('album')">{{ song.album }}</span>
-          <span class="col-duration" v-if="settingsStore.localMusicHeaders.includes('duration')">{{
-            formatDuration(song.duration) }}</span>
-          <span class="col-created" v-if="settingsStore.localMusicHeaders.includes('created_at')">{{
-            formatRelativeTime(song.created_at) }}</span>
+            <span
+              v-if="settingsStore.localMusicHeaders.includes('artist')"
+              class="col-artist truncate"
+              :title="song.artist"
+            >
+              {{ song.artist }}
+            </span>
+            <span
+              v-if="settingsStore.localMusicHeaders.includes('album')"
+              class="col-album truncate"
+              :title="song.album"
+            >
+              {{ song.album }}
+            </span>
+            <span v-if="settingsStore.localMusicHeaders.includes('duration')" class="col-duration">
+              {{ formatDuration(song.duration) }}
+            </span>
+            <span v-if="settingsStore.localMusicHeaders.includes('created_at')" class="col-created">
+              {{ formatRelativeTime(song.created_at) }}
+            </span>
 
-          <div class="col-actions">
-            <el-icon class="action-btn" :class="{ active: song.is_favorite }"
-              @click.stop="handleToggleFavorite(song.id)">
-              <StarFilled v-if="song.is_favorite" />
-              <Star v-else />
-            </el-icon>
-            <el-dropdown trigger="click" @command="handleCommand($event, song)">
-              <el-icon class="action-btn" @click.stop>
-                <MoreFilled />
-              </el-icon>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="play">{{ $t('player.play') || '播放' }}</el-dropdown-item>
-                  <el-dropdown-item command="playNext">{{ $t('player.playNext') || '下一首播放' }}</el-dropdown-item>
-                  <el-dropdown-item command="addToQueue">{{ $t('player.addToQueue') }}</el-dropdown-item>
-                  <el-dropdown-item command="addToPlaylist">{{ $t('playlist.addToPlaylist') }}</el-dropdown-item>
-                  <el-dropdown-item command="showInFolder">{{ $t('localMusic.showInFolder') || '在文件夹中显示'
-                    }}</el-dropdown-item>
-                  <el-dropdown-item command="delete" divided>{{ $t('common.delete') }}</el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <div class="col-actions">
+              <button
+                type="button"
+                class="action-pill-btn"
+                :class="{ active: song.is_favorite }"
+                @click.stop="handleToggleFavorite(song.id)"
+              >
+                <el-icon>
+                  <StarFilled v-if="song.is_favorite" />
+                  <Star v-else />
+                </el-icon>
+              </button>
+              <el-dropdown trigger="click" @command="handleCommand($event, song)">
+                <button type="button" class="action-pill-btn" @click.stop>
+                  <el-icon><MoreFilled /></el-icon>
+                </button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="play">{{ $t('player.play') }}</el-dropdown-item>
+                    <el-dropdown-item command="playNext">{{ $t('player.playNext') }}</el-dropdown-item>
+                    <el-dropdown-item command="addToQueue">{{ $t('player.addToQueue') }}</el-dropdown-item>
+                    <el-dropdown-item command="addToPlaylist">{{ $t('playlist.addToPlaylist') }}</el-dropdown-item>
+                    <el-dropdown-item command="showInFolder">{{ $t('localMusic.showInFolder') }}</el-dropdown-item>
+                    <el-dropdown-item command="delete" divided>{{ $t('common.delete') }}</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </div>
+        </template>
+
+        <!-- 黑胶网格视图 -->
+        <div v-else-if="visibleMusicList.length > 0" class="vinyl-songs-grid">
+          <SongCard
+            v-for="(song, index) in visibleMusicList"
+            :key="song.id"
+            :song="song"
+            :selected="isEditMode && selectedIds.has(song.id)"
+            @play="handleCardClick(song, index)"
+            @play-next="handleQuickPlayNext"
+            @toggle-favorite="(s) => handleToggleFavorite(s.id)"
+          />
         </div>
 
         <!-- 空状态 -->
         <div v-if="musicList.length === 0" class="empty-state">
-          <el-icon class="empty-icon">
-            <FolderOpened />
-          </el-icon>
+          <el-icon class="empty-icon"><FolderOpened /></el-icon>
           <p>{{ $t('localMusic.noMusic') }}</p>
         </div>
       </div>
@@ -187,6 +278,7 @@
 <script setup lang="ts">
 import AddToPlaylistDialog from '@/components/Base/AddToPlaylistDialog.vue'
 import SearchBar from '@/components/Base/SearchBar.vue'
+import SongCard from '@/components/Base/SongCard.vue'
 import { showConfirm } from '@/hooks/useConfirm'
 import { useIpc } from '@/hooks/useIpc'
 import { useLibraryStore } from '@/store/library.store'
@@ -201,7 +293,9 @@ import {
   Edit,
   FolderAdd,
   FolderOpened,
+  Grid,
   Headset,
+  List,
   MoreFilled,
   Refresh,
   Star,
@@ -213,18 +307,18 @@ import { ElMessage } from 'element-plus'
 import { computed, h, nextTick, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave } from 'vue-router'
-// 定义组件名称，用于 keep-alive 的 include 匹配
+
 defineOptions({
   name: 'LocalMusic'
 })
 
-// 自定义播放中图标组件（使用 render 函数避免运行时编译）
 const MusicPlay = {
   render() {
     return h('svg', {
       viewBox: '0 0 24 24',
       fill: 'currentColor',
-      innerHTML: '<rect x="6" y="4" width="4" height="16"><animate attributeName="height" values="16;8;16" dur="0.6s" repeatCount="indefinite"/></rect><rect x="14" y="4" width="4" height="16"><animate attributeName="height" values="8;16;8" dur="0.6s" repeatCount="indefinite"/></rect>'
+      innerHTML:
+        '<rect x="6" y="4" width="4" height="16"><animate attributeName="height" values="16;8;16" dur="0.6s" repeatCount="indefinite"/></rect><rect x="14" y="4" width="4" height="16"><animate attributeName="height" values="8;16;8" dur="0.6s" repeatCount="indefinite"/></rect>'
     })
   }
 }
@@ -235,11 +329,10 @@ const settingsStore = useSettingsStore()
 const { t } = useI18n()
 const { selectFolder, scanFolder, scanAllFolders, showInFolder } = useIpc()
 
-// 滚动容器引用和滚动位置保存
+const viewMode = ref<'list' | 'grid'>('list')
 const scrollContainer = ref<HTMLElement | null>(null)
 const savedScrollTop = ref(0)
 
-// 路由离开前保存滚动位置
 onBeforeRouteLeave((_to, _from, next) => {
   if (scrollContainer.value) {
     savedScrollTop.value = scrollContainer.value.scrollTop
@@ -247,7 +340,6 @@ onBeforeRouteLeave((_to, _from, next) => {
   next()
 })
 
-// 组件被 keep-alive 激活时恢复滚动位置
 onActivated(() => {
   nextTick(() => {
     if (scrollContainer.value && savedScrollTop.value > 0) {
@@ -256,71 +348,50 @@ onActivated(() => {
   })
 })
 
-// 排序
 const sortBy = ref('created_at')
 const sortOrder = ref<'ASC' | 'DESC'>('DESC')
 
-// 处理排序点击
 const handleSort = (field: string) => {
   if (sortBy.value === field) {
-    // 同一列点击切换排序方向
     sortOrder.value = sortOrder.value === 'ASC' ? 'DESC' : 'ASC'
   } else {
-    // 不同列点击，设置新的排序字段，根据字段类型设置默认排序方向
     sortBy.value = field
-    // 时间类型默认降序，其他默认升序
     sortOrder.value = field === 'created_at' ? 'DESC' : 'ASC'
   }
 }
 
-// 选择状态
 const selectedIds = ref<Set<number>>(new Set())
 const selectAll = ref(false)
-
-// 编辑模式
 const isEditMode = ref(false)
+
 const toggleEditMode = () => {
   isEditMode.value = !isEditMode.value
   if (!isEditMode.value) {
-    // 退出编辑模式时清空选择
     selectedIds.value = new Set()
     selectAll.value = false
   }
 }
 
-// 添加到歌单对话框状态
 const showAddToPlaylistDialog = ref(false)
 const selectedSongForPlaylist = ref<Music | null>(null)
 const isIndeterminate = computed(() => {
   return selectedIds.value.size > 0 && selectedIds.value.size < musicList.value.length
 })
 
-/**
- * 英文优先排序比较函数
- * 英文字符排在中文字符前面
- */
 const compareWithEnglishFirst = (strA: string, strB: string): number => {
   const a = strA || ''
   const b = strB || ''
-
-  // 判断首字符是否为ASCII（英文/数字/符号）
   const aIsAscii = a.charCodeAt(0) < 128
   const bIsAscii = b.charCodeAt(0) < 128
-
-  // 如果一个是英文一个是中文，英文优先
   if (aIsAscii && !bIsAscii) return -1
   if (!aIsAscii && bIsAscii) return 1
-
-  // 同类型使用 localeCompare 比较
   return a.localeCompare(b, 'zh-CN')
 }
 
-// 音乐列表（根据排序方式和排序方向排序）
 const musicList = computed(() => {
   const list = [...libraryStore.displayMusic]
   const isAsc = sortOrder.value === 'ASC'
 
-  // 客户端排序，支持升序/降序，英文优先
   switch (sortBy.value) {
     case 'title':
       return list.sort((a, b) => {
@@ -351,25 +422,17 @@ const musicList = computed(() => {
   }
 })
 
-// 渐进式渲染：解决首次进入页面时的卡顿问题
-// 先渲染少量数据，然后异步渲染剩余数据
 const renderLimit = ref(20)
-const visibleMusicList = computed(() => {
-  return musicList.value.slice(0, renderLimit.value)
-})
+const visibleMusicList = computed(() => musicList.value.slice(0, renderLimit.value))
 
-
-// 渐进式渲染函数
 let isRendering = false
 const startProgressiveRender = () => {
   if (isRendering) return
-
   const total = musicList.value.length
   if (total === 0 || renderLimit.value >= total) return
 
   isRendering = true
-  const batchSize = 40 // 每帧渲染的数量
-
+  const batchSize = 40
   const renderNextBatch = () => {
     const currentTotal = musicList.value.length
     if (renderLimit.value < currentTotal) {
@@ -379,121 +442,114 @@ const startProgressiveRender = () => {
       isRendering = false
     }
   }
-
   requestAnimationFrame(renderNextBatch)
 }
 
 onMounted(() => {
-  // 延迟执行全量渲染，确保页面切换动画完成
   setTimeout(() => {
     startProgressiveRender()
   }, 300)
 })
 
-// 监听音乐列表变化（处理生产环境下数据异步加载的情况）
-watch(() => musicList.value.length, (newLen, oldLen) => {
-  if (newLen > 0 && (oldLen === 0 || oldLen === undefined)) {
-    // 数据首次加载完成，开始渐进式渲染
-    setTimeout(() => {
+watch(
+  () => musicList.value.length,
+  (newLen, oldLen) => {
+    if (newLen > 0 && (oldLen === 0 || oldLen === undefined)) {
+      setTimeout(() => {
+        startProgressiveRender()
+      }, 100)
+    } else if (newLen > renderLimit.value) {
       startProgressiveRender()
-    }, 100)
-  } else if (newLen > renderLimit.value) {
-    // 数据增加了，确保能显示全部
-    startProgressiveRender()
-  }
-}, { immediate: true })
+    }
+  },
+  { immediate: true }
+)
 
-// 全选
 const handleSelectAll = (checked: boolean) => {
-  if (checked) {
-    selectedIds.value = new Set(musicList.value.map(s => s.id))
-  } else {
-    selectedIds.value = new Set()
-  }
+  selectedIds.value = checked ? new Set(musicList.value.map((s) => s.id)) : new Set()
 }
 
-// 单选
 const handleSelect = (id: number, checked: boolean) => {
   if (checked) {
     selectedIds.value.add(id)
   } else {
     selectedIds.value.delete(id)
   }
-  selectedIds.value = new Set(selectedIds.value) // 触发响应式
+  selectedIds.value = new Set(selectedIds.value)
 }
 
-// 刷新音乐库（同时恢复所有隐藏的歌曲）
 const isRefreshing = ref(false)
 const handleRefresh = async () => {
   if (isRefreshing.value) return
   isRefreshing.value = true
 
   try {
-    ElMessage.info(t('common.loading') || '正在刷新音乐库...')
-
-    // 先恢复所有隐藏的歌曲
+    ElMessage.info(t('localMusic.refreshing'))
     await libraryStore.unhideAllFromLocal()
-
-    // 然后扫描所有文件夹
     await scanAllFolders()
-
-    // 刷新音乐列表
     await libraryStore.refreshMusic()
-
-    ElMessage.success(t('common.refresh') + ' ' + t('common.success') || '刷新完成')
+    ElMessage.success(t('localMusic.refreshDone'))
   } catch (error) {
     console.error(error)
-    ElMessage.error(t('common.error') || '刷新失败')
+    ElMessage.error(t('localMusic.refreshFailed'))
   } finally {
     isRefreshing.value = false
   }
 }
 
-// 添加文件夹
 const handleScanFolder = async () => {
   const folder = await selectFolder()
   if (!folder) return
 
-  // 将文件夹添加到设置的音乐文件夹列表
   await settingsStore.addMusicFolder(folder)
-
-  ElMessage.info('正在扫描音乐文件...')
+  ElMessage.info(t('settings.library.scanning'))
   const result = await scanFolder(folder)
 
   if (result) {
-    ElMessage.success(`扫描完成：新增 ${result.added} 首歌曲`)
+    ElMessage.success(t('settings.library.scanComplete', { count: result.added }))
     await libraryStore.refreshMusic()
   }
 }
 
-// 播放全部
 const handlePlayAll = () => {
   if (musicList.value.length > 0) {
     playerStore.setQueue(musicList.value, 0)
   }
 }
 
-// 播放单曲（节流处理，防止双击触发多次）
 const handlePlay = throttle((_song: Music, index: number) => {
   playerStore.setQueue(musicList.value, index)
 }, 500)
 
-// 切换收藏
+const handleCardClick = (song: Music, index: number) => {
+  if (isEditMode.value) {
+    handleSelect(song.id, !selectedIds.value.has(song.id))
+    return
+  }
+  handlePlay(song, index)
+}
+
+const handleQuickPlayNext = (song: Music) => {
+  playerStore.insertPlayNext(song)
+  ElMessage.success(t('player.playNextSuccess'))
+}
+
 const handleToggleFavorite = async (id: number) => {
   await libraryStore.toggleFavorite(id)
 }
 
-// 从本地音乐列表移除选中（不删除数据，不影响其他列表）
 const handleDeleteSelected = async () => {
-  const confirmed = await showConfirm({ message: t('localMusic.confirmDelete', { count: selectedIds.value.size }), type: 'warning' })
+  const confirmed = await showConfirm({
+    message: t('localMusic.confirmDelete', { count: selectedIds.value.size }),
+    type: 'warning'
+  })
   if (!confirmed) return
 
   await libraryStore.hideFromLocalBatch(Array.from(selectedIds.value))
   selectedIds.value = new Set()
-  ElMessage.success(t('localMusic.removeSuccess') || '已从本地音乐列表移除')
+  ElMessage.success(t('localMusic.removeSuccess'))
 }
 
-// 下拉菜单命令
 const handleCommand = async (command: string, song: Music) => {
   switch (command) {
     case 'play':
@@ -501,11 +557,11 @@ const handleCommand = async (command: string, song: Music) => {
       break
     case 'playNext':
       playerStore.insertPlayNext(song)
-      ElMessage.success('已设置为下一首播放')
+      ElMessage.success(t('player.playNextSuccess'))
       break
     case 'addToQueue':
       playerStore.addToQueue(song)
-      ElMessage.success('已添加到播放队列')
+      ElMessage.success(t('player.addedToQueue'))
       break
     case 'addToPlaylist':
       selectedSongForPlaylist.value = song
@@ -518,7 +574,7 @@ const handleCommand = async (command: string, song: Music) => {
       const confirmed = await showConfirm({ message: t('localMusic.confirmDeleteSingle'), type: 'warning' })
       if (confirmed) {
         await libraryStore.hideFromLocal(song.id)
-        ElMessage.success(t('localMusic.removeSuccess') || '已从本地音乐列表移除')
+        ElMessage.success(t('localMusic.removeSuccess'))
       }
       break
     }
@@ -533,16 +589,52 @@ const handleCommand = async (command: string, song: Music) => {
   height: 100%;
 }
 
-.page-header {
+.spotlight-header {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: $spacing-md;
   margin-bottom: $spacing-lg;
+  padding: 18px 22px;
+  border-radius: var(--surface-radius-lg);
+  overflow: hidden;
+
+  .header-glow {
+    position: absolute;
+    left: -30px;
+    top: -40px;
+    width: 220px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--primary-color-rgb), 0.25) 0%, transparent 72%);
+    pointer-events: none;
+  }
 
   .header-left {
+    position: relative;
     display: flex;
-    align-items: baseline;
-    gap: $spacing-md;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .header-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+    background: rgba(var(--primary-color-rgb), 0.16);
+    color: $primary-color;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 
   .page-title {
@@ -550,19 +642,57 @@ const handleCommand = async (command: string, song: Music) => {
     font-weight: $font-weight-bold;
   }
 
-  .music-count {
-    font-size: $font-size-sm;
-    color: $text-muted;
+  .count-pill {
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background: rgba(var(--primary-color-rgb), 0.14);
+    color: $primary-color;
+    font-size: 12px;
+    font-weight: $font-weight-semibold;
   }
 
   .header-right {
+    position: relative;
     display: flex;
-    gap: $spacing-sm;
+    flex-wrap: wrap;
+    gap: 8px;
     align-items: center;
 
     .local-search {
-      width: 200px;
-      margin-right: $spacing-md;
+      width: 210px;
+    }
+  }
+}
+
+.view-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: rgba(var(--bg-secondary-rgb), 0.48);
+  border: 1px solid var(--surface-border);
+  gap: 2px;
+
+  .mode-btn {
+    width: 30px;
+    height: 28px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: $text-muted;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+
+    &:hover {
+      color: $text-primary;
+    }
+
+    &.active {
+      background: rgba(var(--primary-color-rgb), 0.2);
+      color: $primary-color;
     }
   }
 }
@@ -572,9 +702,8 @@ const handleCommand = async (command: string, song: Music) => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: $spacing-md;
-  padding: $spacing-sm $spacing-md;
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: $border-radius-md;
+  padding: 10px 16px;
+  border-radius: var(--surface-radius);
 }
 
 .music-list {
@@ -588,6 +717,7 @@ const handleCommand = async (command: string, song: Music) => {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  padding-right: 4px;
 }
 
 .list-header {
@@ -596,11 +726,12 @@ const handleCommand = async (command: string, song: Music) => {
   will-change: transform;
   display: flex;
   align-items: center;
-  padding: $spacing-sm $spacing-md;
-  font-size: $font-size-sm;
+  padding: 10px 16px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
   color: $text-muted;
-  border-bottom: 1px solid $border-color;
-  background: $bg-secondary;
   z-index: 10;
   flex-shrink: 0;
 
@@ -629,33 +760,45 @@ const handleCommand = async (command: string, song: Music) => {
 .list-item {
   display: flex;
   align-items: center;
-  padding: $spacing-sm $spacing-md;
-  border-radius: $border-radius-sm;
-  transition: background $transition-fast;
-  height: 56px;
+  padding: 6px 16px;
+  margin-bottom: var(--row-gap, 6px);
+  border-radius: 14px;
+  min-height: var(--row-height, 58px);
   box-sizing: border-box;
-  // 浏览器级别渲染优化：跳过视口外内容的渲染
+  border: 1px solid transparent;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 0 56px;
+  contain-intrinsic-size: 0 64px;
 
   &:hover {
-    background: $bg-hover;
+    background: var(--surface-bg);
+    border-color: var(--surface-border);
 
-    .col-actions .action-btn {
+    .cover-play-hover {
+      opacity: 1;
+    }
+
+    .col-actions .action-pill-btn {
       opacity: 1;
     }
   }
 
   &.active {
     background: $gradient-card;
+    border-color: rgba(var(--primary-color-rgb), 0.35);
 
     .song-name {
       color: $primary-color;
+      font-weight: $font-weight-semibold;
     }
   }
 
   &.selected {
-    background: rgba($primary-color, 0.1);
+    background: rgba(var(--primary-color-rgb), 0.12);
+    border-color: rgba(var(--primary-color-rgb), 0.4);
   }
 
   &.invalid {
@@ -693,53 +836,63 @@ const handleCommand = async (command: string, song: Music) => {
 }
 
 @keyframes pulse-warning {
-
   0%,
   100% {
     opacity: 1;
   }
-
   50% {
     opacity: 0.5;
   }
 }
 
 .col-index {
-  width: 60px;
+  width: 56px;
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   color: $text-muted;
-  font-size: $font-size-sm;
-
-  .index-num {
-    color: $text-muted;
-  }
+  font-size: $font-size-xs;
+  font-variant-numeric: tabular-nums;
 }
 
 .col-title {
   flex: 3;
   display: flex;
   align-items: center;
-  gap: $spacing-md;
+  gap: 12px;
   min-width: 0;
 
   .song-cover-small {
-    width: 40px;
-    height: 40px;
-    border-radius: $border-radius-sm;
+    position: relative;
+    width: var(--row-cover-size, 42px);
+    height: var(--row-cover-size, 42px);
+    border-radius: 12px;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: $bg-tertiary;
+    background: $gradient-card;
     color: $text-muted;
     flex-shrink: 0;
+    cursor: pointer;
 
     img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    .cover-play-hover {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.16s ease;
     }
   }
 
@@ -764,20 +917,23 @@ const handleCommand = async (command: string, song: Music) => {
   flex: 2;
   color: $text-secondary;
   font-size: $font-size-sm;
+  padding-right: 10px;
 }
 
 .col-album {
   flex: 2;
   color: $text-muted;
   font-size: $font-size-sm;
+  padding-right: 10px;
 }
 
 .col-duration {
-  width: 80px;
+  width: 78px;
   text-align: center;
   justify-content: center;
   color: $text-muted;
-  font-size: $font-size-sm;
+  font-size: $font-size-xs;
+  font-variant-numeric: tabular-nums;
 }
 
 .col-created {
@@ -785,35 +941,49 @@ const handleCommand = async (command: string, song: Music) => {
   text-align: center;
   justify-content: center;
   color: $text-muted;
-  font-size: $font-size-sm;
+  font-size: $font-size-xs;
 }
 
 .col-actions {
-  width: 80px;
+  width: 84px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: $spacing-sm;
+  justify-content: flex-end;
+  gap: 6px;
 
-  .action-btn {
-    font-size: 24px;
+  .action-pill-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
     color: $text-muted;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
     opacity: 0;
-    transition: all $transition-fast;
+    transition: all 0.18s ease;
 
     &:hover {
       color: $text-primary;
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--bg-hover);
+      opacity: 1;
     }
 
     &.active {
-      color: #FFD700;
-      // opacity: 1; // 移除此行，让收藏状态默认也隐藏
+      opacity: 1;
+      color: #facc15;
     }
   }
+}
+
+.vinyl-songs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 16px;
+  padding: 4px 2px 16px;
 }
 
 .empty-state {
@@ -827,14 +997,6 @@ const handleCommand = async (command: string, song: Music) => {
   .empty-icon {
     font-size: 64px;
     margin-bottom: $spacing-md;
-  }
-
-  p {
-    margin-bottom: $spacing-sm;
-  }
-
-  .empty-hint {
-    font-size: $font-size-sm;
   }
 }
 </style>

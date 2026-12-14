@@ -1,45 +1,59 @@
 <template>
   <div class="favorites-view">
-    <div class="page-header">
+    <!-- 叠放黑胶拼贴页头 -->
+    <div class="collage-header craft-surface">
+      <div class="header-ambient"></div>
       <div class="header-left">
-        <el-icon class="page-icon">
-          <StarFilled />
-        </el-icon>
+        <div class="cover-collage">
+          <div
+            v-for="(cover, idx) in collageCovers"
+            :key="idx"
+            class="collage-card"
+            :class="`stack-${idx}`"
+          >
+            <img v-if="cover" :src="`local-image://${cover.replace(/\\\\/g, '/')}`" alt="" />
+            <div v-else class="collage-fallback">
+              <el-icon><StarFilled /></el-icon>
+            </div>
+          </div>
+        </div>
+
         <div>
           <h1 class="page-title">{{ $t('favoriteMusic.title') }}</h1>
-          <span class="music-count">{{ $t('common.total') }} {{ displayedFavorites.length }} / {{
-            libraryStore.favoriteCount }} {{ $t('common.songs') }}</span>
+          <span class="count-pill">
+            {{ $t('common.total') }} {{ displayedFavorites.length }} / {{ libraryStore.favoriteCount }} {{ $t('common.songs') }}
+          </span>
         </div>
       </div>
+
       <div class="header-right">
-        <!-- 本地搜索框 -->
-        <div class="local-search-box">
-          <el-icon class="search-icon">
-            <Search />
-          </el-icon>
-          <input v-model="localSearchKeyword" type="text" class="search-input"
-            :placeholder="$t('favoriteMusic.searchPlaceholder')" @input="handleLocalSearch" />
+        <div class="local-search-box craft-surface">
+          <el-icon class="search-icon"><Search /></el-icon>
+          <input
+            v-model="localSearchKeyword"
+            type="text"
+            class="search-input"
+            :placeholder="$t('favoriteMusic.searchPlaceholder')"
+            @input="handleLocalSearch"
+          />
           <el-icon v-if="localSearchKeyword" class="search-clear" @click="clearLocalSearch">
             <Close />
           </el-icon>
         </div>
+
         <el-button :type="isEditMode ? 'primary' : 'default'" @click="toggleEditMode">
-          <el-icon>
-            <Edit />
-          </el-icon>
+          <el-icon><Edit /></el-icon>
           {{ isEditMode ? $t('common.done') : $t('common.edit') }}
         </el-button>
         <el-button type="primary" @click="handlePlayAll" :disabled="displayedFavorites.length === 0">
-          <el-icon>
-            <VideoPlay />
-          </el-icon>
+          <el-icon><VideoPlay /></el-icon>
           {{ $t('localMusic.playAll') }}
         </el-button>
       </div>
     </div>
 
     <!-- 编辑模式工具栏 -->
-    <div class="toolbar" v-if="isEditMode">
+    <div v-if="isEditMode" class="toolbar craft-surface">
       <div class="toolbar-left">
         <el-checkbox v-model="selectAll" :indeterminate="isIndeterminate" @change="handleSelectAll">
           {{ $t('common.selectAll') }}
@@ -51,43 +65,60 @@
     </div>
 
     <!-- 歌曲列表 -->
-    <div class="music-list" ref="scrollContainer" v-if="displayedFavorites.length > 0">
-      <div v-for="(song, index) in visibleFavorites" :key="song.id" class="list-item" :class="{
-        active: playerStore.currentSong?.id === song.id,
-        selected: selectedIds.has(song.id),
-        invalid: libraryStore.invalidMusicIds.has(song.id),
-        missing: libraryStore.missingFileIds.has(song.id)
-      }" @dblclick="handlePlay(index)">
+    <div v-if="displayedFavorites.length > 0" ref="scrollContainer" class="music-list">
+      <div
+        v-for="(song, index) in visibleFavorites"
+        :key="song.id"
+        class="list-item"
+        :class="{
+          active: playerStore.currentSong?.id === song.id,
+          selected: selectedIds.has(song.id),
+          invalid: libraryStore.invalidMusicIds.has(song.id),
+          missing: libraryStore.missingFileIds.has(song.id)
+        }"
+        @dblclick="handlePlay(index)"
+      >
         <span class="col-index">
-          <el-checkbox v-if="isEditMode" :model-value="selectedIds.has(song.id)"
-            @change="handleSelect(song.id, $event as boolean)" @click.stop />
-          <span class="index-num" v-show="!isEditMode || !selectedIds.has(song.id)">{{ index + 1 }}</span>
+          <el-checkbox
+            v-if="isEditMode"
+            :model-value="selectedIds.has(song.id)"
+            @change="handleSelect(song.id, $event as boolean)"
+            @click.stop
+          />
+          <span class="index-num" v-show="!isEditMode || !selectedIds.has(song.id)">
+            {{ index + 1 }}
+          </span>
         </span>
 
         <div class="col-title">
-          <div class="song-cover-small">
-            <img v-if="song.cover_path && song.cover_path.length > 5"
-              :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`" alt="" loading="lazy" />
-            <el-icon v-else>
-              <Headset />
-            </el-icon>
+          <div class="song-cover-small" @click.stop="handlePlay(index)">
+            <img
+              v-if="song.cover_path && song.cover_path.length > 5"
+              :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`"
+              alt=""
+              loading="lazy"
+            />
+            <el-icon v-else><Headset /></el-icon>
+            <span class="cover-play-hover">
+              <el-icon><VideoPlay /></el-icon>
+            </span>
           </div>
           <div class="song-info">
             <div class="song-name-wrapper">
               <span class="song-name truncate" :title="song.title">{{ song.title }}</span>
-              <!-- 文件不存在警告 -->
-              <el-tooltip v-if="libraryStore.missingFileIds.has(song.id)" :content="$t('localMusic.missingFileTooltip')"
-                placement="top">
-                <el-icon class="missing-icon">
-                  <WarningFilled />
-                </el-icon>
+              <el-tooltip
+                v-if="libraryStore.missingFileIds.has(song.id)"
+                :content="$t('localMusic.missingFileTooltip')"
+                placement="top"
+              >
+                <el-icon class="missing-icon"><WarningFilled /></el-icon>
               </el-tooltip>
-              <!-- 不在有效文件夹中警告 -->
-              <el-tooltip v-else-if="libraryStore.invalidMusicIds.has(song.id)"
-                :content="$t('localMusic.invalidPathTooltip')" placement="top">
-                <el-icon class="invalid-icon">
-                  <WarningFilled />
-                </el-icon>
+              <el-tooltip
+                v-else-if="libraryStore.invalidMusicIds.has(song.id)"
+                :content="$t('localMusic.invalidPathTooltip')"
+                placement="top"
+              >
+                <el-icon class="invalid-icon"><WarningFilled /></el-icon>
               </el-tooltip>
             </div>
             <div class="song-artist truncate" :title="song.artist">{{ song.artist }}</div>
@@ -97,17 +128,17 @@
         <span class="col-duration">{{ formatDuration(song.duration) }}</span>
 
         <div class="col-actions">
-          <el-icon class="action-btn active" @click.stop="handleToggleFavorite(song.id)">
-            <StarFilled />
-          </el-icon>
+          <button type="button" class="action-pill-btn active" @click.stop="handleToggleFavorite(song.id)">
+            <el-icon><StarFilled /></el-icon>
+          </button>
           <el-dropdown trigger="click" @command="(cmd: string) => handleCommand(cmd, song)">
-            <el-icon class="action-btn" @click.stop>
-              <MoreFilled />
-            </el-icon>
+            <button type="button" class="action-pill-btn" @click.stop>
+              <el-icon><MoreFilled /></el-icon>
+            </button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="play">{{ $t('player.play') || '播放' }}</el-dropdown-item>
-                <el-dropdown-item command="playNext">{{ $t('player.playNext') || '下一首播放' }}</el-dropdown-item>
+                <el-dropdown-item command="play">{{ $t('player.play') }}</el-dropdown-item>
+                <el-dropdown-item command="playNext">{{ $t('player.playNext') }}</el-dropdown-item>
                 <el-dropdown-item command="addToQueue">{{ $t('player.addToQueue') }}</el-dropdown-item>
                 <el-dropdown-item command="addToPlaylist">{{ $t('playlist.addToPlaylist') }}</el-dropdown-item>
               </el-dropdown-menu>
@@ -119,9 +150,9 @@
 
     <!-- 空状态 -->
     <div v-else class="empty-state">
-      <el-icon class="empty-icon">
-        <Star />
-      </el-icon>
+      <div class="empty-orb">
+        <el-icon class="empty-icon"><Star /></el-icon>
+      </div>
       <p>{{ $t('favoriteMusic.noFavorites') }}</p>
     </div>
 
@@ -135,51 +166,62 @@ import AddToPlaylistDialog from '@/components/Base/AddToPlaylistDialog.vue'
 import { showConfirm } from '@/hooks/useConfirm'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
+import type { Music } from '@/types/music'
 import { formatDuration } from '@/utils/format'
-import { Close, Edit, Headset, MoreFilled, Search, Star, StarFilled, VideoPlay, WarningFilled } from '@element-plus/icons-vue'
+import {
+  Close,
+  Edit,
+  Headset,
+  MoreFilled,
+  Search,
+  Star,
+  StarFilled,
+  VideoPlay,
+  WarningFilled
+} from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { computed, nextTick, onActivated, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave } from 'vue-router'
 
-// 定义组件名称，用于 keep-alive 的 include 匹配
 defineOptions({
   name: 'Favorites'
 })
-
-import type { Music } from '@/types/music'
 
 const libraryStore = useLibraryStore()
 const playerStore = usePlayerStore()
 const { t } = useI18n()
 
-// ==================== 本地搜索功能 ====================
 const localSearchKeyword = ref('')
 
-// 根据搜索关键词过滤收藏歌曲
+const collageCovers = computed(() => {
+  const covers = libraryStore.favorites
+    .map((s) => (s.cover_path && s.cover_path.length > 5 ? s.cover_path : null))
+    .slice(0, 3)
+  while (covers.length < 3) {
+    covers.push(null)
+  }
+  return covers
+})
+
 const displayedFavorites = computed(() => {
   const keyword = localSearchKeyword.value.trim().toLowerCase()
   if (!keyword) {
     return libraryStore.favorites
   }
-  return libraryStore.favorites.filter(song =>
-    song.title.toLowerCase().includes(keyword) ||
-    song.artist?.toLowerCase().includes(keyword) ||
-    song.album?.toLowerCase().includes(keyword)
+  return libraryStore.favorites.filter(
+    (song) =>
+      song.title.toLowerCase().includes(keyword) ||
+      song.artist?.toLowerCase().includes(keyword) ||
+      song.album?.toLowerCase().includes(keyword)
   )
 })
 
-// 处理本地搜索（输入时自动搜索）
-const handleLocalSearch = () => {
-  // 搜索逻辑已在 computed 中实现，无需额外操作
-}
-
-// 清除本地搜索
+const handleLocalSearch = () => {}
 const clearLocalSearch = () => {
   localSearchKeyword.value = ''
 }
 
-// 编辑模式
 const isEditMode = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
 const selectAll = ref(false)
@@ -197,11 +239,7 @@ const isIndeterminate = computed(() => {
 })
 
 const handleSelectAll = (checked: boolean) => {
-  if (checked) {
-    selectedIds.value = new Set(displayedFavorites.value.map(s => s.id))
-  } else {
-    selectedIds.value = new Set()
-  }
+  selectedIds.value = checked ? new Set(displayedFavorites.value.map((s) => s.id)) : new Set()
 }
 
 const handleSelect = (id: number, checked: boolean) => {
@@ -216,8 +254,9 @@ const handleSelect = (id: number, checked: boolean) => {
 const handleBatchUnfavorite = async () => {
   if (selectedIds.value.size === 0) return
 
+  const count = selectedIds.value.size
   const confirmed = await showConfirm({
-    message: t('favoriteMusic.confirmUnfavorite', { count: selectedIds.value.size }),
+    message: t('favoriteMusic.confirmUnfavorite', { count }),
     type: 'warning'
   })
   if (!confirmed) return
@@ -228,18 +267,14 @@ const handleBatchUnfavorite = async () => {
 
   selectedIds.value = new Set()
   selectAll.value = false
-  ElMessage.success('已取消收藏')
+  ElMessage.success(t('favoriteMusic.unfavoriteSuccess', { count }))
 }
 
-// 添加到歌单对话框状态
 const showAddToPlaylistDialog = ref(false)
 const selectedSongForPlaylist = ref<Music | null>(null)
-
-// 滚动容器引用和滚动位置保存
 const scrollContainer = ref<HTMLElement | null>(null)
 const savedScrollTop = ref(0)
 
-// 路由离开前保存滚动位置
 onBeforeRouteLeave((_to, _from, next) => {
   if (scrollContainer.value) {
     savedScrollTop.value = scrollContainer.value.scrollTop
@@ -247,7 +282,6 @@ onBeforeRouteLeave((_to, _from, next) => {
   next()
 })
 
-// 组件被 keep-alive 激活时恢复滚动位置
 onActivated(() => {
   nextTick(() => {
     if (scrollContainer.value && savedScrollTop.value > 0) {
@@ -256,26 +290,19 @@ onActivated(() => {
   })
 })
 
-// 渐进式渲染：解决首次进入页面时的卡顿问题
-// 先渲染少量数据，然后异步渲染剩余数据
 const renderLimit = ref(10)
-const visibleFavorites = computed(() => {
-  return displayedFavorites.value.slice(0, renderLimit.value)
-})
+const visibleFavorites = computed(() => displayedFavorites.value.slice(0, renderLimit.value))
 
 onMounted(() => {
-  // 延迟执行全量渲染，确保页面切换动画（通常300-500ms）完全结束
   setTimeout(() => {
     const total = displayedFavorites.value.length
-    const batchSize = 50 // 每帧渲染的数量
-
+    const batchSize = 50
     const renderNextBatch = () => {
       if (renderLimit.value < total) {
         renderLimit.value = Math.min(renderLimit.value + batchSize, total)
         requestAnimationFrame(renderNextBatch)
       }
     }
-
     requestAnimationFrame(renderNextBatch)
   }, 600)
 })
@@ -294,7 +321,6 @@ const handleToggleFavorite = async (id: number) => {
   await libraryStore.toggleFavorite(id)
 }
 
-// 下拉菜单命令
 const handleCommand = (command: string, song: Music) => {
   switch (command) {
     case 'play':
@@ -302,11 +328,11 @@ const handleCommand = (command: string, song: Music) => {
       break
     case 'playNext':
       playerStore.insertPlayNext(song)
-      ElMessage.success('已设置为下一首播放')
+      ElMessage.success(t('player.playNextSuccess'))
       break
     case 'addToQueue':
       playerStore.addToQueue(song)
-      ElMessage.success('已添加到播放队列')
+      ElMessage.success(t('player.addedToQueue'))
       break
     case 'addToPlaylist':
       selectedSongForPlaylist.value = song
@@ -323,95 +349,146 @@ const handleCommand = (command: string, song: Music) => {
   height: 100%;
 }
 
-.page-header {
+.collage-header {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: $spacing-xl;
-  padding: $spacing-lg;
-  background: linear-gradient(135deg, rgba($accent-color, 0.2) 0%, transparent 100%);
-  border-radius: $border-radius-xl;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+  padding: 20px 24px;
+  border-radius: var(--surface-radius-lg);
+  overflow: hidden;
 
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: $spacing-md;
-  }
-
-  // 本地搜索框样式
-  .local-search-box {
-    position: relative;
-    display: flex;
-    align-items: center;
-    width: 200px;
-    height: 36px;
-    padding: 0 $spacing-md;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid $border-color;
-    border-radius: 18px;
-    transition: all $transition-fast;
-
-    &:focus-within {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: $border-color-active;
-      box-shadow: 0 0 0 2px rgba($primary-color, 0.1);
-    }
-
-    .search-icon {
-      color: $text-muted;
-      font-size: $font-size-md;
-      margin-right: $spacing-sm;
-    }
-
-    .search-input {
-      flex: 1;
-      height: 100%;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: $text-primary;
-      font-size: $font-size-base;
-
-      &::placeholder {
-        color: $text-muted;
-      }
-    }
-
-    .search-clear {
-      color: $text-muted;
-      font-size: 1rem;
-      cursor: pointer;
-      padding: 4px;
-      border-radius: 50%;
-      transition: all $transition-fast;
-
-      &:hover {
-        color: $text-primary;
-        background: rgba(255, 255, 255, 0.1);
-      }
-    }
+  .header-ambient {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, rgba(var(--accent-color-rgb), 0.16) 0%, transparent 60%);
+    pointer-events: none;
   }
 
   .header-left {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: $spacing-md;
+    gap: 20px;
   }
 
-  .page-icon {
-    font-size: 48px;
-    color: #FFD700;
+  .header-right {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
   }
 
   .page-title {
     font-size: $font-size-xl;
     font-weight: $font-weight-bold;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }
 
-  .music-count {
-    font-size: $font-size-sm;
+  .count-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background: rgba(var(--accent-color-rgb), 0.14);
+    color: $accent-color;
+    font-size: 12px;
+    font-weight: $font-weight-semibold;
+  }
+}
+
+.cover-collage {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+
+  .collage-card {
+    position: absolute;
+    inset: 8px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    background: $gradient-card;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .collage-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #facc15;
+      font-size: 20px;
+    }
+
+    &.stack-2 {
+      transform: translate(-8px, -2px) rotate(-10deg) scale(0.92);
+      opacity: 0.72;
+      z-index: 1;
+    }
+
+    &.stack-1 {
+      transform: translate(8px, 2px) rotate(10deg) scale(0.95);
+      opacity: 0.86;
+      z-index: 2;
+    }
+
+    &.stack-0 {
+      transform: rotate(0deg);
+      z-index: 3;
+    }
+  }
+}
+
+.local-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 210px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+
+  .search-icon {
     color: $text-muted;
+    margin-right: 8px;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: $text-primary;
+    font-size: $font-size-sm;
+
+    &::placeholder {
+      color: $text-muted;
+    }
+  }
+
+  .search-clear {
+    color: $text-muted;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 50%;
+
+    &:hover {
+      color: $text-primary;
+      background: var(--bg-hover);
+    }
   }
 }
 
@@ -420,9 +497,8 @@ const handleCommand = (command: string, song: Music) => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: $spacing-md;
-  padding: $spacing-sm $spacing-md;
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: $border-radius-md;
+  padding: 10px 16px;
+  border-radius: var(--surface-radius);
 
   .toolbar-left {
     display: flex;
@@ -434,52 +510,52 @@ const handleCommand = (command: string, song: Music) => {
 .music-list {
   flex: 1;
   overflow-y: auto;
+  padding-right: 4px;
 }
 
 .list-item {
   display: flex;
   align-items: center;
-  padding: $spacing-sm $spacing-md;
-  border-radius: $border-radius-sm;
-  transition: background $transition-fast;
-  // 浏览器级别渲染优化：跳过视口外内容的渲染
+  padding: 6px 16px;
+  margin-bottom: var(--row-gap, 6px);
+  border-radius: 14px;
+  min-height: var(--row-height, 58px);
+  border: 1px solid transparent;
+  transition: background 0.18s ease, border-color 0.18s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 0 56px;
+  contain-intrinsic-size: 0 64px;
 
   &:hover {
-    background: $bg-hover;
+    background: var(--surface-bg);
+    border-color: var(--surface-border);
 
-    .col-actions .action-btn {
+    .cover-play-hover {
+      opacity: 1;
+    }
+
+    .col-actions .action-pill-btn {
       opacity: 1;
     }
   }
 
   &.active {
     background: $gradient-card;
+    border-color: rgba(var(--primary-color-rgb), 0.35);
 
     .song-name {
       color: $primary-color;
+      font-weight: $font-weight-semibold;
     }
   }
 
   &.selected {
-    background: rgba(var(--primary-color-rgb), 0.1);
+    background: rgba(var(--primary-color-rgb), 0.12);
+    border-color: rgba(var(--primary-color-rgb), 0.4);
   }
 
   &.invalid {
     opacity: 0.7;
     border-left: 3px solid #e6a23c;
-
-    .song-name {
-      color: $text-muted;
-    }
-
-    .invalid-icon {
-      color: #e6a23c;
-      font-size: 14px;
-      margin-left: 6px;
-      animation: pulse-warning 2s infinite;
-    }
   }
 
   &.missing {
@@ -487,67 +563,59 @@ const handleCommand = (command: string, song: Music) => {
     border-left: 3px solid #f56c6c;
 
     .song-name {
-      color: $text-muted;
       text-decoration: line-through;
     }
-
-    .missing-icon {
-      color: #f56c6c;
-      font-size: 14px;
-      margin-left: 6px;
-      animation: pulse-warning 2s infinite;
-    }
-  }
-}
-
-@keyframes pulse-warning {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.5;
   }
 }
 
 .col-index {
-  width: 60px;
+  width: 52px;
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   color: $text-muted;
-  font-size: $font-size-sm;
-
-  .index-num {
-    color: $text-muted;
-  }
+  font-size: $font-size-xs;
+  font-variant-numeric: tabular-nums;
 }
 
 .col-title {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: $spacing-md;
+  gap: 12px;
   min-width: 0;
 
   .song-cover-small {
-    width: 48px;
-    height: 48px;
-    border-radius: $border-radius-sm;
+    position: relative;
+    width: var(--row-cover-size, 44px);
+    height: var(--row-cover-size, 44px);
+    border-radius: 12px;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: $bg-tertiary;
+    background: $gradient-card;
     color: $text-muted;
     flex-shrink: 0;
+    cursor: pointer;
 
     img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    .cover-play-hover {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.16s ease;
     }
   }
 
@@ -565,11 +633,11 @@ const handleCommand = (command: string, song: Music) => {
   .song-name {
     font-size: $font-size-base;
     color: $text-primary;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
 
   .song-artist {
-    font-size: $font-size-sm;
+    font-size: $font-size-xs;
     color: $text-muted;
   }
 }
@@ -578,38 +646,41 @@ const handleCommand = (command: string, song: Music) => {
   width: 80px;
   text-align: right;
   color: $text-muted;
-  font-size: $font-size-sm;
+  font-size: $font-size-xs;
+  font-variant-numeric: tabular-nums;
 }
 
 .col-actions {
-  width: 80px;
+  width: 84px;
   display: flex;
   justify-content: flex-end;
-  gap: $spacing-xs;
+  gap: 6px;
 
-  .action-btn {
-    font-size: 30px;
-    color: $text-muted;
-    cursor: pointer;
-    padding: 6px;
+  .action-pill-btn {
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: $text-muted;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
     opacity: 0;
-    transition: all $transition-fast;
+    transition: all 0.18s ease;
 
     &.active {
-      color: #FFD700;
-      // opacity: 1; // 移除此行，让收藏状态默认也隐藏
+      color: #facc15;
     }
 
     &:hover {
       color: $text-primary;
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--bg-hover);
+      opacity: 1;
     }
   }
-}
-
-.list-item:hover .col-actions .action-btn {
-  opacity: 1;
 }
 
 .empty-state {
@@ -619,20 +690,22 @@ const handleCommand = (command: string, song: Music) => {
   justify-content: center;
   flex: 1;
   color: $text-muted;
+  gap: 14px;
+
+  .empty-orb {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: $gradient-card;
+    border: 1px solid var(--surface-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
   .empty-icon {
-    font-size: 64px;
-    margin-bottom: $spacing-md;
+    font-size: 36px;
     color: $accent-color;
-    opacity: 0.5;
-  }
-
-  p {
-    margin-bottom: $spacing-sm;
-  }
-
-  .empty-hint {
-    font-size: $font-size-sm;
   }
 }
 </style>

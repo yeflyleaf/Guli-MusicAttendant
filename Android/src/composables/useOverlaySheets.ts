@@ -34,6 +34,7 @@ interface OverlaySheetsState {
 
   sleepTimerVisible: boolean
   folderFilterVisible: boolean
+  homeCustomizeVisible: boolean
 
   playlistModalVisible: boolean
   playlistModalMode: 'create' | 'edit'
@@ -59,6 +60,7 @@ const state = reactive<OverlaySheetsState>({
 
   sleepTimerVisible: false,
   folderFilterVisible: false,
+  homeCustomizeVisible: false,
 
   playlistModalVisible: false,
   playlistModalMode: 'create',
@@ -134,6 +136,14 @@ export function useOverlaySheets() {
     state.folderFilterVisible = false
   }
 
+  const openHomeCustomize = () => {
+    state.homeCustomizeVisible = true
+  }
+
+  const closeHomeCustomize = () => {
+    state.homeCustomizeVisible = false
+  }
+
   const openPlaylistModal = (options: PlaylistModalOptions) => {
     state.playlistModalMode = options.mode
     state.playlistModalName = options.initialName ?? ''
@@ -181,6 +191,10 @@ export function useOverlaySheets() {
       state.folderFilterVisible = false
       return true
     }
+    if (state.homeCustomizeVisible) {
+      state.homeCustomizeVisible = false
+      return true
+    }
     return false
   }
 
@@ -198,6 +212,8 @@ export function useOverlaySheets() {
     closeSleepTimer,
     openFolderFilter,
     closeFolderFilter,
+    openHomeCustomize,
+    closeHomeCustomize,
     openPlaylistModal,
     closePlaylistModal,
     registerTransientCloser,

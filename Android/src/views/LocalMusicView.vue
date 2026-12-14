@@ -3,7 +3,7 @@
     <div class="sticky-top">
       <div class="header-row">
         <div>
-          <h1 class="page-title">{{ $t('localMusic.title') }}</h1>
+          <h1 class="page-title gradient-text">{{ $t('localMusic.title') }}</h1>
           <span class="sub-count">
             {{
               searchQuery.trim()
@@ -19,22 +19,22 @@
         <div class="header-btns">
           <button
             type="button"
-            class="icon-btn glass"
+            class="icon-btn glass action-circle"
             :title="$t('android.folderFilter')"
             :aria-label="$t('android.folderFilter')"
             @click="openFolderFilter()"
           >
-            <FolderFilter :size="18" />
+            <FolderFilter :size="17" />
           </button>
           <button
             type="button"
-            class="icon-btn glass"
+            class="icon-btn glass action-circle"
             :title="$t('settings.library.scanAll')"
             :aria-label="$t('settings.library.scanAll')"
             :disabled="libraryStore.isScanning"
             @click="handleScan"
           >
-            <RefreshCw :size="18" :class="{ spinning: libraryStore.isScanning }" />
+            <RefreshCw :size="17" :class="{ spinning: libraryStore.isScanning }" />
           </button>
           <button
             type="button"
@@ -67,15 +67,27 @@
           </button>
         </div>
 
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          :disabled="sortedList.length === 0"
-          @click="handlePlayAll"
-        >
-          <Play :size="15" />
-          {{ $t('localMusic.playAll') }}
-        </button>
+        <div class="play-split-group">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            :disabled="sortedList.length === 0"
+            @click="handlePlayAll"
+          >
+            <Play :size="14" />
+            {{ $t('localMusic.playAll') }}
+          </button>
+          <button
+            type="button"
+            class="icon-btn glass shuffle-mini-btn"
+            :disabled="sortedList.length === 0"
+            :title="$t('favoriteMusic.shufflePlay')"
+            :aria-label="$t('favoriteMusic.shufflePlay')"
+            @click="handleShuffleAll"
+          >
+            <Shuffle :size="15" />
+          </button>
+        </div>
       </div>
 
       <div v-if="isEditMode" class="edit-bar glass">
@@ -172,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowUpDown, FolderCog as FolderFilter, Play, RefreshCw } from 'lucide-vue-next'
+import { ArrowUpDown, FolderCog as FolderFilter, Play, RefreshCw, Shuffle } from 'lucide-vue-next'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/Base/EmptyState.vue'
@@ -185,7 +197,7 @@ import { usePlaybackGuard } from '@/composables/usePlaybackGuard'
 import { showToast } from '@/composables/useToast'
 import { isNativeAndroid } from '@/services/bridge'
 import { useLibraryStore } from '@/stores/library.store'
-import { usePlayerStore } from '@/stores/player.store'
+import { shuffleArray, usePlayerStore } from '@/stores/player.store'
 import { formatPlayCount, parseTimestampMs } from '@/utils/format'
 import { compareWithEnglishFirst } from '@/utils/sort'
 
@@ -419,6 +431,15 @@ const handlePlayAll = () => {
   void playerStore.setQueue(sortedList.value, 0)
 }
 
+const handleShuffleAll = async () => {
+  if (sortedList.value.length === 0) return
+  const shuffled = shuffleArray(sortedList.value)
+  const first = shuffled[0]
+  if (!first || !(await confirmPlayIfInvalid(first))) return
+  void triggerLightHaptic()
+  void playerStore.setQueue(shuffled, 0)
+}
+
 const handleScan = async () => {
   if (!isNativeAndroid()) {
     webFileInputRef.value?.click()
@@ -488,6 +509,11 @@ const onListScroll = (e: Event) => {
   gap: 6px;
 }
 
+.action-circle {
+  width: 36px;
+  height: 36px;
+}
+
 .btn-sm {
   min-height: 34px;
   padding: 5px 12px;
@@ -522,18 +548,32 @@ const onListScroll = (e: Event) => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   font-size: 12px;
   white-space: nowrap;
   color: $text-secondary;
   background: var(--surface-subtle);
+  transition: all $transition-fast;
 
   &.active {
-    color: $primary-color;
-    background: rgba(var(--primary-color-rgb), 0.16);
-    font-weight: $font-weight-medium;
+    color: #fff;
+    background: var(--gradient-primary);
+    box-shadow: 0 3px 10px rgba(var(--primary-color-rgb), 0.3);
+    font-weight: $font-weight-semibold;
   }
+}
+
+.play-split-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.shuffle-mini-btn {
+  width: 34px;
+  height: 34px;
 }
 
 .edit-bar {
@@ -542,8 +582,8 @@ const onListScroll = (e: Event) => {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: $border-radius-md;
+  padding: 10px 12px;
+  border-radius: 22px;
 }
 
 .edit-actions {

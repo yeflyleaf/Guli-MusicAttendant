@@ -4,15 +4,49 @@ import { useI18n } from 'vue-i18n'
 import { audioBridge } from '@/services/bridge'
 import { usePlayerStore } from '@/stores/player.store'
 import { useSettingsStore } from '@/stores/settings.store'
+import { DEFAULT_FRAME_RATE, normalizeFrameRate } from '@/utils/frame-rate'
 import { showToast } from './useToast'
 
 let engineInitialized = false
 const listenerHandles: PluginListenerHandle[] = []
+const visualizerConsumers = new Map<string, number>()
+let lastDispatchedVisualizerKey = ''
 
 export const latestVisualizerFrame = {
   frequency: [] as number[],
   waveform: [] as number[],
   updatedAt: 0,
+}
+
+export function setVisualizerDemand(
+  consumerId: string,
+  active: boolean,
+  fps: number = DEFAULT_FRAME_RATE,
+): void {
+  if (active) {
+    visualizerConsumers.set(consumerId, normalizeFrameRate(fps))
+  } else {
+    visualizerConsumers.delete(consumerId)
+  }
+
+  const enabled = visualizerConsumers.size > 0
+  let maxFps: number = DEFAULT_FRAME_RATE
+  if (enabled) {
+    maxFps = 30
+    for (const rate of visualizerConsumers.values()) {
+      if (rate > maxFps) maxFps = rate
+    }
+  }
+
+  const nextKey = `${enabled}:${maxFps}`
+  if (nextKey === lastDispatchedVisualizerKey) return
+  lastDispatchedVisualizerKey = nextKey
+  void audioBridge.plugin.setVisualizerEnabled({ enabled, fps: maxFps })
+}
+
+export function resetVisualizerDemandsForTest(): void {
+  visualizerConsumers.clear()
+  lastDispatchedVisualizerKey = ''
 }
 
 export function useAudioEngine() {

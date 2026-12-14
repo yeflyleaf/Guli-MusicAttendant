@@ -4,9 +4,11 @@
 
 // ==================== 颜色系统 ====================
 $primary-color: var(--primary-color);
+$primary-color-rgb: var(--primary-color-rgb);
 $primary-light: var(--primary-light);
 $primary-dark: var(--primary-dark);
 $accent-color: var(--accent-color);
+$accent-color-rgb: var(--accent-color-rgb);
 
 $bg-primary: var(--bg-primary);
 $bg-primary-rgb: var(--bg-primary-rgb);
@@ -15,6 +17,14 @@ $bg-secondary-rgb: var(--bg-secondary-rgb);
 $bg-tertiary: var(--bg-tertiary);
 $bg-card: var(--bg-card);
 $bg-hover: var(--bg-hover);
+
+$surface-bg: var(--surface-bg);
+$surface-bg-elevated: var(--surface-bg-elevated);
+$surface-border: var(--surface-border);
+$surface-blur: var(--surface-blur);
+$surface-radius: var(--surface-radius);
+$surface-radius-lg: var(--surface-radius-lg);
+$surface-shadow: var(--surface-shadow);
 
 $text-primary: var(--text-primary);
 $text-secondary: var(--text-secondary);

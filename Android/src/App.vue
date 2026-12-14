@@ -1,5 +1,7 @@
 <template>
   <div class="app-shell">
+    <AmbientAuraBackground />
+
     <SplashOverlay
       v-if="showSplash && settingsStore.isLoaded"
       :theme="settingsStore.splashTheme"
@@ -16,9 +18,14 @@
       }"
     >
       <router-view v-slot="{ Component }">
-        <keep-alive :include="['HomeView', 'LocalMusicView', 'FavoritesView', 'RecentlyPlayedView', 'PlaylistsView']" :max="6">
-          <component :is="Component" :key="route.fullPath" />
-        </keep-alive>
+        <transition name="view-morph" mode="out-in">
+          <keep-alive
+            :include="['HomeView', 'LocalMusicView', 'FavoritesView', 'RecentlyPlayedView', 'PlaylistsView']"
+            :max="6"
+          >
+            <component :is="Component" :key="route.fullPath" />
+          </keep-alive>
+        </transition>
       </router-view>
     </main>
 
@@ -87,6 +94,11 @@
       @close="closeSleepTimer()"
     />
 
+    <HomeCustomizeSheet
+      :visible="sheets.homeCustomizeVisible"
+      @close="closeHomeCustomize()"
+    />
+
     <ConfirmDialog />
     <ToastContainer />
   </div>
@@ -103,10 +115,12 @@ import ConfirmDialog from '@/components/Base/ConfirmDialog.vue'
 import CreatePlaylistModal from '@/components/Base/CreatePlaylistModal.vue'
 import EditSongModal from '@/components/Base/EditSongModal.vue'
 import FolderFilterSheet from '@/components/Base/FolderFilterSheet.vue'
+import HomeCustomizeSheet from '@/components/Base/HomeCustomizeSheet.vue'
 import LyricsEditorModal from '@/components/Base/LyricsEditorModal.vue'
 import SleepTimerSheet from '@/components/Base/SleepTimerSheet.vue'
 import SongActionSheet, { type SongActionType } from '@/components/Base/SongActionSheet.vue'
 import ToastContainer from '@/components/Base/ToastContainer.vue'
+import AmbientAuraBackground from '@/components/Layout/AmbientAuraBackground.vue'
 import BottomNav from '@/components/Layout/BottomNav.vue'
 import FullPlayerOverlay from '@/components/Layout/FullPlayerOverlay.vue'
 import MiniPlayerBar from '@/components/Layout/MiniPlayerBar.vue'
@@ -115,6 +129,7 @@ import SplashOverlay from '@/components/Layout/SplashOverlay.vue'
 import { useAudioEngine } from '@/composables/useAudioEngine'
 import { useBackButton } from '@/composables/useBackButton'
 import { showConfirm } from '@/composables/useConfirm'
+import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import { triggerLightHaptic } from '@/composables/useHaptics'
 import { useMemoryOptimization } from '@/composables/useMemoryOptimization'
 import { useOverlaySheets } from '@/composables/useOverlaySheets'
@@ -134,6 +149,7 @@ const playerStore = usePlayerStore()
 const { t } = useI18n()
 
 const { init: initAudioEngine } = useAudioEngine()
+useDynamicTheme()
 useMemoryOptimization()
 const { confirmPlayIfInvalid } = usePlaybackGuard()
 const {
@@ -149,6 +165,7 @@ const {
   openSleepTimer,
   closeSleepTimer,
   closeFolderFilter,
+  closeHomeCustomize,
   closePlaylistModal,
   closeTopSheet,
 } = useOverlaySheets()
@@ -408,10 +425,10 @@ onUnmounted(() => {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: calc(var(--safe-top) + 14px) 16px calc(var(--bottom-nav-height) + var(--safe-bottom) + 20px);
+  padding: calc(var(--safe-top) + 14px) 16px var(--main-bottom-pad);
 
   &.has-mini-player {
-    padding-bottom: calc(var(--bottom-nav-height) + var(--mini-player-height) + var(--safe-bottom) + 28px);
+    padding-bottom: var(--main-bottom-pad-mini);
   }
 }
 

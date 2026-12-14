@@ -1,5 +1,5 @@
 <template>
-  <div class="recently-view">
+  <div class="recently-view" :class="{ 'is-rtl': locale === 'ar-SA' }">
     <div class="header-row">
       <div class="header-left">
         <button
@@ -11,7 +11,7 @@
           <ArrowLeft :size="19" />
         </button>
         <div>
-          <h1 class="page-title">{{ $t('recentlyPlayed.title') }}</h1>
+          <h1 class="page-title gradient-text">{{ $t('recentlyPlayed.title') }}</h1>
           <span class="sub-count">
             {{
               keyword.trim()
@@ -28,12 +28,12 @@
         <button
           v-if="libraryStore.recentlyPlayed.length > 0"
           type="button"
-          class="icon-btn glass"
+          class="icon-btn glass action-circle"
           :title="$t('recentlyPlayed.clearAll')"
           :aria-label="$t('recentlyPlayed.clearAll')"
           @click="handleClearAll"
         >
-          <Trash2 :size="18" />
+          <Trash2 :size="17" />
         </button>
         <button
           type="button"
@@ -53,6 +53,32 @@
           {{ $t('localMusic.playAll') }}
         </button>
       </div>
+    </div>
+
+    <!-- Listening Footprint Highlight -->
+    <div v-if="topPlayedSong" class="footprint-card glass" @click="playSongDirect(topPlayedSong)">
+      <div class="fp-glow" aria-hidden="true"></div>
+      <div class="fp-cover">
+        <img
+          v-if="resolveCoverUrl(topPlayedSong.cover_path)"
+          :src="resolveCoverUrl(topPlayedSong.cover_path) ?? ''"
+          :alt="topPlayedSong.title"
+        />
+        <Flame v-else :size="22" />
+      </div>
+      <div class="fp-info">
+        <div class="fp-badge">
+          <Flame :size="12" />
+          <span>{{ $t('recentlyPlayed.topTrackBadge') }}</span>
+          <span class="fp-plays">
+            · {{ $t('android.playCountLabel', { count: formatPlayCount(topPlayedSong.play_count || 0, locale) }) }}
+          </span>
+        </div>
+        <div class="fp-title truncate">{{ topPlayedSong.title }}</div>
+      </div>
+      <span class="fp-play-circle">
+        <Play :size="14" class="play-nudge" />
+      </span>
     </div>
 
     <SearchInput
@@ -165,7 +191,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, Play, Trash2 } from 'lucide-vue-next'
+import { ArrowLeft, Flame, Play, Trash2 } from 'lucide-vue-next'
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -177,6 +203,7 @@ import { triggerLightHaptic } from '@/composables/useHaptics'
 import { useOverlaySheets } from '@/composables/useOverlaySheets'
 import { usePlaybackGuard } from '@/composables/usePlaybackGuard'
 import { showToast } from '@/composables/useToast'
+import { resolveCoverUrl } from '@/services/media-url'
 import { useLibraryStore } from '@/stores/library.store'
 import { usePlayerStore } from '@/stores/player.store'
 import type { Music } from '@/types/music'
@@ -220,6 +247,17 @@ onMounted(startTickTimer)
 onActivated(startTickTimer)
 onDeactivated(stopTickTimer)
 onUnmounted(stopTickTimer)
+
+const topPlayedSong = computed<Music | null>(() => {
+  if (libraryStore.recentlyPlayed.length === 0) return null
+  let best: Music | null = null
+  for (const s of libraryStore.recentlyPlayed) {
+    if (!best || (s.play_count || 0) > (best.play_count || 0)) {
+      best = s
+    }
+  }
+  return best && (best.play_count || 0) > 0 ? best : null
+})
 
 const displayedList = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
@@ -389,6 +427,12 @@ const handleToggleFavorite = async (musicId: number) => {
   }
 }
 
+const playSongDirect = async (song: Music) => {
+  void triggerLightHaptic()
+  if (!(await confirmPlayIfInvalid(song))) return
+  void playerStore.play(song)
+}
+
 const playAt = async (idx: number) => {
   void triggerLightHaptic()
   const song = sortedList.value[idx]
@@ -426,7 +470,7 @@ const handlePlayAll = async () => {
   min-width: 0;
 }
 
-:global(html[dir='rtl']) .back-btn svg {
+.recently-view.is-rtl .back-btn svg {
   transform: scaleX(-1);
 }
 
@@ -446,10 +490,108 @@ const handlePlayAll = async () => {
   gap: 6px;
 }
 
+.action-circle {
+  width: 36px;
+  height: 36px;
+}
+
 .btn-sm {
   min-height: 34px;
-  padding: 5px 10px;
+  padding: 5px 12px;
   font-size: $font-size-xs;
+}
+
+.footprint-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  transition: transform var(--transition-spring);
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.fp-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--primary-color-rgb), 0.16),
+    rgba(var(--accent-color-rgb), 0.08),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.fp-cover {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: $gradient-card;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $primary-color;
+  flex-shrink: 0;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.fp-info {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+}
+
+.fp-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: $primary-color;
+  font-weight: $font-weight-semibold;
+}
+
+.fp-plays {
+  color: $text-secondary;
+  font-weight: $font-weight-normal;
+}
+
+.fp-title {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  margin-top: 1px;
+}
+
+.fp-play-circle {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.play-nudge {
+  transform: translateX(1px);
 }
 
 .sort-chips {
@@ -462,17 +604,19 @@ const handlePlayAll = async () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
   font-size: 12px;
   white-space: nowrap;
   color: $text-secondary;
   background: var(--surface-subtle);
+  transition: all $transition-fast;
 
   &.active {
-    color: $primary-color;
-    background: rgba(var(--primary-color-rgb), 0.16);
-    font-weight: $font-weight-medium;
+    color: #fff;
+    background: var(--gradient-primary);
+    box-shadow: 0 3px 10px rgba(var(--primary-color-rgb), 0.3);
+    font-weight: $font-weight-semibold;
   }
 }
 
@@ -482,8 +626,8 @@ const handlePlayAll = async () => {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: $border-radius-md;
+  padding: 10px 12px;
+  border-radius: 22px;
 }
 
 .edit-actions {

@@ -53,8 +53,8 @@ const { confirmState, resolveConfirm } = useConfirm()
 .confirm-card {
   width: 100%;
   max-width: 360px;
-  border-radius: $border-radius-xl;
-  padding: 20px;
+  border-radius: $radius-surface-lg;
+  padding: 22px;
   box-shadow: $shadow-lg;
 }
 

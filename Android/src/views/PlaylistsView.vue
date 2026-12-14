@@ -2,7 +2,7 @@
   <div class="playlists-view">
     <div class="header-row">
       <div>
-        <h1 class="page-title">{{ $t('playlist.title') }}</h1>
+        <h1 class="page-title gradient-text">{{ $t('playlist.title') }}</h1>
         <span class="sub-count">
           {{
             keyword.trim()
@@ -14,10 +14,32 @@
           }}
         </span>
       </div>
-      <button type="button" class="btn btn-primary btn-sm" @click="handleCreate">
-        <Plus :size="16" />
-        {{ $t('playlist.createNew') }}
-      </button>
+      <div class="header-actions">
+        <div class="view-mode-switch glass" role="group" :aria-label="$t('playlist.viewMode')">
+          <button
+            type="button"
+            class="mode-btn"
+            :class="{ active: viewMode === 'grid' }"
+            :aria-label="$t('playlist.viewGrid')"
+            @click="viewMode = 'grid'"
+          >
+            <LayoutGrid :size="15" />
+          </button>
+          <button
+            type="button"
+            class="mode-btn"
+            :class="{ active: viewMode === 'list' }"
+            :aria-label="$t('playlist.viewList')"
+            @click="viewMode = 'list'"
+          >
+            <List :size="15" />
+          </button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" @click="handleCreate">
+          <Plus :size="16" />
+          {{ $t('playlist.createNew') }}
+        </button>
+      </div>
     </div>
 
     <SearchInput
@@ -39,30 +61,35 @@
       </button>
     </div>
 
-    <div v-if="sortedPlaylists.length > 0" class="playlist-grid">
+    <!-- Layered Vinyl Crate Grid View -->
+    <div v-if="sortedPlaylists.length > 0 && viewMode === 'grid'" class="playlist-grid">
       <div
         v-for="pl in sortedPlaylists"
         :key="pl.id"
-        class="playlist-card glass"
+        class="crate-card"
         @click="router.push(`/playlist/${pl.id}`)"
       >
-        <div class="pl-cover">
-          <img
-            v-if="resolveCoverUrl(pl.first_cover)"
-            :src="resolveCoverUrl(pl.first_cover) ?? ''"
-            :alt="pl.name"
-            loading="lazy"
-          />
-          <ListMusic v-else :size="36" class="cover-fallback" />
-          <button
-            type="button"
-            class="pl-play-btn"
-            :aria-label="$t('localMusic.playAll')"
-            @click.stop="handlePlayPlaylist(pl)"
-          >
-            <Play :size="14" />
-          </button>
-          <span class="count-badge">{{ pl.song_count }}</span>
+        <div class="crate-stack">
+          <div class="crate-back" aria-hidden="true"></div>
+          <div class="crate-mid" aria-hidden="true"></div>
+          <div class="pl-cover">
+            <img
+              v-if="resolveCoverUrl(pl.first_cover)"
+              :src="resolveCoverUrl(pl.first_cover) ?? ''"
+              :alt="pl.name"
+              loading="lazy"
+            />
+            <ListMusic v-else :size="36" class="cover-fallback" />
+            <button
+              type="button"
+              class="pl-play-btn"
+              :aria-label="$t('localMusic.playAll')"
+              @click.stop="handlePlayPlaylist(pl)"
+            >
+              <Play :size="14" class="play-nudge" />
+            </button>
+            <span class="count-badge">{{ pl.song_count }}</span>
+          </div>
         </div>
         <div class="pl-info">
           <div class="pl-name truncate">{{ pl.name }}</div>
@@ -92,6 +119,59 @@
       </div>
     </div>
 
+    <!-- Flowing List View -->
+    <div v-else-if="sortedPlaylists.length > 0 && viewMode === 'list'" class="playlist-list">
+      <div
+        v-for="pl in sortedPlaylists"
+        :key="pl.id"
+        class="playlist-row-card glass"
+        @click="router.push(`/playlist/${pl.id}`)"
+      >
+        <div class="row-cover">
+          <img
+            v-if="resolveCoverUrl(pl.first_cover)"
+            :src="resolveCoverUrl(pl.first_cover) ?? ''"
+            :alt="pl.name"
+            loading="lazy"
+          />
+          <ListMusic v-else :size="22" class="cover-fallback" />
+        </div>
+        <div class="row-meta">
+          <div class="pl-name truncate">{{ pl.name }}</div>
+          <div class="row-sub truncate">
+            {{ $t('playlist.songCount', { count: pl.song_count }) }}
+            <template v-if="pl.description"> · {{ pl.description }}</template>
+          </div>
+        </div>
+        <div class="row-actions" @click.stop>
+          <button
+            type="button"
+            class="icon-btn row-play-btn"
+            :aria-label="$t('localMusic.playAll')"
+            @click="handlePlayPlaylist(pl)"
+          >
+            <Play :size="15" class="play-nudge" />
+          </button>
+          <button
+            type="button"
+            class="pl-mini-btn"
+            :aria-label="$t('playlist.editInfo')"
+            @click="handleEdit(pl)"
+          >
+            <Edit3 :size="15" />
+          </button>
+          <button
+            type="button"
+            class="pl-mini-btn danger"
+            :aria-label="$t('common.delete')"
+            @click="handleDelete(pl)"
+          >
+            <Trash2 :size="15" />
+          </button>
+        </div>
+      </div>
+    </div>
+
     <EmptyState
       v-else
       icon="playlist"
@@ -108,7 +188,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowUpDown, Edit3, ListMusic, Play, Plus, Trash2 } from 'lucide-vue-next'
+import { ArrowUpDown, Edit3, LayoutGrid, List, ListMusic, Play, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -139,6 +219,7 @@ const { t, locale } = useI18n()
 const keyword = ref('')
 const sortBy = ref<PlaylistSortField>('updated_at')
 const sortOrder = ref<'ASC' | 'DESC'>('DESC')
+const viewMode = ref<'grid' | 'list'>('grid')
 
 const sortOptions: Array<{ key: PlaylistSortField; labelKey: string }> = [
   { key: 'updated_at', labelKey: 'playlist.sortUpdated' },
@@ -256,6 +337,35 @@ const handlePlayPlaylist = async (pl: Playlist) => {
   color: $text-secondary;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.mode-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $text-secondary;
+  transition: all $transition-fast;
+
+  &.active {
+    background: var(--gradient-primary);
+    color: #fff;
+  }
+}
+
 .btn-sm {
   min-height: 36px;
   padding: 6px 12px;
@@ -272,46 +382,80 @@ const handlePlayPlaylist = async (pl: Playlist) => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   font-size: 12px;
   white-space: nowrap;
   color: $text-secondary;
   background: var(--surface-subtle);
+  transition: all $transition-fast;
 
   &.active {
-    color: $primary-color;
-    background: rgba(var(--primary-color-rgb), 0.16);
-    font-weight: $font-weight-medium;
+    color: #fff;
+    background: var(--gradient-primary);
+    box-shadow: 0 3px 10px rgba(var(--primary-color-rgb), 0.3);
+    font-weight: $font-weight-semibold;
   }
 }
 
 .playlist-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 16px 14px;
 }
 
-.playlist-card {
-  padding: 10px;
-  border-radius: $border-radius-lg;
+.crate-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: transform $transition-fast;
+  transition: transform var(--transition-spring);
 
   &:active {
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
+}
+
+.crate-stack {
+  position: relative;
+  width: 100%;
+  padding-top: 12px;
+}
+
+.crate-back,
+.crate-mid {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: $radius-cover;
+  pointer-events: none;
+}
+
+.crate-back {
+  top: 0;
+  width: 78%;
+  aspect-ratio: 1;
+  background: rgba(var(--primary-color-rgb), 0.16);
+  border: 1px solid rgba(var(--primary-color-rgb), 0.22);
+}
+
+.crate-mid {
+  top: 6px;
+  width: 89%;
+  aspect-ratio: 1;
+  background: rgba(var(--accent-color-rgb), 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .pl-cover {
   position: relative;
+  z-index: 1;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: $border-radius-md;
+  border-radius: $radius-cover;
   overflow: hidden;
   background: $gradient-card;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: $shadow-md;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,14 +475,19 @@ const handlePlayPlaylist = async (pl: Playlist) => {
   position: absolute;
   inset-inline-start: 8px;
   bottom: 8px;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--gradient-primary);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.play-nudge {
+  transform: translateX(1px);
 }
 
 .count-badge {
@@ -348,6 +497,7 @@ const handlePlayPlaylist = async (pl: Playlist) => {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
   color: #fff;
   font-size: 11px;
   font-weight: $font-weight-semibold;
@@ -355,6 +505,7 @@ const handlePlayPlaylist = async (pl: Playlist) => {
 
 .pl-info {
   min-width: 0;
+  padding: 0 2px;
 }
 
 .pl-name {
@@ -388,8 +539,8 @@ const handlePlayPlaylist = async (pl: Playlist) => {
 }
 
 .pl-mini-btn {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -403,5 +554,68 @@ const handlePlayPlaylist = async (pl: Playlist) => {
   &.danger {
     color: $error-color;
   }
+}
+
+.playlist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.playlist-row-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 22px;
+  transition: transform var(--transition-spring);
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.row-cover {
+  width: 52px;
+  height: 52px;
+  border-radius: $radius-cover;
+  overflow: hidden;
+  background: $gradient-card;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $text-muted;
+  flex-shrink: 0;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.row-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-sub {
+  font-size: 11.5px;
+  color: $text-secondary;
+  margin-top: 2px;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.row-play-btn {
+  width: 34px;
+  height: 34px;
+  background: var(--gradient-primary);
+  color: #fff;
 }
 </style>

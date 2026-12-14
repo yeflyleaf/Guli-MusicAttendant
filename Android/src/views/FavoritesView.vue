@@ -1,63 +1,83 @@
 <template>
   <div class="favorites-view">
-    <div class="header-row">
-      <div>
-        <h1 class="page-title">{{ $t('favoriteMusic.title') }}</h1>
-        <span class="sub-count">
-          {{
-            keyword.trim()
-              ? $t('common.filteredSongs', {
-                  shown: sortedFavorites.length,
-                  total: libraryStore.favorites.length,
-                })
-              : $t('common.totalSongs', { count: sortedFavorites.length })
-          }}
-          <template v-if="totalDurationSec > 0">
-            · {{ formatTotalDuration(totalDurationSec, t) }}
+    <!-- Spotlight Hero -->
+    <section class="favorites-spotlight glass">
+      <div class="spotlight-glow" aria-hidden="true"></div>
+      <div class="spotlight-top">
+        <div class="spotlight-collage">
+          <template v-if="spotlightCovers.length > 0">
+            <div
+              v-for="(url, idx) in spotlightCovers"
+              :key="idx"
+              class="fan-cover"
+              :class="`fan-${idx}`"
+            >
+              <img :src="url" alt="" loading="lazy" />
+            </div>
           </template>
-        </span>
+          <div v-else class="spotlight-fallback">
+            <Star :size="28" fill="currentColor" />
+          </div>
+        </div>
+
+        <div class="spotlight-meta">
+          <div class="spotlight-head">
+            <h1 class="page-title gradient-text">{{ $t('favoriteMusic.title') }}</h1>
+            <button
+              type="button"
+              class="btn btn-sm"
+              :class="{ 'btn-primary': isEditMode }"
+              :disabled="libraryStore.favorites.length === 0 && !isEditMode"
+              @click="toggleEditMode"
+            >
+              {{ isEditMode ? $t('common.done') : $t('common.edit') }}
+            </button>
+          </div>
+          <span class="sub-count">
+            {{
+              keyword.trim()
+                ? $t('common.filteredSongs', {
+                    shown: sortedFavorites.length,
+                    total: libraryStore.favorites.length,
+                  })
+                : $t('common.totalSongs', { count: sortedFavorites.length })
+            }}
+            <template v-if="totalDurationSec > 0">
+              · {{ formatTotalDuration(totalDurationSec, t) }}
+            </template>
+          </span>
+        </div>
       </div>
-      <div class="header-btns">
+
+      <div class="action-bar">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          :disabled="sortedFavorites.length === 0"
+          @click="handlePlayAll"
+        >
+          <Play :size="15" />
+          {{ $t('localMusic.playAll') }}
+        </button>
         <button
           type="button"
           class="btn btn-sm"
-          :class="{ 'btn-primary': isEditMode }"
-          :disabled="libraryStore.favorites.length === 0 && !isEditMode"
-          @click="toggleEditMode"
+          :disabled="sortedFavorites.length === 0"
+          @click="handleShufflePlay"
         >
-          {{ isEditMode ? $t('common.done') : $t('common.edit') }}
+          <Shuffle :size="15" />
+          {{ $t('favoriteMusic.shufflePlay') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          @click="openAddSongsSheet"
+        >
+          <Plus :size="15" />
+          {{ $t('favoriteMusic.addSongs') }}
         </button>
       </div>
-    </div>
-
-    <div class="action-bar">
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        :disabled="sortedFavorites.length === 0"
-        @click="handlePlayAll"
-      >
-        <Play :size="15" />
-        {{ $t('localMusic.playAll') }}
-      </button>
-      <button
-        type="button"
-        class="btn btn-sm"
-        :disabled="sortedFavorites.length === 0"
-        @click="handleShufflePlay"
-      >
-        <Shuffle :size="15" />
-        {{ $t('favoriteMusic.shufflePlay') }}
-      </button>
-      <button
-        type="button"
-        class="btn btn-sm"
-        @click="openAddSongsSheet"
-      >
-        <Plus :size="15" />
-        {{ $t('favoriteMusic.addSongs') }}
-      </button>
-    </div>
+    </section>
 
     <SearchInput
       v-model="keyword"
@@ -282,6 +302,7 @@ import {
   Plus,
   Shuffle,
   Square,
+  Star,
   X,
 } from 'lucide-vue-next'
 import { computed, onUnmounted, ref, watch } from 'vue'
@@ -338,6 +359,18 @@ const sortOptions: Array<{ key: FavSortField; labelKey: string }> = [
   { key: 'duration', labelKey: 'android.sortDuration' },
   { key: 'play_count', labelKey: 'android.sortPlayCount' },
 ]
+
+const spotlightCovers = computed(() => {
+  const urls: string[] = []
+  for (const s of libraryStore.favorites) {
+    const url = resolveCoverUrl(s.cover_path)
+    if (url && !urls.includes(url)) {
+      urls.push(url)
+      if (urls.length >= 3) break
+    }
+  }
+  return urls
+})
 
 const displayedFavorites = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
@@ -609,11 +642,105 @@ const handleShufflePlay = async () => {
   gap: 12px;
 }
 
-.header-row {
+.favorites-spotlight {
+  position: relative;
+  border-radius: $radius-cover-hero;
+  padding: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.spotlight-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 14% 24%,
+    rgba(var(--accent-color-rgb), 0.24) 0%,
+    rgba(var(--primary-color-rgb), 0.1) 48%,
+    transparent 80%
+  );
+  pointer-events: none;
+}
+
+.spotlight-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.spotlight-collage {
+  position: relative;
+  width: 72px;
+  height: 64px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fan-cover {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  border-radius: $radius-cover;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &.fan-0 {
+    z-index: 3;
+    inset-inline-start: 0;
+    transform: rotate(-5deg);
+  }
+  &.fan-1 {
+    z-index: 2;
+    inset-inline-start: 12px;
+    transform: rotate(3deg) scale(0.95);
+    opacity: 0.9;
+  }
+  &.fan-2 {
+    z-index: 1;
+    inset-inline-start: 22px;
+    transform: rotate(10deg) scale(0.9);
+    opacity: 0.78;
+  }
+}
+
+.spotlight-fallback {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: $gradient-card;
+  border: 1px solid rgba(var(--accent-color-rgb), 0.38);
+  color: $accent-color;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spotlight-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spotlight-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .page-title {
@@ -626,13 +753,9 @@ const handleShufflePlay = async () => {
   color: $text-secondary;
 }
 
-.header-btns {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .action-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -641,7 +764,7 @@ const handleShufflePlay = async () => {
 
 .btn-sm {
   min-height: 34px;
-  padding: 5px 10px;
+  padding: 5px 12px;
   font-size: $font-size-xs;
 }
 
@@ -655,17 +778,19 @@ const handleShufflePlay = async () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   font-size: 12px;
   white-space: nowrap;
   color: $text-secondary;
   background: var(--surface-subtle);
+  transition: all $transition-fast;
 
   &.active {
-    color: $primary-color;
-    background: rgba(var(--primary-color-rgb), 0.16);
-    font-weight: $font-weight-medium;
+    color: #fff;
+    background: var(--gradient-primary);
+    box-shadow: 0 3px 10px rgba(var(--primary-color-rgb), 0.3);
+    font-weight: $font-weight-semibold;
   }
 }
 
@@ -675,8 +800,8 @@ const handleShufflePlay = async () => {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: $border-radius-md;
+  padding: 10px 12px;
+  border-radius: 22px;
 }
 
 .edit-actions {
@@ -714,7 +839,7 @@ const handleShufflePlay = async () => {
 .sheet-panel {
   width: 100%;
   height: 80vh;
-  border-radius: 22px 22px 0 0;
+  border-radius: 30px 30px 0 0;
   padding: 10px 16px calc(18px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
@@ -722,9 +847,9 @@ const handleShufflePlay = async () => {
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-color-hover);
   margin: 0 auto 4px;
 }
@@ -766,7 +891,7 @@ const handleShufflePlay = async () => {
   align-items: center;
   gap: 10px;
   padding: 10px 8px;
-  border-radius: $border-radius-sm;
+  border-radius: 16px;
   text-align: start;
 
   &.selected {
@@ -791,7 +916,7 @@ const handleShufflePlay = async () => {
 .imp-cover {
   width: 38px;
   height: 38px;
-  border-radius: 8px;
+  border-radius: $radius-cover;
   overflow: hidden;
   background: $gradient-card;
   display: flex;

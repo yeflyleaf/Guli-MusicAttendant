@@ -1,129 +1,148 @@
 <template>
-  <header class="app-header app-drag-region">
-    <!-- Logo 和标题 + 导航图标 -->
+  <header
+    class="app-header app-drag-region"
+    :class="{ 'arc-frameless': settingsStore.navLayout === 'arc' }"
+  >
+    <!-- Logo 与品牌徽章 -->
     <div class="header-left app-no-drag">
       <div class="logo" @click="navigateTo('/')">
-        <span class="logo-icon">🎵</span>
+        <span class="logo-emblem" :class="{ playing: playerStore.isPlaying }" aria-hidden="true">
+          <img
+            :src="appLogoUrl"
+            :alt="$t('settings.about.appName')"
+            class="logo-img"
+            draggable="false"
+          />
+        </span>
         <span class="logo-text gradient-text">{{ $t('settings.about.appName') }}</span>
-      </div>
-
-      <!-- 导航图标区域 -->
-      <div class="nav-icons">
-        <!-- 首页 -->
-        <el-tooltip :content="$t('nav.home')" placement="bottom" :show-after="300">
-          <span class="nav-icon-btn" :class="{ active: $route.path === '/' }" @click="navigateTo('/')">
-            <el-icon>
-              <HomeFilled />
-            </el-icon>
-          </span>
-        </el-tooltip>
-
-        <!-- 本地音乐 -->
-        <el-tooltip :content="$t('nav.localMusic')" placement="bottom" :show-after="300">
-          <span class="nav-icon-btn" :class="{ active: $route.path === '/local-music' }"
-            @click="navigateTo('/local-music')">
-            <el-icon>
-              <Headset />
-            </el-icon>
-          </span>
-        </el-tooltip>
-
-        <!-- 我喜欢 -->
-        <el-tooltip :content="$t('nav.favorites')" placement="bottom" :show-after="300">
-          <span class="nav-icon-btn" :class="{ active: $route.path === '/favorites' }"
-            @click="navigateTo('/favorites')">
-            <el-icon>
-              <Star />
-            </el-icon>
-          </span>
-        </el-tooltip>
-
-        <!-- 最近播放 -->
-        <el-tooltip :content="$t('nav.recentlyPlayed')" placement="bottom" :show-after="300">
-          <span class="nav-icon-btn" :class="{ active: $route.path === '/recently-played' }"
-            @click="navigateTo('/recently-played')">
-            <el-icon>
-              <Clock />
-            </el-icon>
-          </span>
-        </el-tooltip>
-
-        <!-- 歌单 -->
-        <el-tooltip :content="$t('nav.playlists')" placement="bottom" :show-after="300">
-          <span class="nav-icon-btn"
-            :class="{ active: $route.path === '/playlists' || $route.path.startsWith('/playlist/') }"
-            @click="navigateTo('/playlists')">
-            <el-icon>
-              <Tickets />
-            </el-icon>
-          </span>
-        </el-tooltip>
-
-
       </div>
     </div>
 
-    <!-- 占位符，保持布局平衡 -->
-    <div class="header-center app-no-drag"></div>
+    <!-- 中间区域：Top 模式渲染悬浮胶囊导航岛；Rail 模式显示当前位置徽章且保持空白可拖拽 -->
+    <div class="header-center">
+      <nav
+        v-if="settingsStore.navLayout === 'top'"
+        ref="navCapsuleRef"
+        class="nav-capsule app-no-drag craft-surface"
+        aria-label="Primary Navigation"
+      >
+        <div
+          v-show="indicatorReady && activeNavIndex >= 0"
+          class="nav-active-pill"
+          :style="{
+            width: `${indicatorWidth}px`,
+            transform: `translateX(${indicatorLeft}px)`
+          }"
+        ></div>
 
-    <!-- 窗口控制按钮 -->
+        <button
+          v-for="item in navItems"
+          :key="item.key"
+          :ref="(el) => setNavItemRef(item.key, el as HTMLElement | null)"
+          type="button"
+          class="nav-pill-btn"
+          :class="{ active: isNavActive(item) }"
+          :title="$t(item.labelKey)"
+          @click="navigateTo(item.path)"
+        >
+          <el-icon class="nav-icon"><component :is="item.icon" /></el-icon>
+          <span class="nav-label">{{ $t(item.labelKey) }}</span>
+        </button>
+      </nav>
+
+      <button
+        v-else
+        v-show="currentRouteLabel"
+        type="button"
+        class="rail-breadcrumb app-no-drag craft-surface"
+        :class="{ clickable: settingsStore.navLayout === 'arc' }"
+        @click="handleBreadcrumbClick"
+      >
+        <span class="crumb-dot"></span>
+        <span>{{ currentRouteLabel }}</span>
+      </button>
+    </div>
+
+    <!-- 右侧工具与窗口控制 -->
     <div class="header-right app-no-drag">
-      <!-- 切换播放器 -->
+      <el-tooltip
+        :content="settingsStore.isCreativeSpatialLayout ? $t('header.switchToClassicLayout') : $t('header.switchToCreativeLayout')"
+        placement="bottom"
+        :show-after="300"
+      >
+        <button
+          type="button"
+          class="tool-pill-btn spatial-toggle-btn"
+          :class="{ active: settingsStore.isCreativeSpatialLayout }"
+          @click="handleToggleSpatialLayout"
+        >
+          <svg class="spatial-orbit-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <ellipse
+              cx="10"
+              cy="10"
+              rx="8"
+              ry="3.6"
+              transform="rotate(-28 10 10)"
+              stroke="currentColor"
+              stroke-width="1.4"
+            />
+            <circle cx="10" cy="10" r="2.6" fill="currentColor" />
+            <circle cx="15.8" cy="6.6" r="1.4" fill="var(--accent-color)" />
+          </svg>
+        </button>
+      </el-tooltip>
+
       <el-tooltip :content="$t('header.switchToMiniPlayer')" placement="bottom" :show-after="300">
-        <span class="nav-icon-btn mini-player-btn" @click="handleSwitchToMiniPlayer">
-          <el-icon>
-            <Aim />
-          </el-icon>
-        </span>
+        <button type="button" class="tool-pill-btn" @click="handleSwitchToMiniPlayer">
+          <el-icon><Aim /></el-icon>
+        </button>
       </el-tooltip>
 
-      <!-- 快捷切换主题 -->
       <el-tooltip :content="$t('settings.appearance.quickSwitchThemes')" placement="bottom" :show-after="300">
-        <span class="nav-icon-btn theme-switch-btn" @click="handleQuickSwitchTheme">
-          <el-icon>
-            <MagicStick />
-          </el-icon>
-        </span>
+        <button type="button" class="tool-pill-btn" @click="handleQuickSwitchTheme">
+          <el-icon><MagicStick /></el-icon>
+          <span class="theme-accent-dot"></span>
+        </button>
       </el-tooltip>
 
-      <!-- 设置 -->
       <el-tooltip :content="$t('nav.settings')" placement="bottom" :show-after="300">
-        <span class="nav-icon-btn settings-btn" :class="{ active: $route.path === '/settings' }"
-          @click="navigateTo('/settings')">
-          <el-icon>
-            <Setting />
-          </el-icon>
-        </span>
+        <button
+          type="button"
+          class="tool-pill-btn"
+          :class="{ active: route.path === '/settings' }"
+          @click="navigateTo('/settings')"
+        >
+          <el-icon><Setting /></el-icon>
+        </button>
       </el-tooltip>
 
       <div class="header-divider"></div>
 
-      <!-- 最小化 -->
-      <button class="window-btn" @click="handleMinimize" title="最小化">
-        <el-icon>
-          <Minus />
-        </el-icon>
+      <button type="button" class="window-btn" @click="handleMinimize" :title="$t('header.minimize')">
+        <el-icon><Minus /></el-icon>
       </button>
 
-      <!-- 最大化/还原 -->
-      <button class="window-btn" @click="handleMaximize" title="最大化">
+      <button
+        type="button"
+        class="window-btn"
+        @click="handleMaximize"
+        :title="isMaximized ? $t('header.restore') : $t('header.maximize')"
+      >
         <el-icon>
           <FullScreen v-if="!isMaximized" />
           <CopyDocument v-else />
         </el-icon>
       </button>
 
-      <!-- 关闭 -->
-      <button class="window-btn window-btn-close" @click="handleClose" title="关闭">
-        <el-icon>
-          <Close />
-        </el-icon>
+      <button type="button" class="window-btn window-btn-close" @click="handleClose" :title="$t('header.close')">
+        <el-icon><Close /></el-icon>
       </button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+import appLogoUrl from '@/assets/images/app-icon.png'
 import { useIpc } from '@/hooks/useIpc'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
@@ -141,45 +160,97 @@ import {
   Star,
   Tickets
 } from '@element-plus/icons-vue'
-import { onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+
+interface NavItem {
+  key: string
+  path: string
+  labelKey: string
+  icon: Component
+  matchPrefix?: string
+}
+
+const navItems: NavItem[] = [
+  { key: 'home', path: '/', labelKey: 'nav.home', icon: HomeFilled },
+  { key: 'local', path: '/local-music', labelKey: 'nav.localMusic', icon: Headset },
+  { key: 'favorites', path: '/favorites', labelKey: 'nav.favorites', icon: Star },
+  { key: 'recent', path: '/recently-played', labelKey: 'nav.recentlyPlayed', icon: Clock },
+  { key: 'playlists', path: '/playlists', labelKey: 'nav.playlists', icon: Tickets, matchPrefix: '/playlist/' }
+]
 
 const { minimizeWindow, maximizeWindow, closeWindow, isMaximized: checkMaximized, switchToMiniPlayer } = useIpc()
+const route = useRoute()
 const router = useRouter()
 const playerStore = usePlayerStore()
 const settingsStore = useSettingsStore()
+const { t } = useI18n()
 
 const isMaximized = ref(false)
+const navCapsuleRef = ref<HTMLElement | null>(null)
+const navItemRefs = ref<Record<string, HTMLElement | null>>({})
+const indicatorLeft = ref(0)
+const indicatorWidth = ref(0)
+const indicatorReady = ref(false)
 
+const setNavItemRef = (key: string, el: HTMLElement | null) => {
+  navItemRefs.value[key] = el
+}
 
+const isNavActive = (item: NavItem): boolean => {
+  if (item.matchPrefix && route.path.startsWith(item.matchPrefix)) {
+    return true
+  }
+  return route.path === item.path
+}
 
-// 导航函数：关闭歌词页面后再跳转
+const activeNavIndex = computed(() => navItems.findIndex((item) => isNavActive(item)))
+
+const currentRouteLabel = computed(() => {
+  const found = navItems.find((item) => isNavActive(item))
+  if (found) return t(found.labelKey)
+  if (route.path === '/settings') return t('nav.settings')
+  return ''
+})
+
+const updateNavIndicator = async () => {
+  if (settingsStore.navLayout !== 'top') return
+  await nextTick()
+  const idx = activeNavIndex.value
+  if (idx < 0) {
+    indicatorReady.value = false
+    return
+  }
+  const activeKey = navItems[idx]?.key
+  const activeEl = activeKey ? navItemRefs.value[activeKey] : null
+  if (activeEl) {
+    indicatorLeft.value = activeEl.offsetLeft
+    indicatorWidth.value = activeEl.offsetWidth
+    indicatorReady.value = true
+  }
+}
+
 const navigateTo = (path: string) => {
-  // 关闭歌词显示
   if (playerStore.showLyrics) {
     playerStore.showLyrics = false
   }
-  // 关闭播放队列
   if (playerStore.showQueue) {
     playerStore.showQueue = false
   }
-  // 跳转到目标路由
   router.push(path)
 }
 
-// 检查窗口状态
 const updateMaximizedState = async () => {
   isMaximized.value = await checkMaximized()
 }
 
-// 窗口控制
 const handleMinimize = () => {
   minimizeWindow()
 }
 
 const handleMaximize = async () => {
   maximizeWindow()
-  // 延迟更新状态
   setTimeout(updateMaximizedState, 100)
 }
 
@@ -187,25 +258,60 @@ const handleClose = () => {
   closeWindow()
 }
 
-// 切换到迷你播放器
 const handleSwitchToMiniPlayer = () => {
   switchToMiniPlayer()
 }
 
-// 快捷切换主题
 const handleQuickSwitchTheme = async () => {
   await settingsStore.toggleQuickSwitchTheme()
 }
 
+const handleToggleSpatialLayout = async () => {
+  await settingsStore.toggleCreativeSpatialLayout()
+}
+
+const handleBreadcrumbClick = () => {
+  if (settingsStore.navLayout === 'arc') {
+    window.dispatchEvent(new CustomEvent('radial-nav:toggle'))
+  }
+}
+
+watch(
+  [() => route.path, () => settingsStore.language, () => settingsStore.navLayout, () => settingsStore.fontSize],
+  () => {
+    updateNavIndicator()
+  },
+  { immediate: true }
+)
+
+let resizeObserver: ResizeObserver | null = null
+
 onMounted(() => {
   updateMaximizedState()
-
-  // 监听窗口状态变化
+  updateNavIndicator()
   window.addEventListener('resize', updateMaximizedState)
+
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      updateNavIndicator()
+    })
+    if (navCapsuleRef.value) {
+      resizeObserver.observe(navCapsuleRef.value)
+    }
+  }
+})
+
+watch(navCapsuleRef, (el) => {
+  if (el && resizeObserver) {
+    resizeObserver.observe(el)
+    updateNavIndicator()
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', updateMaximizedState)
+  resizeObserver?.disconnect()
+  resizeObserver = null
 })
 </script>
 
@@ -214,115 +320,255 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: $spacing-md;
   height: $header-height;
   padding: 0 $spacing-md;
-  background: rgba($bg-secondary-rgb, 0.9);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid $border-color;
+  background: rgba(var(--bg-secondary-rgb), 0.74);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-color-light);
   z-index: $z-sticky;
+  flex-shrink: 0;
+  transition: background 0.25s ease, border-color 0.25s ease;
+
+  &.arc-frameless {
+    background: linear-gradient(180deg, rgba(var(--bg-secondary-rgb), 0.36) 0%, transparent 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom-color: transparent;
+  }
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: $spacing-lg;
+  min-width: 170px;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: 10px;
   cursor: pointer;
-  padding-right: $spacing-md;
-  border-right: 1px solid $border-color-light;
-  transition: opacity $transition-fast;
+  padding: 6px 10px 6px 4px;
+  border-radius: 999px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 
   &:hover {
-    opacity: 0.8;
+    transform: translateY(-1px);
+    opacity: 0.9;
   }
 
-  .logo-icon {
-    font-size: 22px;
-    animation: float 3s ease-in-out infinite;
+  .logo-emblem {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(var(--primary-color-rgb), 0.35);
+    box-shadow: 0 2px 10px -2px rgba(var(--primary-color-rgb), 0.35);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+
+    .logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    &.playing {
+      border-color: rgba(var(--primary-color-rgb), 0.65);
+      animation: logo-pulse-glow 2.4s ease-in-out infinite;
+    }
+  }
+
+  @keyframes logo-pulse-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(var(--primary-color-rgb), 0.28), 0 2px 12px rgba(var(--primary-color-rgb), 0.45);
+    }
+    50% {
+      box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.16), 0 4px 16px rgba(var(--primary-color-rgb), 0.65);
+    }
   }
 
   .logo-text {
     font-size: $font-size-md;
     font-weight: $font-weight-bold;
-  }
-}
-
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-2px);
-  }
-}
-
-// 导航图标区域
-.nav-icons {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.nav-icon-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  color: $text-secondary;
-  text-decoration: none;
-  border-radius: $border-radius-md;
-  cursor: pointer;
-  transition: all $transition-fast;
-
-  .el-icon {
-    font-size: 20px;
-  }
-
-  &:hover {
-    color: $text-primary;
-    background: $bg-hover;
-  }
-
-  &.active {
-    color: $primary-color;
-    background: rgba(var(--primary-color-rgb), 0.15);
-
-    .el-icon {
-      color: $primary-color;
-    }
+    letter-spacing: 0.01em;
+    white-space: nowrap;
   }
 }
 
 .header-center {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.nav-capsule {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 9999px;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.nav-active-pill {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: calc(100% - 8px);
+  border-radius: 9999px;
+  background: rgba(var(--primary-color-rgb), 0.18);
+  border: 1px solid rgba(var(--primary-color-rgb), 0.34);
+  box-shadow: 0 4px 14px -4px rgba(var(--primary-color-rgb), 0.45);
+  pointer-events: none;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-pill-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: $text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+
+  .nav-icon {
+    font-size: 16px;
+  }
+
+  &:hover {
+    color: $text-primary;
+  }
+
+  &.active {
+    color: $primary-color;
+    font-weight: $font-weight-semibold;
+  }
+}
+
+@media (max-width: 1040px) {
+  .nav-pill-btn {
+    padding: 0 11px;
+
+    .nav-label {
+      display: none;
+    }
+  }
+}
+
+.rail-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  font-weight: $font-weight-medium;
+  border: 1px solid var(--surface-border);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+
+  &.clickable {
+    cursor: pointer;
+
+    &:hover {
+      border-color: rgba(var(--primary-color-rgb), 0.45);
+      color: $text-primary;
+      transform: translateY(-1px);
+    }
+  }
+
+  .crumb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    box-shadow: 0 0 8px rgba(var(--primary-color-rgb), 0.7);
+  }
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 170px;
 }
 
-// 设置按钮（右侧）
-.settings-btn {
-  margin-right: 4px;
+.tool-pill-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: rgba(var(--bg-secondary-rgb), 0.32);
+  color: $text-secondary;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .el-icon {
+    font-size: 17px;
+  }
+
+  .spatial-orbit-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .theme-accent-dot {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+  }
+
+  &:hover {
+    color: $text-primary;
+    background: var(--bg-hover);
+    border-color: var(--surface-border);
+    transform: translateY(-1px);
+  }
+
+  &.active {
+    color: $primary-color;
+    background: rgba(var(--primary-color-rgb), 0.16);
+    border-color: rgba(var(--primary-color-rgb), 0.32);
+  }
 }
 
-// 分隔线
 .header-divider {
   width: 1px;
-  height: 20px;
-  background: $border-color-light;
+  height: 18px;
+  background: var(--border-color-light);
   margin: 0 4px;
 }
 
@@ -330,17 +576,17 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 32px;
+  width: 34px;
+  height: 30px;
   background: transparent;
   border: none;
   color: $text-secondary;
   cursor: pointer;
-  transition: all $transition-fast;
-  border-radius: $border-radius-sm;
+  transition: all 0.18s ease;
+  border-radius: 9999px;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--bg-hover);
     color: $text-primary;
   }
 

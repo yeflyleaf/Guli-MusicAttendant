@@ -419,6 +419,37 @@ export const usePlayerStore = defineStore('player', {
     },
 
     /**
+     * 拖拽重新排序播放队列
+     */
+    reorderQueue(oldIndex: number, newIndex: number) {
+      if (
+        oldIndex < 0 ||
+        newIndex < 0 ||
+        oldIndex >= this.queue.length ||
+        newIndex >= this.queue.length ||
+        oldIndex === newIndex
+      ) {
+        return
+      }
+
+      const [moved] = this.queue.splice(oldIndex, 1)
+      if (!moved) return
+      this.queue.splice(newIndex, 0, moved)
+
+      if (this.currentIndex === oldIndex) {
+        this.currentIndex = newIndex
+      } else if (oldIndex < this.currentIndex && newIndex >= this.currentIndex) {
+        this.currentIndex--
+      } else if (oldIndex > this.currentIndex && newIndex <= this.currentIndex) {
+        this.currentIndex++
+      }
+
+      if (this.playMode !== 'random') {
+        this.originalQueue = [...this.queue]
+      }
+    },
+
+    /**
      * 清空队列
      */
     clearQueue() {

@@ -30,13 +30,14 @@
 
         <label class="finish-toggle">
           <span>{{ $t('android.sleepTimerFinishCurrent') }}</span>
-          <input v-model="finishCurrentTrack" type="checkbox" />
+          <input v-model="finishCurrentTrack" type="checkbox" class="switch-input" />
         </label>
 
         <div class="preset-grid">
           <button
             type="button"
             class="preset-chip"
+            :class="{ active: !hasTimerActive }"
             @click="selectPreset(0, false)"
           >
             {{ $t('android.sleepTimerOff') }}
@@ -53,6 +54,7 @@
           <button
             type="button"
             class="preset-chip"
+            :class="{ active: playerStore.sleepTimerFinishTrack && playerStore.sleepTimerRemaining === 0 }"
             @click="selectPreset(0, true)"
           >
             {{ $t('android.sleepTimerEndOfTrack') }}
@@ -65,7 +67,7 @@
 
 <script setup lang="ts">
 import { Timer, X } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { showToast } from '@/composables/useToast'
 import { usePlayerStore } from '@/stores/player.store'
@@ -82,6 +84,9 @@ const emit = defineEmits<{
 const playerStore = usePlayerStore()
 const { t } = useI18n()
 const finishCurrentTrack = ref(false)
+const hasTimerActive = computed(
+  () => playerStore.sleepTimerRemaining > 0 || playerStore.sleepTimerFinishTrack,
+)
 
 const selectPreset = async (minutes: number, finishTrack: boolean) => {
   if (minutes === 0 && !finishTrack) {
@@ -111,14 +116,14 @@ const selectPreset = async (minutes: number, finishTrack: boolean) => {
 
 .sheet-panel {
   width: 100%;
-  border-radius: 22px 22px 0 0;
-  padding: 10px 16px calc(24px + var(--safe-bottom));
+  border-radius: 30px 30px 0 0;
+  padding: 10px 18px calc(24px + var(--safe-bottom));
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-color-hover);
   margin: 0 auto 10px;
 }
@@ -146,24 +151,58 @@ const selectPreset = async (minutes: number, finishTrack: boolean) => {
 }
 
 .active-banner {
-  padding: 10px 12px;
-  border-radius: $border-radius-md;
+  padding: 10px 14px;
+  border-radius: 999px;
   background: rgba(var(--primary-color-rgb), 0.14);
   color: $primary-color;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   margin-bottom: 12px;
+  text-align: center;
 }
 
 .finish-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px;
-  border-radius: $border-radius-md;
-  background: rgba(255, 255, 255, 0.04);
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--surface-subtle);
   margin-bottom: 14px;
   font-size: $font-size-sm;
+}
+
+.switch-input {
+  width: 42px;
+  height: 24px;
+  appearance: none;
+  border-radius: 999px;
+  background: var(--switch-track-bg);
+  position: relative;
+  transition: background $transition-fast;
+  flex-shrink: 0;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform $transition-fast;
+  }
+
+  &:checked {
+    background: var(--primary-color);
+
+    &::after {
+      transform: translateX(18px);
+    }
+  }
 }
 
 .preset-grid {
@@ -174,15 +213,24 @@ const selectPreset = async (minutes: number, finishTrack: boolean) => {
 
 .preset-chip {
   padding: 12px;
-  border-radius: $border-radius-md;
+  border-radius: 999px;
   border: 1px solid $border-color;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-subtle);
   font-size: $font-size-sm;
   text-align: center;
+  transition: all $transition-fast;
+
+  &.active {
+    background: rgba(var(--primary-color-rgb), 0.16);
+    border-color: $primary-color;
+    color: $primary-color;
+    font-weight: $font-weight-semibold;
+  }
 
   &:active {
     background: $bg-hover;
     border-color: $primary-color;
+    transform: scale(0.96);
   }
 }
 </style>

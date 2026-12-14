@@ -1,11 +1,15 @@
 <template>
-  <el-dialog v-model="visible" title="添加到歌单" width="420px" :close-on-click-modal="true" class="add-to-playlist-dialog">
+  <el-dialog
+    v-model="visible"
+    :title="$t('playlist.addToPlaylistTitle')"
+    width="430px"
+    :close-on-click-modal="true"
+    class="add-to-playlist-dialog"
+  >
     <!-- 新建歌单入口 -->
     <div class="create-new" @click="showCreateForm = !showCreateForm">
-      <el-icon class="create-icon">
-        <Plus />
-      </el-icon>
-      <span>创建新歌单</span>
+      <el-icon class="create-icon"><Plus /></el-icon>
+      <span>{{ $t('playlist.createNewInline') }}</span>
       <el-icon class="arrow-icon" :class="{ expanded: showCreateForm }">
         <ArrowDown />
       </el-icon>
@@ -14,49 +18,54 @@
     <!-- 新建歌单表单 -->
     <transition name="slide">
       <div v-if="showCreateForm" class="create-form">
-        <el-input v-model="newPlaylistName" placeholder="请输入歌单名称" maxlength="50" @keyup.enter="handleCreateAndAdd" />
+        <el-input
+          v-model="newPlaylistName"
+          :placeholder="$t('playlist.playlistName')"
+          maxlength="50"
+          @keyup.enter="handleCreateAndAdd"
+        />
         <el-button type="primary" size="small" :disabled="!newPlaylistName.trim()" @click="handleCreateAndAdd">
-          创建并添加
+          {{ $t('playlist.createAndAdd') }}
         </el-button>
       </div>
     </transition>
 
-    <!-- 分隔线 -->
-    <el-divider v-if="playlists.length > 0">或选择已有歌单</el-divider>
+    <el-divider v-if="playlists.length > 0">{{ $t('playlist.orSelectExisting') }}</el-divider>
 
     <!-- 歌单列表 -->
-    <div class="playlist-list" v-if="playlists.length > 0">
-      <div v-for="playlist in playlists" :key="playlist.id" class="playlist-item"
-        :class="{ disabled: isInPlaylist(playlist.id) }" @click="handleAddToPlaylist(playlist)">
+    <div v-if="playlists.length > 0" class="playlist-list">
+      <div
+        v-for="playlist in playlists"
+        :key="playlist.id"
+        class="playlist-item"
+        :class="{ disabled: isInPlaylist(playlist.id) }"
+        @click="handleAddToPlaylist(playlist)"
+      >
         <div class="playlist-cover">
-          <img v-if="playlist.first_cover && playlist.first_cover.length > 5"
-            :src="`local-image://${playlist.first_cover.replace(/\\\\/g, '/')}`" alt="" loading="lazy" />
-          <el-icon v-else>
-            <Tickets />
-          </el-icon>
+          <img
+            v-if="playlist.first_cover && playlist.first_cover.length > 5"
+            :src="`local-image://${playlist.first_cover.replace(/\\\\/g, '/')}`"
+            alt=""
+            loading="lazy"
+          />
+          <el-icon v-else><Tickets /></el-icon>
         </div>
         <div class="playlist-info">
           <div class="playlist-name truncate" :title="playlist.name">{{ playlist.name }}</div>
-          <div class="playlist-count">{{ playlist.song_count }} 首歌曲</div>
+          <div class="playlist-count">{{ playlist.song_count }} {{ $t('common.songs') }}</div>
         </div>
         <div class="playlist-status">
-          <el-icon v-if="isInPlaylist(playlist.id)" class="added-icon">
-            <Check />
-          </el-icon>
-          <el-icon v-else class="add-icon">
-            <Plus />
-          </el-icon>
+          <el-icon v-if="isInPlaylist(playlist.id)" class="added-icon"><Check /></el-icon>
+          <el-icon v-else class="add-icon"><Plus /></el-icon>
         </div>
       </div>
     </div>
 
     <!-- 空状态 -->
     <div v-else-if="!showCreateForm" class="empty-state">
-      <el-icon class="empty-icon">
-        <Tickets />
-      </el-icon>
-      <p>还没有歌单</p>
-      <p class="hint">点击上方创建一个新歌单吧</p>
+      <el-icon class="empty-icon"><Tickets /></el-icon>
+      <p>{{ $t('playlist.noPlaylists') }}</p>
+      <p class="hint">{{ $t('playlist.noPlaylistsHint') }}</p>
     </div>
   </el-dialog>
 </template>
@@ -68,6 +77,7 @@ import type { Playlist } from '@/types/playlist'
 import { ArrowDown, Check, Plus, Tickets } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
   modelValue: boolean
@@ -78,33 +88,23 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
 }>()
 
+const { t } = useI18n()
 const libraryStore = useLibraryStore()
 
-// 对话框可见状态
 const visible = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value)
 })
 
-// 歌单列表
 const playlists = computed(() => libraryStore.playlists)
-
-// 新建歌单相关
 const showCreateForm = ref(false)
 const newPlaylistName = ref('')
-
-// 已存在于歌单中的歌单ID集合
 const existingPlaylistIds = ref<Set<number>>(new Set())
 
-// 检查是否已在歌单中
-const isInPlaylist = (playlistId: number) => {
-  return existingPlaylistIds.value.has(playlistId)
-}
+const isInPlaylist = (playlistId: number) => existingPlaylistIds.value.has(playlistId)
 
-// 检查歌曲是否已在各个歌单中
 const checkExistingPlaylists = async () => {
   if (!props.song) return
-
   existingPlaylistIds.value = new Set()
 
   for (const playlist of playlists.value) {
@@ -115,85 +115,67 @@ const checkExistingPlaylists = async () => {
   }
 }
 
-// 监听对话框打开
-watch(() => props.modelValue, async (newVal) => {
-  if (newVal) {
-    showCreateForm.value = false
-    newPlaylistName.value = ''
-    await checkExistingPlaylists()
+watch(
+  () => props.modelValue,
+  async (newVal) => {
+    if (newVal) {
+      showCreateForm.value = false
+      newPlaylistName.value = ''
+      await checkExistingPlaylists()
+    }
   }
-})
+)
 
-// 创建新歌单并添加歌曲
 const handleCreateAndAdd = async () => {
   if (!newPlaylistName.value.trim() || !props.song) return
-
   const id = await libraryStore.createPlaylist(newPlaylistName.value.trim())
 
   if (id) {
     const success = await libraryStore.addToPlaylist(id, props.song.id)
     if (success) {
-      ElMessage.success(`已添加到歌单"${newPlaylistName.value.trim()}"`)
+      ElMessage.success(t('playlist.addSuccess'))
       visible.value = false
     } else {
-      ElMessage.error('添加失败')
+      ElMessage.error(t('common.error'))
     }
   } else {
-    ElMessage.error('创建歌单失败')
+    ElMessage.error(t('common.error'))
   }
 }
 
-// 添加到已有歌单
 const handleAddToPlaylist = async (playlist: Playlist) => {
   if (!props.song || isInPlaylist(playlist.id)) return
-
   const success = await libraryStore.addToPlaylist(playlist.id, props.song.id)
 
   if (success) {
     existingPlaylistIds.value.add(playlist.id)
-    ElMessage.success(`已添加到歌单"${playlist.name}"`)
+    ElMessage.success(t('playlist.addSuccess'))
     visible.value = false
   } else {
-    ElMessage.error('添加失败，可能歌曲已存在于歌单中')
+    ElMessage.error(t('common.error'))
   }
 }
 </script>
 
 <style lang="scss" scoped>
-.add-to-playlist-dialog {
-  :deep(.el-dialog) {
-    border-radius: $border-radius-lg;
-    background: $bg-primary;
-  }
-
-  :deep(.el-dialog__header) {
-    padding-bottom: $spacing-sm;
-    border-bottom: 1px solid $border-color-light;
-  }
-
-  :deep(.el-dialog__body) {
-    padding: $spacing-md $spacing-lg;
-  }
-}
-
 .create-new {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
-  padding: $spacing-md;
-  border-radius: $border-radius-md;
+  padding: 12px 16px;
+  border-radius: 16px;
   cursor: pointer;
-  transition: all $transition-fast;
+  transition: all 0.2s ease;
   background: rgba(var(--primary-color-rgb), 0.1);
-  border: 1px dashed rgba(var(--primary-color-rgb), 0.3);
+  border: 1px dashed rgba(var(--primary-color-rgb), 0.36);
 
   &:hover {
-    background: rgba(var(--primary-color-rgb), 0.15);
-    border-color: $primary-color;
+    background: rgba(var(--primary-color-rgb), 0.16);
+    border-color: var(--primary-color);
   }
 
   .create-icon {
-    font-size: 20px;
+    font-size: 18px;
     color: $primary-color;
   }
 
@@ -204,9 +186,9 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
   }
 
   .arrow-icon {
-    font-size: $font-size-md;
+    font-size: 14px;
     color: $text-muted;
-    transition: transform $transition-fast;
+    transition: transform 0.2s ease;
 
     &.expanded {
       transform: rotate(180deg);
@@ -217,10 +199,11 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
 .create-form {
   display: flex;
   gap: $spacing-sm;
-  margin-top: $spacing-md;
-  padding: $spacing-md;
-  background: $bg-secondary;
-  border-radius: $border-radius-md;
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 16px;
 
   :deep(.el-input) {
     flex: 1;
@@ -229,7 +212,7 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
 
 .slide-enter-active,
 .slide-leave-active {
-  transition: all 0.3s ease;
+  transition: all 0.28s ease;
   overflow: hidden;
 }
 
@@ -248,30 +231,29 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
 }
 
 :deep(.el-divider__text) {
-  background: $bg-primary;
+  background: var(--surface-bg-elevated);
   color: $text-muted;
-  font-size: $font-size-sm;
+  font-size: $font-size-xs;
 }
 
 .playlist-list {
   max-height: 300px;
   overflow-y: auto;
-  margin: 0 (-$spacing-lg);
-  padding: 0 $spacing-lg;
+  padding-right: 4px;
 }
 
 .playlist-item {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
-  padding: $spacing-sm $spacing-md;
-  margin: $spacing-xs 0;
-  border-radius: $border-radius-md;
+  gap: 12px;
+  padding: 8px 10px;
+  margin: 4px 0;
+  border-radius: 14px;
   cursor: pointer;
-  transition: all $transition-fast;
+  transition: background 0.18s ease;
 
   &:hover:not(.disabled) {
-    background: $bg-hover;
+    background: var(--bg-hover);
 
     .add-icon {
       color: $primary-color;
@@ -280,19 +262,19 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
 
   &.disabled {
     cursor: default;
-    opacity: 0.6;
+    opacity: 0.56;
   }
 
   .playlist-cover {
-    width: 40px;
-    height: 40px;
-    border-radius: $border-radius-sm;
-    background: $bg-tertiary;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: $gradient-card;
     display: flex;
     align-items: center;
     justify-content: center;
     color: $text-muted;
-    font-size: 20px;
+    font-size: 18px;
     flex-shrink: 0;
     overflow: hidden;
 
@@ -321,13 +303,12 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
 
   .playlist-status {
     .add-icon {
-      font-size: 20px;
+      font-size: 18px;
       color: $text-muted;
-      transition: color $transition-fast;
     }
 
     .added-icon {
-      font-size: 20px;
+      font-size: 18px;
       color: $success-color;
     }
   }
@@ -339,16 +320,13 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
   color: $text-muted;
 
   .empty-icon {
-    font-size: 48px;
+    font-size: 46px;
     margin-bottom: $spacing-md;
   }
 
-  p {
-    margin: $spacing-xs 0;
-  }
-
   .hint {
-    font-size: $font-size-sm;
+    font-size: $font-size-xs;
+    margin-top: 4px;
   }
 }
 </style>

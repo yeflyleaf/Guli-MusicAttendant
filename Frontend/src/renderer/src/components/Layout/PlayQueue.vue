@@ -1,545 +1,651 @@
 <template>
-    <aside class="play-queue-sidebar" :class="{ visible: playerStore.showQueue }">
-        <!-- 侧边栏头部 -->
-        <div class="queue-header">
-            <div class="header-left">
-                <el-icon class="queue-icon">
-                    <List />
-                </el-icon>
-                <span class="queue-title">{{ $t('player.playQueue') }}</span>
-                <span class="queue-count">({{ playerStore.queueLength }})</span>
-            </div>
-            <div class="header-actions">
-                <el-tooltip :content="$t('player.clearQueue')" placement="bottom">
-                    <el-button text circle size="small" @click="handleClearQueue"
-                        :disabled="playerStore.queueLength === 0">
-                        <el-icon>
-                            <Delete />
-                        </el-icon>
-                    </el-button>
-                </el-tooltip>
-                <el-button text circle size="small" @click="playerStore.toggleQueue">
-                    <el-icon>
-                        <Close />
-                    </el-icon>
-                </el-button>
-            </div>
+  <aside
+    class="play-queue-sidebar craft-surface"
+    :class="[
+      { visible: playerStore.showQueue },
+      `dock-${settingsStore.dockStyle}`
+    ]"
+  >
+    <!-- 侧边栏头部 -->
+    <div class="queue-header">
+      <div class="header-left">
+        <span class="queue-badge-icon">
+          <el-icon><List /></el-icon>
+        </span>
+        <div>
+          <span class="queue-title">{{ $t('player.playQueue') }}</span>
+          <span class="queue-count">({{ playerStore.queueLength }})</span>
         </div>
+      </div>
+      <div class="header-actions">
+        <el-tooltip :content="$t('player.clearQueue')" placement="bottom">
+          <el-button text circle size="small" @click="handleClearQueue" :disabled="playerStore.queueLength === 0">
+            <el-icon><Delete /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-button text circle size="small" @click="playerStore.toggleQueue">
+          <el-icon><Close /></el-icon>
+        </el-button>
+      </div>
+    </div>
 
-        <!-- 当前播放 -->
-        <div v-if="playerStore.currentSong" class="now-playing glass">
-            <div class="now-playing-label">
-                <span class="label-dot"></span>
-                {{ $t('player.nowPlaying') || '正在播放' }}
-            </div>
-            <div class="now-playing-info">
-                <div class="song-cover">
-                    <img v-if="playerStore.currentSong.cover_path && playerStore.currentSong.cover_path.length > 5"
-                        :src="`local-image://${playerStore.currentSong.cover_path.replace(/\\\\/g, '/')}`" alt="封面" />
-                    <div v-else class="cover-placeholder">
-                        <el-icon>
-                            <Headset />
-                        </el-icon>
-                    </div>
-                </div>
-                <div class="song-detail">
-                    <div class="song-title truncate" :title="playerStore.currentSong.title">
-                        {{ playerStore.currentSong.title }}
-                    </div>
-                    <div class="song-artist truncate" :title="playerStore.currentSong.artist">
-                        {{ playerStore.currentSong.artist }}
-                    </div>
-                </div>
-            </div>
+    <!-- 当前播放卡片 -->
+    <div v-if="playerStore.currentSong" class="now-playing">
+      <div class="now-playing-label">
+        <span class="label-dot" :class="{ paused: !playerStore.isPlaying }"></span>
+        <span>{{ $t('player.nowPlaying') }}</span>
+      </div>
+      <div class="now-playing-info">
+        <div class="song-cover" :class="{ spinning: playerStore.isPlaying }">
+          <img
+            v-if="playerStore.currentSong.cover_path && playerStore.currentSong.cover_path.length > 5"
+            :src="`local-image://${playerStore.currentSong.cover_path.replace(/\\\\/g, '/')}`"
+            alt=""
+          />
+          <div v-else class="cover-placeholder">
+            <el-icon><Headset /></el-icon>
+          </div>
         </div>
+        <div class="song-detail">
+          <div class="song-title truncate" :title="playerStore.currentSong.title">
+            {{ playerStore.currentSong.title }}
+          </div>
+          <div class="song-artist truncate" :title="playerStore.currentSong.artist">
+            {{ playerStore.currentSong.artist }}
+          </div>
+        </div>
+      </div>
+    </div>
 
-        <!-- 队列列表 -->
-        <div class="queue-list" ref="queueListRef">
-            <div v-if="playerStore.queueLength === 0" class="queue-empty">
-                <el-icon class="empty-icon">
-                    <List />
-                </el-icon>
-                <span>{{ $t('player.emptyQueue') }}</span>
-            </div>
+    <!-- 队列列表 -->
+    <div class="queue-list" ref="queueListRef">
+      <div v-if="playerStore.queueLength === 0" class="queue-empty">
+        <el-icon class="empty-icon"><List /></el-icon>
+        <span>{{ $t('player.emptyQueue') }}</span>
+      </div>
 
-            <template v-else>
-                <div v-for="(song, index) in playerStore.queue" :key="song.id" class="queue-item"
-                    :class="{ active: playerStore.currentSong?.id === song.id }" @click="handlePlaySong(song)">
-                    <!-- 序号/播放状态 -->
-                    <div class="item-index">
-                        <template v-if="playerStore.currentSong?.id === song.id && playerStore.isPlaying">
-                            <div class="playing-indicator">
-                                <span></span>
-                                <span></span>
-                                <span></span>
-                            </div>
-                        </template>
-                        <template v-else>
-                            {{ index + 1 }}
-                        </template>
-                    </div>
+      <div v-else ref="sortableQueueRef" class="queue-items-container">
+        <div
+          v-for="(song, index) in playerStore.queue"
+          :key="song.id"
+          class="queue-item"
+          :class="{ active: playerStore.currentSong?.id === song.id }"
+          @click="handlePlaySong(song)"
+        >
+          <span class="drag-handle" :title="$t('player.dragToReorder')" @click.stop>
+            <el-icon><Rank /></el-icon>
+          </span>
 
-                    <!-- 歌曲信息 -->
-                    <div class="item-info">
-                        <div class="item-title truncate" :title="song.title">{{ song.title }}</div>
-                        <div class="item-artist truncate" :title="song.artist">{{ song.artist }}</div>
-                    </div>
-
-                    <!-- 时长 -->
-                    <span class="item-duration">{{ formatDuration(song.duration) }}</span>
-
-                    <!-- 移除按钮 -->
-                    <el-icon class="item-remove" @click.stop="handleRemoveSong(song.id)">
-                        <Close />
-                    </el-icon>
-                </div>
+          <div class="item-index">
+            <template v-if="playerStore.currentSong?.id === song.id && playerStore.isPlaying">
+              <div class="playing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
             </template>
-        </div>
+            <template v-else>
+              {{ index + 1 }}
+            </template>
+          </div>
 
-        <!-- 底部操作栏 -->
-        <div v-if="playerStore.queueLength > 0" class="queue-footer glass">
-            <div class="total-info">
-                {{ $t('common.total') }} {{ playerStore.queueLength }} {{ $t('common.songs') }}，{{ formatTotalDuration
-                }}
-            </div>
-            <div class="play-mode-info" @click="playerStore.togglePlayMode">
-                <el-icon>
-                    <component :is="playModeIcon" />
-                </el-icon>
-                <span>{{ playModeText }}</span>
-            </div>
+          <div class="item-info">
+            <div class="item-title truncate" :title="song.title">{{ song.title }}</div>
+            <div class="item-artist truncate" :title="song.artist">{{ song.artist }}</div>
+          </div>
+
+          <span class="item-duration">{{ formatDuration(song.duration) }}</span>
+
+          <button type="button" class="item-remove" @click.stop="handleRemoveSong(song.id)">
+            <el-icon><Close /></el-icon>
+          </button>
         </div>
-    </aside>
+      </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div v-if="playerStore.queueLength > 0" class="queue-footer">
+      <div class="total-info">
+        {{ $t('common.total') }} {{ playerStore.queueLength }} {{ $t('common.songs') }} · {{ formatTotalDuration }}
+      </div>
+      <button type="button" class="play-mode-pill" @click="playerStore.togglePlayMode">
+        <el-icon><component :is="playModeIcon" /></el-icon>
+        <span>{{ playModeText }}</span>
+      </button>
+    </div>
+  </aside>
 </template>
 
 <script setup lang="ts">
 import { showConfirm } from '@/hooks/useConfirm'
 import { usePlayerStore } from '@/store/player.store'
+import { useSettingsStore } from '@/store/settings.store'
 import type { Music } from '@/types/music'
 import { formatDuration } from '@/utils/format'
 import {
-    Close,
-    Delete,
-    Headset,
-    List,
-    Refresh,
-    RefreshRight,
-    Sort,
-    Switch
+  Close,
+  Delete,
+  Headset,
+  List,
+  Rank,
+  Refresh,
+  RefreshRight,
+  Sort,
+  Switch
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed, nextTick, ref, watch } from 'vue'
+import Sortable from 'sortablejs'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const playerStore = usePlayerStore()
+const settingsStore = useSettingsStore()
 const { t } = useI18n()
+
 const queueListRef = ref<HTMLElement | null>(null)
+const sortableQueueRef = ref<HTMLElement | null>(null)
+let sortableInstance: Sortable | null = null
 
-// 播放模式图标
+const initSortable = () => {
+  if (!sortableQueueRef.value) return
+  if (sortableInstance) {
+    sortableInstance.destroy()
+    sortableInstance = null
+  }
+  sortableInstance = Sortable.create(sortableQueueRef.value, {
+    animation: 160,
+    handle: '.drag-handle',
+    ghostClass: 'queue-drag-ghost',
+    chosenClass: 'queue-drag-chosen',
+    onEnd: (evt) => {
+      if (evt.oldIndex !== undefined && evt.newIndex !== undefined && evt.oldIndex !== evt.newIndex) {
+        playerStore.reorderQueue(evt.oldIndex, evt.newIndex)
+      }
+    }
+  })
+}
+
+const destroySortable = () => {
+  if (sortableInstance) {
+    sortableInstance.destroy()
+    sortableInstance = null
+  }
+}
+
+watch(
+  () => playerStore.queueLength > 0 && playerStore.showQueue,
+  (active) => {
+    if (active) {
+      nextTick(initSortable)
+    } else {
+      destroySortable()
+    }
+  }
+)
+
+onMounted(() => {
+  if (playerStore.queueLength > 0 && playerStore.showQueue) {
+    nextTick(initSortable)
+  }
+})
+
+onUnmounted(() => {
+  destroySortable()
+})
+
 const playModeIcon = computed(() => {
-    switch (playerStore.playMode) {
-        case 'sequence': return Sort
-        case 'loop': return Refresh
-        case 'single': return RefreshRight
-        case 'random': return Switch
-        default: return Sort
-    }
+  switch (playerStore.playMode) {
+    case 'sequence': return Sort
+    case 'loop': return Refresh
+    case 'single': return RefreshRight
+    case 'random': return Switch
+    default: return Sort
+  }
 })
 
-// 播放模式文本
 const playModeText = computed(() => {
-    switch (playerStore.playMode) {
-        case 'sequence': return '顺序播放'
-        case 'loop': return '列表循环'
-        case 'single': return '单曲循环'
-        case 'random': return '随机播放'
-        default: return '顺序播放'
-    }
+  switch (playerStore.playMode) {
+    case 'sequence': return t('player.playModeSequence')
+    case 'loop': return t('player.playModeLoop')
+    case 'single': return t('player.playModeSingle')
+    case 'random': return t('player.playModeRandom')
+    default: return t('player.playModeSequence')
+  }
 })
 
-// 计算总时长
 const formatTotalDuration = computed(() => {
-    const totalSeconds = playerStore.queue.reduce((acc, song) => acc + (song.duration || 0), 0)
-    const hours = Math.floor(totalSeconds / 3600)
-    const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const totalSeconds = playerStore.queue.reduce((acc, song) => acc + (song.duration || 0), 0)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
 
-    if (hours > 0) {
-        return `${hours}小时${minutes}分钟`
-    }
-    return `${minutes}分钟`
+  if (hours > 0) {
+    return t('player.hoursMinutes', { hours, minutes })
+  }
+  return t('player.minutesOnly', { minutes })
 })
 
-// 播放歌曲
 const handlePlaySong = (song: Music) => {
-    playerStore.play(song, false)
+  playerStore.play(song, false)
 }
 
-// 移除歌曲
 const handleRemoveSong = (songId: number) => {
-    playerStore.removeFromQueue(songId)
+  playerStore.removeFromQueue(songId)
 }
 
-// 清空队列
 const handleClearQueue = async () => {
-    const confirmed = await showConfirm({ message: t('player.confirmClearQueue'), type: 'warning' })
-    if (!confirmed) return
+  const confirmed = await showConfirm({ message: t('player.confirmClearQueue'), type: 'warning' })
+  if (!confirmed) return
 
-    playerStore.clearQueue()
-    ElMessage.success('已清空播放队列')
+  playerStore.clearQueue()
+  ElMessage.success(t('player.queueCleared'))
 }
 
-// 当队列打开时，滚动到当前播放的歌曲
 watch(() => playerStore.showQueue, (show) => {
-    if (show && playerStore.currentSong) {
-        nextTick(() => {
-            scrollToCurrentSong()
-        })
-    }
+  if (show && playerStore.currentSong) {
+    nextTick(() => {
+      scrollToCurrentSong()
+    })
+  }
 })
 
-// 滚动到当前播放的歌曲
 const scrollToCurrentSong = () => {
-    if (!queueListRef.value) return
-
-    const activeItem = queueListRef.value.querySelector('.queue-item.active')
-    if (activeItem) {
-        activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
+  if (!queueListRef.value) return
+  const activeItem = queueListRef.value.querySelector('.queue-item.active')
+  if (activeItem) {
+    activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 }
 </script>
 
 <style lang="scss" scoped>
-$queue-width: 320px;
+$queue-width: 332px;
 
 .play-queue-sidebar {
-    position: fixed;
-    top: $header-height;
-    right: 0;
-    width: $queue-width;
-    height: calc(100vh - #{$header-height} - #{$player-height});
-    background: $bg-primary;
-    border-left: 1px solid $border-color;
-    display: flex;
-    flex-direction: column;
-    transform: translateX(100%);
-    transition: transform 0.3s ease;
-    z-index: $z-fixed;
+  position: fixed;
+  top: $header-height;
+  right: 0;
+  width: 320px;
+  height: calc(100vh - #{$header-height} - #{$player-height});
+  border-radius: 20px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(calc(100% + 24px));
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: $z-fixed;
+  overflow: hidden;
 
-    &.visible {
-        transform: translateX(0);
-    }
+  &.dock-floating {
+    top: calc(#{$header-height} + 12px);
+    right: 14px;
+    width: $queue-width;
+    height: auto;
+    bottom: 110px;
+    border-radius: 24px;
+  }
+
+  &.dock-orbital {
+    top: calc(#{$header-height} + 12px);
+    right: 14px;
+    width: $queue-width;
+    height: auto;
+    bottom: 24px;
+    border-radius: 24px;
+  }
+
+  &.visible {
+    transform: translateX(0);
+  }
 }
 
 .queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border-color-light);
+  flex-shrink: 0;
+
+  .header-left {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: $spacing-md $spacing-md $spacing-sm;
-    border-bottom: 1px solid $border-color;
-    flex-shrink: 0;
+    gap: 10px;
+  }
 
-    .header-left {
-        display: flex;
-        align-items: center;
-        gap: $spacing-xs;
-    }
+  .queue-badge-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: rgba(var(--primary-color-rgb), 0.16);
+    color: $primary-color;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
 
-    .queue-icon {
-        font-size: 20px;
-        color: $primary-color;
-    }
+  .queue-title {
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+  }
 
-    .queue-title {
-        font-size: $font-size-md;
-        font-weight: $font-weight-semibold;
-        color: $text-primary;
-    }
+  .queue-count {
+    margin-left: 6px;
+    font-size: $font-size-xs;
+    color: $text-muted;
+  }
 
-    .queue-count {
-        font-size: $font-size-sm;
-        color: $text-muted;
-    }
-
-    .header-actions {
-        display: flex;
-        align-items: center;
-        gap: $spacing-xs;
-    }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 }
 
 .now-playing {
-    margin: $spacing-sm $spacing-md;
-    padding: $spacing-sm;
-    border-radius: $border-radius-md;
+  margin: 12px 14px 6px;
+  padding: 12px;
+  border-radius: 16px;
+  background: $gradient-card;
+  border: 1px solid rgba(var(--primary-color-rgb), 0.22);
+  flex-shrink: 0;
+
+  .now-playing-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: $font-weight-semibold;
+    color: $primary-color;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    .label-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: $primary-color;
+      animation: pulse-dot 1.5s ease-in-out infinite;
+
+      &.paused {
+        animation: none;
+        opacity: 0.55;
+      }
+    }
+  }
+
+  .now-playing-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .song-cover {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    overflow: hidden;
     flex-shrink: 0;
+    border: 1.5px solid rgba(var(--primary-color-rgb), 0.35);
+    animation: vinyl-spin 16s linear infinite;
+    animation-play-state: paused;
 
-    .now-playing-label {
-        display: flex;
-        align-items: center;
-        gap: $spacing-xs;
-        font-size: $font-size-xs;
-        color: $primary-color;
-        margin-bottom: $spacing-xs;
-
-        .label-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: $primary-color;
-            animation: pulse-dot 1.5s ease-in-out infinite;
-        }
+    &.spinning {
+      animation-play-state: running;
     }
 
-    .now-playing-info {
-        display: flex;
-        align-items: center;
-        gap: $spacing-sm;
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    .song-cover {
-        width: 48px;
-        height: 48px;
-        border-radius: $border-radius-sm;
-        overflow: hidden;
-        flex-shrink: 0;
+    .cover-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: $gradient-card;
+      color: $text-muted;
+      font-size: 18px;
+    }
+  }
 
-        img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+  .song-detail {
+    flex: 1;
+    min-width: 0;
 
-        .cover-placeholder {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: $gradient-card;
-            color: $text-muted;
-            font-size: 20px;
-        }
+    .song-title {
+      font-size: $font-size-sm;
+      font-weight: $font-weight-semibold;
+      color: $text-primary;
+      margin-bottom: 2px;
     }
 
-    .song-detail {
-        flex: 1;
-        min-width: 0;
-
-        .song-title {
-            font-size: $font-size-sm;
-            font-weight: $font-weight-medium;
-            color: $text-primary;
-            margin-bottom: 2px;
-        }
-
-        .song-artist {
-            font-size: $font-size-xs;
-            color: $text-muted;
-        }
+    .song-artist {
+      font-size: $font-size-xs;
+      color: $text-muted;
     }
+  }
 }
 
 @keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 
-    0%,
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-
-    50% {
-        opacity: 0.5;
-        transform: scale(0.8);
-    }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
 }
 
 .queue-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: $spacing-sm 0;
-
-    &::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    &::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    &::-webkit-scrollbar-thumb {
-        background: var(--scrollbar-thumb);
-        border-radius: 3px;
-
-        &:hover {
-            background: var(--scrollbar-thumb-hover);
-        }
-    }
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 8px;
 }
 
 .queue-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 200px;
-    color: $text-muted;
-    gap: $spacing-sm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: $text-muted;
+  gap: $spacing-sm;
 
-    .empty-icon {
-        font-size: 48px;
-        opacity: 0.3;
-    }
-
-    .empty-hint {
-        font-size: $font-size-xs;
-        opacity: 0.7;
-    }
+  .empty-icon {
+    font-size: 44px;
+    opacity: 0.35;
+  }
 }
 
 .queue-item {
-    display: flex;
-    align-items: center;
-    gap: $spacing-sm;
-    padding: $spacing-sm $spacing-md;
-    cursor: pointer;
-    transition: background $transition-fast;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.18s ease;
 
-    &:hover {
-        background: $bg-hover;
+  &:hover {
+    background: var(--bg-hover);
 
-        .item-remove {
-            opacity: 1;
-        }
+    .drag-handle,
+    .item-remove {
+      opacity: 1;
     }
+  }
 
-    &.active {
-        background: $gradient-card;
+  &.active {
+    background: $gradient-card;
 
-        .item-title {
-            color: $primary-color;
-        }
-
-        .item-index {
-            color: $primary-color;
-        }
+    .item-title,
+    .item-index {
+      color: $primary-color;
+      font-weight: $font-weight-semibold;
     }
+  }
+}
+
+.drag-handle {
+  color: $text-muted;
+  font-size: 13px;
+  opacity: 0;
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  transition: opacity 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    color: $primary-color;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.queue-drag-ghost {
+  opacity: 0.4;
+  background: rgba(var(--primary-color-rgb), 0.16);
+}
+
+.queue-drag-chosen {
+  background: var(--bg-hover);
 }
 
 .item-index {
-    width: 28px;
-    font-size: $font-size-xs;
-    color: $text-muted;
-    text-align: center;
-    flex-shrink: 0;
+  width: 24px;
+  font-size: $font-size-xs;
+  color: $text-muted;
+  text-align: center;
+  flex-shrink: 0;
 }
 
 .playing-indicator {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 2px;
-    height: 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 14px;
 
-    span {
-        width: 3px;
-        background: $primary-color;
-        border-radius: 1.5px;
-        animation: equalizer 0.8s ease-in-out infinite;
+  span {
+    width: 3px;
+    background: $primary-color;
+    border-radius: 1.5px;
+    animation: equalizer 0.8s ease-in-out infinite;
 
-        &:nth-child(1) {
-            animation-delay: 0s;
-            height: 60%;
-        }
-
-        &:nth-child(2) {
-            animation-delay: 0.2s;
-            height: 100%;
-        }
-
-        &:nth-child(3) {
-            animation-delay: 0.4s;
-            height: 40%;
-        }
+    &:nth-child(1) {
+      animation-delay: 0s;
+      height: 60%;
     }
+
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+      height: 100%;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.4s;
+      height: 40%;
+    }
+  }
 }
 
 @keyframes equalizer {
-
-    0%,
-    100% {
-        height: 40%;
-    }
-
-    50% {
-        height: 100%;
-    }
+  0%,
+  100% {
+    height: 40%;
+  }
+  50% {
+    height: 100%;
+  }
 }
 
 .item-info {
-    flex: 1;
-    min-width: 0;
+  flex: 1;
+  min-width: 0;
 }
 
 .item-title {
-    font-size: $font-size-sm;
-    color: $text-primary;
-    margin-bottom: 2px;
+  font-size: $font-size-sm;
+  color: $text-primary;
+  margin-bottom: 2px;
 }
 
 .item-artist {
-    font-size: $font-size-xs;
-    color: $text-muted;
+  font-size: $font-size-xs;
+  color: $text-muted;
 }
 
 .item-duration {
-    font-size: $font-size-xs;
-    color: $text-muted;
-    flex-shrink: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: $text-muted;
+  flex-shrink: 0;
 }
 
 .item-remove {
-    font-size: 26px;
-    color: $text-muted;
-    opacity: 0;
-    transition: all $transition-fast;
-    padding: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: $text-muted;
+  opacity: 0;
+  transition: all 0.18s ease;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
 
-    &:hover {
-        color: $error-color;
-        background: rgba($error-color, 0.1);
-    }
+  &:hover {
+    color: $error-color;
+    background: rgba(239, 68, 68, 0.12);
+  }
 }
 
 .queue-footer {
-    display: flex;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-color-light);
+  background: rgba(var(--bg-secondary-rgb), 0.35);
+  flex-shrink: 0;
+
+  .total-info {
+    font-size: 11px;
+    color: $text-muted;
+  }
+
+  .play-mode-pill {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    padding: $spacing-sm $spacing-md;
-    border-top: 1px solid $border-color;
-    flex-shrink: 0;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--surface-border);
+    background: transparent;
+    font-size: 11px;
+    color: $text-secondary;
+    cursor: pointer;
+    transition: all 0.18s ease;
 
-    .total-info {
-        font-size: $font-size-xs;
-        color: $text-muted;
+    &:hover {
+      color: $primary-color;
+      border-color: rgba(var(--primary-color-rgb), 0.4);
+      background: rgba(var(--primary-color-rgb), 0.12);
     }
-
-    .play-mode-info {
-        display: flex;
-        align-items: center;
-        gap: $spacing-xs;
-        font-size: $font-size-xs;
-        color: $text-secondary;
-        cursor: pointer;
-        padding: 4px 8px;
-        border-radius: $border-radius-sm;
-        transition: all $transition-fast;
-
-        &:hover {
-            color: $primary-color;
-            background: $bg-hover;
-        }
-    }
+  }
 }
 </style>

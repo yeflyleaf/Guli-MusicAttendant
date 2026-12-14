@@ -261,16 +261,16 @@ const handleToggleFavorite = async (musicId: number) => {
 .sheet-panel {
   width: 100%;
   height: 72vh;
-  border-radius: 22px 22px 0 0;
+  border-radius: 30px 30px 0 0;
   padding: 10px 14px calc(16px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-color-hover);
   margin: 0 auto 10px;
 }
@@ -328,9 +328,11 @@ const handleToggleFavorite = async (musicId: number) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 4px;
+  padding: 7px 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(var(--primary-color-rgb), 0.08);
   font-size: 12px;
-  border-bottom: 1px solid $border-color;
 }
 
 .np-label {
@@ -368,11 +370,15 @@ const handleToggleFavorite = async (musicId: number) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 4px;
-  border-radius: $border-radius-md;
+  padding: 10px 8px;
+  border-radius: 18px;
 
   &.active {
-    background: $bg-hover;
+    background: linear-gradient(
+      90deg,
+      rgba(var(--primary-color-rgb), 0.16) 0%,
+      transparent 100%
+    );
 
     .item-title,
     .item-index {

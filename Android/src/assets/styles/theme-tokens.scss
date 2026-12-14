@@ -1,48 +1,48 @@
 /**
- * 全局样式令牌 (与桌面端主题一脉相承并针对移动端触控优化)
+ * 全局样式令牌 (黑胶工艺 × 流体光影视觉语言)
  */
 
-// 主色调 - 炫彩紫粉渐变
-$primary-color: #8b5cf6;
-$primary-light: #a78bfa;
-$primary-dark: #7c3aed;
-$accent-color: #ec4899;
-$accent-light: #f472b6;
+// 主色调 - 经典默认色盘
+$primary-color: #7c6cf6;
+$primary-light: #a599fa;
+$primary-dark: #5046e5;
+$accent-color: #a78bfa;
+$accent-light: #c4b5fd;
 
 // 背景色 - 深色主题
-$bg-primary: #0f0f1a;
-$bg-secondary: #1a1a2e;
-$bg-tertiary: #16213e;
-$bg-card: rgba(30, 30, 60, 0.65);
-$bg-hover: rgba(139, 92, 246, 0.14);
+$bg-primary: #0f1117;
+$bg-secondary: #171a24;
+$bg-tertiary: #202433;
+$bg-card: rgba(25, 28, 40, 0.64);
+$bg-hover: rgba(124, 108, 246, 0.14);
 
 // 背景色 - 浅色主题
-$bg-primary-light: #ffffff;
-$bg-secondary-light: #f8fafc;
-$bg-tertiary-light: #f1f5f9;
-$bg-card-light: rgba(255, 255, 255, 0.85);
-$bg-hover-light: rgba(139, 92, 246, 0.12);
+$bg-primary-light: #eef2f6;
+$bg-secondary-light: #e2e8f0;
+$bg-tertiary-light: #d5dde8;
+$bg-card-light: rgba(255, 255, 255, 0.88);
+$bg-hover-light: rgba(80, 70, 229, 0.11);
 
 // 文字颜色 - 深色主题
 $text-primary: #f8fafc;
-$text-secondary: #94a3b8;
-$text-muted: #64748b;
+$text-secondary: #a1aec4;
+$text-muted: #7887a1;
 $text-disabled: #475569;
 
 // 文字颜色 - 浅色主题
 $text-primary-light: #0f172a;
-$text-secondary-light: #475569;
-$text-muted-light: #64748b;
+$text-secondary-light: #334155;
+$text-muted-light: #475569;
 $text-disabled-light: #cbd5e1;
 
 // 边框颜色
-$border-color: rgba(255, 255, 255, 0.1);
+$border-color: rgba(255, 255, 255, 0.11);
 $border-color-light: rgba(255, 255, 255, 0.05);
-$border-color-hover: rgba(255, 255, 255, 0.2);
+$border-color-hover: rgba(255, 255, 255, 0.22);
 $border-color-active: rgba(139, 92, 246, 0.5);
 
 $border-color-light-theme: rgba(15, 23, 42, 0.14);
-$border-color-light-theme-light: rgba(15, 23, 42, 0.08);
+$border-color-light-theme-light: rgba(15, 23, 42, 0.085);
 
 // 功能色
 $success-color: #10b981;
@@ -51,19 +51,19 @@ $error-color: #ef4444;
 $info-color: #3b82f6;
 
 // 阴影
-$shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-$shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-$shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-$shadow-glow: 0 0 20px rgba(139, 92, 246, 0.3);
-$shadow-glow-strong: 0 0 40px rgba(139, 92, 246, 0.5);
+$shadow-sm: 0 3px 12px rgba(0, 0, 0, 0.26);
+$shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+$shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.52);
+$shadow-glow: 0 0 24px rgba(139, 92, 246, 0.34);
+$shadow-glow-strong: 0 0 42px rgba(139, 92, 246, 0.52);
 
 // 移动端尺寸
 $bottom-nav-height: 62px;
-$mini-player-height: 64px;
-$border-radius-sm: 8px;
-$border-radius-md: 12px;
-$border-radius-lg: 16px;
-$border-radius-xl: 24px;
+$mini-player-height: 62px;
+$border-radius-sm: 12px;
+$border-radius-md: 18px;
+$border-radius-lg: 24px;
+$border-radius-xl: 30px;
 
 // 间距
 $spacing-xs: 4px;
@@ -88,9 +88,10 @@ $font-weight-semibold: 600;
 $font-weight-bold: 700;
 
 // 动画
-$transition-fast: 0.15s ease;
-$transition-normal: 0.25s ease;
-$transition-slow: 0.4s ease;
+$transition-fast: 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+$transition-normal: 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+$transition-slow: 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+$transition-spring: 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
 
 // 层级
 $z-sticky: 100;

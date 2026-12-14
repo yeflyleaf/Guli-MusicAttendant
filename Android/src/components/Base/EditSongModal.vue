@@ -119,8 +119,8 @@ const save = () => {
 .modal-card {
   width: 100%;
   max-width: 380px;
-  border-radius: $border-radius-xl;
-  padding: 18px 20px 20px;
+  border-radius: $radius-surface-lg;
+  padding: 20px 22px 22px;
 }
 
 .modal-header {
@@ -152,8 +152,8 @@ const save = () => {
 
 .text-input {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: $border-radius-sm;
+  padding: 10px 14px;
+  border-radius: 16px;
   border: 1px solid $border-color;
   background: $bg-tertiary;
   color: $text-primary;

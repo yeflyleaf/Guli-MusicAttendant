@@ -73,6 +73,18 @@ export function createDefaultSettings(): Settings {
     autoScan: true,
     visualizerEnabled: true,
     disableSplashScreen: false,
+    accentPalette: 'classic',
+    dynamicCoverAccent: true,
+    ambientBackground: true,
+    ambientIntensity: 65,
+    playerStageStyle: 'vinyl',
+    homeSpaceStyle: 'orbital',
+    playerScrubberStyle: 'waveform',
+    surfaceStyle: 'fluid',
+    navStyle: 'floating',
+    listDensity: 'comfortable',
+    homeModules: ['hero', 'stats', 'recent', 'favorites', 'playlists'],
+    hiddenHomeModules: [],
   }
 }
 
@@ -95,8 +107,9 @@ function loadWebDb(): WebDatabaseState {
         rawSplash === 'ethereal'
           ? rawSplash
           : 'cosmic'
+      const defaults = createDefaultSettings()
       const mergedSettings: Settings = {
-        ...createDefaultSettings(),
+        ...defaults,
         ...(parsed.settings ?? {}),
         theme: parsed.settings?.theme === 'light' ? 'light' : 'dark',
         splashTheme: normalizedSplash,
@@ -104,6 +117,12 @@ function loadWebDb(): WebDatabaseState {
         lyricsFolders: Array.isArray(parsed.settings?.lyricsFolders)
           ? parsed.settings.lyricsFolders
           : [],
+        homeModules: Array.isArray(parsed.settings?.homeModules)
+          ? parsed.settings.homeModules
+          : defaults.homeModules,
+        hiddenHomeModules: Array.isArray(parsed.settings?.hiddenHomeModules)
+          ? parsed.settings.hiddenHomeModules
+          : defaults.hiddenHomeModules,
       }
       return {
         nextMusicId: parsed.nextMusicId ?? 1,

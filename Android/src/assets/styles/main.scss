@@ -52,17 +52,23 @@ button {
 }
 
 .glass {
-  background: var(--bg-card);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--glass-sheen), var(--bg-card);
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
   border: 1px solid var(--border-color);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-sm);
 }
 
 .glass-elevated {
-  background: var(--surface-elevated);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: var(--glass-sheen), var(--surface-elevated);
+  backdrop-filter: blur(28px) saturate(1.42);
+  -webkit-backdrop-filter: blur(28px) saturate(1.42);
   border: 1px solid var(--border-color);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-md);
 }
 
 .gradient-text {
@@ -84,18 +90,23 @@ button {
   justify-content: center;
   gap: 8px;
   min-height: 40px;
-  padding: 8px 16px;
+  padding: 8px 18px;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   text-decoration: none;
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: $border-radius-md;
-  transition: transform $transition-fast, opacity $transition-fast, background $transition-fast;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  transition:
+    transform var(--transition-spring),
+    opacity $transition-fast,
+    background $transition-fast,
+    box-shadow $transition-fast;
 
   &:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.95);
   }
 
   &:disabled {
@@ -108,18 +119,26 @@ button {
   color: #ffffff;
   background: var(--gradient-primary);
   border: none;
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 20px rgba(var(--primary-color-rgb), 0.34);
+
+  &:active:not(:disabled) {
+    box-shadow: 0 3px 12px rgba(var(--primary-color-rgb), 0.26);
+  }
 }
 
 .btn-danger {
   color: #ffffff;
   background: var(--error-color);
   border: none;
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.28);
 }
 
 .btn-ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 
   &:active:not(:disabled) {
     background: var(--bg-hover);
@@ -134,10 +153,12 @@ button {
   height: 40px;
   border-radius: 50%;
   color: var(--text-primary);
-  transition: transform $transition-fast, background $transition-fast;
+  transition:
+    transform var(--transition-spring),
+    background $transition-fast;
 
   &:active {
-    transform: scale(0.92);
+    transform: scale(0.9);
     background: var(--bg-hover);
   }
 }
@@ -152,12 +173,29 @@ button {
   opacity: 0;
 }
 
+.view-morph-enter-active,
+.view-morph-leave-active {
+  transition:
+    opacity 0.22s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.view-morph-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+}
+
+.view-morph-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.99);
+}
+
 .sheet-up-enter-active,
 .sheet-up-leave-active {
   transition: opacity 0.25s ease;
 
   .sheet-panel {
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
@@ -172,7 +210,9 @@ button {
 
 .player-slide-enter-active,
 .player-slide-leave-active {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
 }
 
 .player-slide-enter-from,

@@ -44,8 +44,14 @@ const onInput = (e: Event) => {
   align-items: center;
   gap: 8px;
   height: 42px;
-  padding: 0 12px;
-  border-radius: 14px;
+  padding: 0 14px;
+  border-radius: 999px;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
+
+  &:focus-within {
+    border-color: rgba(var(--primary-color-rgb), 0.55);
+    box-shadow: 0 0 18px rgba(var(--primary-color-rgb), 0.16);
+  }
 }
 
 .search-icon {

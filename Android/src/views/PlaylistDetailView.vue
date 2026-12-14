@@ -1,86 +1,105 @@
 <template>
-  <div v-if="playlist" class="playlist-detail-view">
-    <div class="detail-topbar">
-      <button
-        type="button"
-        class="icon-btn glass back-btn"
-        :aria-label="$t('common.back')"
-        @click="router.back()"
-      >
-        <ArrowLeft :size="20" />
-      </button>
-      <div class="topbar-actions">
-        <button
-          type="button"
-          class="icon-btn glass"
-          :aria-label="$t('playlist.editInfo')"
-          @click="handleEditInfo"
-        >
-          <Edit3 :size="18" />
-        </button>
-        <button
-          type="button"
-          class="icon-btn glass danger-icon"
-          :aria-label="$t('common.delete')"
-          @click="handleDeletePlaylist"
-        >
-          <Trash2 :size="18" />
-        </button>
-      </div>
-    </div>
+  <div
+    v-if="playlist"
+    class="playlist-detail-view"
+    :class="{
+      'is-rtl': settingsStore.language === 'ar-SA',
+      'is-light': settingsStore.theme === 'light',
+    }"
+  >
+    <!-- Full-Bleed Blurred Spotlight Hero -->
+    <section class="hero-spotlight glass">
+      <div
+        v-if="heroCoverUrl"
+        class="hero-blur-bg"
+        :style="{ backgroundImage: `url('${heroCoverUrl}')` }"
+        aria-hidden="true"
+      ></div>
+      <div class="hero-scrim" aria-hidden="true"></div>
 
-    <!-- Hero Card -->
-    <div class="hero-card glass">
-      <div class="hero-cover">
-        <img
-          v-if="heroCoverUrl"
-          :src="heroCoverUrl"
-          :alt="playlist.name"
-        />
-        <ListMusic v-else :size="40" />
-      </div>
-      <div class="hero-meta">
-        <h1 class="hero-name">{{ playlist.name }}</h1>
-        <p v-if="playlist.description" class="hero-desc">{{ playlist.description }}</p>
-        <div class="hero-sub">
-          <span>{{ $t('playlist.songCount', { count: songs.length }) }}</span>
-          <span>·</span>
-          <span>{{ formatDate(playlist.created_at) }}</span>
+      <div class="detail-topbar">
+        <button
+          type="button"
+          class="icon-btn hero-icon-btn back-btn"
+          :aria-label="$t('common.back')"
+          @click="router.back()"
+        >
+          <ArrowLeft :size="20" />
+        </button>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="icon-btn hero-icon-btn"
+            :aria-label="$t('playlist.editInfo')"
+            @click="handleEditInfo"
+          >
+            <Edit3 :size="18" />
+          </button>
+          <button
+            type="button"
+            class="icon-btn hero-icon-btn danger-icon"
+            :aria-label="$t('common.delete')"
+            @click="handleDeletePlaylist"
+          >
+            <Trash2 :size="18" />
+          </button>
         </div>
       </div>
-    </div>
 
-    <div class="action-bar">
-      <button
-        type="button"
-        class="btn btn-primary"
-        :disabled="filteredSongs.length === 0"
-        @click="handlePlayAll"
-      >
-        <Play :size="16" />
-        {{ $t('localMusic.playAll') }}
-      </button>
-      <button type="button" class="btn" @click="openImport">
-        <Plus :size="16" />
-        {{ $t('playlist.importSongs') }}
-      </button>
-      <button
-        type="button"
-        class="btn"
-        :class="{ 'btn-primary': isEditMode }"
-        @click="toggleEditMode"
-      >
-        {{ isEditMode ? $t('common.done') : $t('common.edit') }}
-      </button>
-      <button
-        v-if="songs.length > 0"
-        type="button"
-        class="btn btn-danger-outline"
-        @click="handleClearPlaylist"
-      >
-        {{ $t('playlist.clearPlaylist') }}
-      </button>
-    </div>
+      <div class="hero-body">
+        <div class="hero-cover-cluster">
+          <div class="hero-peek-vinyl" aria-hidden="true"></div>
+          <div class="hero-cover">
+            <img
+              v-if="heroCoverUrl"
+              :src="heroCoverUrl"
+              :alt="playlist.name"
+            />
+            <ListMusic v-else :size="40" />
+          </div>
+        </div>
+        <div class="hero-meta">
+          <h1 class="hero-name">{{ playlist.name }}</h1>
+          <p v-if="playlist.description" class="hero-desc">{{ playlist.description }}</p>
+          <div class="hero-sub">
+            <span class="hero-pill">{{ $t('playlist.songCount', { count: songs.length }) }}</span>
+            <span class="hero-pill">{{ formatDate(playlist.created_at) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          :disabled="filteredSongs.length === 0"
+          @click="handlePlayAll"
+        >
+          <Play :size="15" />
+          {{ $t('localMusic.playAll') }}
+        </button>
+        <button type="button" class="btn btn-sm" @click="openImport">
+          <Plus :size="15" />
+          {{ $t('playlist.importSongs') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          :class="{ 'btn-primary': isEditMode }"
+          @click="toggleEditMode"
+        >
+          {{ isEditMode ? $t('common.done') : $t('common.edit') }}
+        </button>
+        <button
+          v-if="songs.length > 0"
+          type="button"
+          class="btn btn-sm btn-danger-outline"
+          @click="handleClearPlaylist"
+        >
+          {{ $t('playlist.clearPlaylist') }}
+        </button>
+      </div>
+    </section>
 
     <SearchInput
       v-if="songs.length > 0"
@@ -322,6 +341,7 @@ import { musicBridge } from '@/services/bridge'
 import { resolveCoverUrl } from '@/services/media-url'
 import { useLibraryStore } from '@/stores/library.store'
 import { usePlayerStore } from '@/stores/player.store'
+import { useSettingsStore } from '@/stores/settings.store'
 import type { Music } from '@/types/music'
 import type { Playlist } from '@/types/playlist'
 import { formatAlbum, formatArtist, formatDate, formatDuration } from '@/utils/format'
@@ -332,6 +352,7 @@ const route = useRoute()
 const router = useRouter()
 const libraryStore = useLibraryStore()
 const playerStore = usePlayerStore()
+const settingsStore = useSettingsStore()
 const { openSongActions, openAddToPlaylist, openPlaylistModal, registerTransientCloser } =
   useOverlaySheets()
 const { confirmPlayIfInvalid } = usePlaybackGuard()
@@ -720,13 +741,74 @@ const handlePlayAll = async () => {
   gap: 14px;
 }
 
+.hero-spotlight {
+  position: relative;
+  border-radius: $radius-cover-hero;
+  padding: 14px 16px 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero-blur-bg {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(36px) saturate(1.35);
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    145deg,
+    rgba(var(--primary-color-rgb), 0.16) 0%,
+    rgba(var(--accent-color-rgb), 0.08) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.playlist-detail-view.is-light {
+  .hero-blur-bg {
+    opacity: 0.18;
+  }
+
+  .hero-scrim {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(var(--primary-color-rgb), 0.1) 55%,
+      rgba(255, 255, 255, 0.25) 100%
+    );
+  }
+}
+
+.detail-topbar,
+.hero-body,
+.action-bar {
+  position: relative;
+  z-index: 1;
+}
+
 .detail-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-:global(html[dir='rtl']) .back-btn svg {
+.hero-icon-btn {
+  width: 36px;
+  height: 36px;
+  background: var(--surface-subtle);
+  border: 1px solid $border-color-light;
+}
+
+.playlist-detail-view.is-rtl .back-btn svg {
   transform: scaleX(-1);
 }
 
@@ -739,25 +821,58 @@ const handlePlayAll = async () => {
   color: $error-color;
 }
 
-.hero-card {
+.hero-body {
   display: flex;
-  gap: 14px;
-  padding: 14px;
-  border-radius: $border-radius-lg;
+  align-items: center;
+  gap: 16px;
+}
+
+.hero-cover-cluster {
+  position: relative;
+  width: 102px;
+  height: 88px;
+  flex-shrink: 0;
+  display: flex;
   align-items: center;
 }
 
+.hero-peek-vinyl {
+  position: absolute;
+  inset-inline-start: 22px;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: var(--vinyl-disc-bg);
+  border: 1.5px solid var(--vinyl-ring-border);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--gradient-primary);
+  }
+}
+
 .hero-cover {
-  width: 88px;
-  height: 88px;
-  border-radius: $border-radius-md;
+  position: relative;
+  z-index: 1;
+  width: 86px;
+  height: 86px;
+  border-radius: $radius-cover;
   overflow: hidden;
   background: $gradient-card;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: $shadow-md;
   display: flex;
   align-items: center;
   justify-content: center;
   color: $text-muted;
-  flex-shrink: 0;
 
   img {
     width: 100%;
@@ -771,7 +886,7 @@ const handlePlayAll = async () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .hero-name {
@@ -787,9 +902,16 @@ const handlePlayAll = async () => {
 
 .hero-sub {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+.hero-pill {
   font-size: 11px;
-  color: $text-muted;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: $text-secondary;
 }
 
 .action-bar {
@@ -809,8 +931,8 @@ const handlePlayAll = async () => {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: $border-radius-md;
+  padding: 10px 12px;
+  border-radius: 22px;
 }
 
 .edit-actions {
@@ -826,7 +948,7 @@ const handlePlayAll = async () => {
 
 .btn-sm {
   min-height: 34px;
-  padding: 5px 10px;
+  padding: 5px 12px;
   font-size: $font-size-xs;
 }
 
@@ -848,7 +970,7 @@ const handlePlayAll = async () => {
 .sheet-panel {
   width: 100%;
   height: 80vh;
-  border-radius: 22px 22px 0 0;
+  border-radius: 30px 30px 0 0;
   padding: 10px 16px calc(18px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
@@ -856,9 +978,9 @@ const handlePlayAll = async () => {
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-color-hover);
   margin: 0 auto 4px;
 }
@@ -887,16 +1009,16 @@ const handlePlayAll = async () => {
   color: $text-secondary;
 
   &.active {
-    background: rgba(var(--primary-color-rgb), 0.16);
-    color: $primary-color;
-    font-weight: $font-weight-medium;
+    background: var(--gradient-primary);
+    color: #fff;
+    font-weight: $font-weight-semibold;
   }
 }
 
 .imp-cover {
   width: 38px;
   height: 38px;
-  border-radius: 8px;
+  border-radius: $radius-cover;
   overflow: hidden;
   background: $gradient-card;
   display: flex;
@@ -954,7 +1076,7 @@ const handlePlayAll = async () => {
   align-items: center;
   gap: 10px;
   padding: 10px 8px;
-  border-radius: $border-radius-sm;
+  border-radius: 16px;
   text-align: start;
 
   &.selected {

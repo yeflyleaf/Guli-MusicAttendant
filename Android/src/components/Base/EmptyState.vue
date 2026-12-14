@@ -1,7 +1,10 @@
 <template>
-  <div class="empty-state glass">
-    <div class="empty-icon-wrap">
-      <component :is="iconComponent" :size="40" />
+  <div class="empty-state">
+    <div class="empty-halo">
+      <div class="empty-ring-outer" aria-hidden="true"></div>
+      <div class="empty-icon-wrap">
+        <component :is="iconComponent" :size="34" />
+      </div>
     </div>
     <h3 class="empty-title">{{ title }}</h3>
     <p v-if="subtitle" class="empty-subtitle">{{ subtitle }}</p>
@@ -49,21 +52,45 @@ const iconComponent = computed(() => {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 40px 24px;
-  border-radius: $border-radius-lg;
+  padding: 36px 22px;
   gap: 10px;
 }
 
-.empty-icon-wrap {
-  width: 72px;
-  height: 72px;
-  border-radius: 22px;
-  background: $gradient-card;
-  color: $primary-color;
+.empty-halo {
+  position: relative;
+  width: 96px;
+  height: 96px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 4px;
+}
+
+.empty-ring-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(var(--primary-color-rgb), 0.22) 0%,
+    rgba(var(--accent-color-rgb), 0.08) 54%,
+    transparent 74%
+  );
+  border: 1px dashed rgba(var(--primary-color-rgb), 0.28);
+}
+
+.empty-icon-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--vinyl-disc-bg);
+  border: 1.5px solid rgba(var(--primary-color-rgb), 0.4);
+  color: $primary-color;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: $shadow-glow;
 }
 
 .empty-title {

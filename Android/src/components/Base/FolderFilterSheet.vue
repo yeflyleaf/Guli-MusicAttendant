@@ -169,16 +169,16 @@ const applyAndScan = async () => {
 .sheet-panel {
   width: 100%;
   max-height: 78vh;
-  border-radius: 22px 22px 0 0;
+  border-radius: 30px 30px 0 0;
   padding: 10px 16px calc(18px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-color-hover);
   margin: 0 auto 10px;
 }
@@ -207,8 +207,8 @@ const applyAndScan = async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  border-radius: $border-radius-md;
+  padding: 12px 14px;
+  border-radius: 20px;
   background: var(--surface-subtle);
   border: 1px solid transparent;
   text-align: start;

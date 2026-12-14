@@ -22,27 +22,36 @@
           </div>
         </div>
 
-        <div class="action-list">
-          <button type="button" class="action-row" @click="emit('action', 'play')">
-            <Play :size="19" />
-            <span>{{ $t('player.play') }}</span>
+        <!-- Quick Action Pills Grid -->
+        <div class="quick-pill-grid">
+          <button type="button" class="quick-pill" @click="emit('action', 'play')">
+            <Play :size="18" />
+            <span class="truncate">{{ $t('player.play') }}</span>
           </button>
-          <button type="button" class="action-row" @click="emit('action', 'playNext')">
-            <ListPlus :size="19" />
-            <span>{{ $t('player.playNext') }}</span>
+          <button type="button" class="quick-pill" @click="emit('action', 'playNext')">
+            <ListPlus :size="18" />
+            <span class="truncate">{{ $t('player.playNext') }}</span>
           </button>
-          <button type="button" class="action-row" @click="emit('action', 'addToQueue')">
-            <ListMusic :size="19" />
-            <span>{{ $t('player.addToQueue') }}</span>
+          <button type="button" class="quick-pill" @click="emit('action', 'addToQueue')">
+            <ListMusic :size="18" />
+            <span class="truncate">{{ $t('player.addToQueue') }}</span>
           </button>
-          <button type="button" class="action-row" @click="emit('action', 'toggleFavorite')">
-            <Star :size="19" :fill="isFavorite ? 'currentColor' : 'none'" />
-            <span>{{
+          <button
+            type="button"
+            class="quick-pill"
+            :class="{ active: isFavorite }"
+            @click="emit('action', 'toggleFavorite')"
+          >
+            <Star :size="18" :fill="isFavorite ? 'currentColor' : 'none'" />
+            <span class="truncate">{{
               isFavorite
                 ? $t('favoriteMusic.removeFromFavorites')
                 : $t('favoriteMusic.addToFavorites')
             }}</span>
           </button>
+        </div>
+
+        <div class="action-list">
           <button type="button" class="action-row" @click="emit('action', 'addToPlaylist')">
             <FolderPlus :size="19" />
             <span>{{ $t('playlist.addToPlaylist') }}</span>
@@ -183,7 +192,7 @@ const isFavorite = computed(() => {
 .sheet-panel {
   width: 100%;
   max-height: 82vh;
-  border-radius: 22px 22px 0 0;
+  border-radius: 30px 30px 0 0;
   padding: 10px 16px calc(18px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
@@ -191,9 +200,9 @@ const isFavorite = computed(() => {
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-color-hover);
   margin: 0 auto 14px;
 }
@@ -203,14 +212,14 @@ const isFavorite = computed(() => {
   align-items: center;
   gap: 12px;
   padding-bottom: 14px;
-  border-bottom: 1px solid $border-color;
-  margin-bottom: 8px;
+  border-bottom: 1px solid $border-color-light;
+  margin-bottom: 12px;
 }
 
 .cover-box {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
+  width: 54px;
+  height: 54px;
+  border-radius: $radius-cover;
   overflow: hidden;
   background: $gradient-card;
   display: flex;
@@ -249,19 +258,55 @@ const isFavorite = computed(() => {
   color: $text-muted;
 }
 
+.quick-pill-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.quick-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 4px;
+  border-radius: 20px;
+  background: var(--surface-subtle);
+  color: $text-primary;
+  font-size: 11px;
+  transition: transform var(--transition-spring), background $transition-fast;
+
+  span {
+    max-width: 100%;
+  }
+
+  &.active {
+    color: $accent-color;
+    background: rgba(var(--accent-color-rgb), 0.14);
+  }
+
+  &:active {
+    transform: scale(0.94);
+    background: $bg-hover;
+  }
+}
+
 .action-list {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .action-row {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 13px 8px;
+  padding: 12px 10px;
   font-size: $font-size-base;
   color: $text-primary;
-  border-radius: $border-radius-md;
+  border-radius: 18px;
   text-align: start;
 
   &:active {

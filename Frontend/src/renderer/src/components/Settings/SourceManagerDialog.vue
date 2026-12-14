@@ -14,7 +14,8 @@
         <div class="source-header">
           <div class="source-info">
             <span class="source-name">{{ source.name }}</span>
-            <span class="source-icon">{{ source.icon || '🎵' }}</span>
+            <span v-if="source.icon" class="source-icon">{{ source.icon }}</span>
+            <el-icon v-else class="source-icon"><Headset /></el-icon>
             <span class="source-version">v{{ source.version || '1.0.0' }}</span>
           </div>
           <el-button type="danger" text circle @click="handleRemoveSource(source)">
@@ -72,7 +73,7 @@
 
 <script setup lang="ts">
 import type { MusicSource } from '@/types/settings';
-import { Close, DocumentRemove, Warning } from '@element-plus/icons-vue';
+import { Close, DocumentRemove, Headset, Warning } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import { ref, watch } from 'vue';
 
@@ -171,9 +172,9 @@ const confirmOnlineImport = async () => {
 }
 
 .source-item {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid $border-color;
-  border-radius: $border-radius-md;
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 16px;
   padding: $spacing-md;
   margin-bottom: $spacing-sm;
 

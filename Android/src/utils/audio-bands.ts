@@ -1,0 +1,157 @@
+import { scaleSmoothingFactor } from '@/utils/frame-rate'
+
+export interface FourBandLevels {
+  bass: number
+  lowMid: number
+  highMid: number
+  treble: number
+  overall: number
+}
+
+export const ZERO_BAND_LEVELS: Readonly<FourBandLevels> = {
+  bass: 0,
+  lowMid: 0,
+  highMid: 0,
+  treble: 0,
+  overall: 0,
+}
+
+function clampUnit(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(1, value))
+}
+
+function sampleSliceMean(frequency: ArrayLike<number>, start: number, end: number): number {
+  const safeStart = Math.max(0, Math.min(frequency.length - 1, start))
+  const safeEnd = Math.max(safeStart + 1, Math.min(frequency.length, end))
+  let sum = 0
+  const count = safeEnd - safeStart
+  for (let i = safeStart; i < safeEnd; i++) {
+    const val = Number(frequency[i] ?? 0)
+    sum += Number.isFinite(val) ? Math.max(0, Math.min(255, val)) : 0
+  }
+  return count > 0 ? sum / (count * 255) : 0
+}
+
+function shapePerceptualBand(rawMean: number, gain: number): number {
+  const scaled = rawMean * gain
+  const gated = Math.max(0, scaled - 0.05) / 0.95
+  return clampUnit(Math.pow(gated, 1.12))
+}
+
+/**
+ * Extracts normalized 4-band energy levels from an FFT magnitude buffer (0..255).
+ */
+export function extractFourBandLevels(frequency: ArrayLike<number>): FourBandLevels {
+  const len = frequency.length
+  if (len <= 0) {
+    return { ...ZERO_BAND_LEVELS }
+  }
+
+  const bassEnd = Math.max(1, Math.floor(len * 0.1))
+  const lowMidEnd = Math.max(bassEnd + 1, Math.floor(len * 0.24))
+  const highMidEnd = Math.max(lowMidEnd + 1, Math.floor(len * 0.48))
+  const trebleEnd = Math.max(highMidEnd + 1, Math.floor(len * 0.84))
+
+  const bass = shapePerceptualBand(sampleSliceMean(frequency, 0, bassEnd), 1.08)
+  const lowMid = shapePerceptualBand(sampleSliceMean(frequency, bassEnd, lowMidEnd), 1.15)
+  const highMid = shapePerceptualBand(sampleSliceMean(frequency, lowMidEnd, highMidEnd), 1.24)
+  const treble = shapePerceptualBand(sampleSliceMean(frequency, highMidEnd, trebleEnd), 1.42)
+  const overall = clampUnit(bass * 0.36 + lowMid * 0.24 + highMid * 0.24 + treble * 0.16)
+
+  return { bass, lowMid, highMid, treble, overall }
+}
+
+/**
+ * Smooths an envelope follower with fast attack and controlled release, normalized across FPS.
+ */
+export function stepEnvelope(current: number, target: number, dtSec: number): number {
+  const clampedTarget = clampUnit(target)
+  const clampedCurrent = clampUnit(current)
+  const baseAlpha = clampedTarget > clampedCurrent ? 0.64 : 0.22
+  const alpha = scaleSmoothingFactor(baseAlpha, dtSec, 30)
+  const next = clampedCurrent + (clampedTarget - clampedCurrent) * alpha
+  if (clampedTarget === 0 && next < 0.004) {
+    return 0
+  }
+  return clampUnit(next)
+}
+
+export interface RadialRingSpec {
+  barCount: number
+  startRatio: number
+  endRatio: number
+  gain: number
+  phaseOffset: number
+  fallbackPhase?: number
+}
+
+/**
+ * Samples a slice of FFT magnitude bins (0..255) into a linear clockwise
+ * 360-degree radial bar array from bass to treble, with wrap-safe rotation.
+ */
+export function sampleRadialSpectrumBars(
+  frequency: ArrayLike<number>,
+  spec: RadialRingSpec,
+  out: Float32Array,
+): void {
+  const barCount = Math.min(out.length, Math.max(0, Math.floor(spec.barCount)))
+  if (barCount <= 0) return
+
+  const len = frequency.length
+  if (len <= 0) {
+    out.fill(0, 0, barCount)
+    return
+  }
+
+  const startIdx = Math.max(0, Math.min(len - 1, Math.floor(len * spec.startRatio)))
+  const endIdx = Math.max(startIdx + 1, Math.min(len, Math.ceil(len * spec.endRatio)))
+  const span = endIdx - startIdx
+
+  for (let i = 0; i < barCount; i++) {
+    const rawIdx = (i - spec.phaseOffset) % barCount
+    const shifted = rawIdx < 0 ? rawIdx + barCount : rawIdx
+    const t = barCount > 1 ? shifted / (barCount - 1) : 0
+    const floatIdx = startIdx + t * (span - 1)
+    const idx0 = Math.min(endIdx - 1, Math.max(startIdx, Math.floor(floatIdx)))
+    const idx1 = Math.min(endIdx - 1, idx0 + 1)
+    const frac = floatIdx - idx0
+    const raw0 = Number(frequency[idx0] ?? 0)
+    const raw1 = Number(frequency[idx1] ?? 0)
+    const v0 = Number.isFinite(raw0) ? Math.max(0, Math.min(255, raw0)) : 0
+    const v1 = Number.isFinite(raw1) ? Math.max(0, Math.min(255, raw1)) : 0
+    const normalized = (v0 + (v1 - v0) * frac) / 255
+    const tilted = normalized * spec.gain * (1 + t * 0.24)
+    const gated = Math.max(0, tilted - 0.02) / 0.98
+    out[i] = clampUnit(Math.pow(gated, 0.92))
+  }
+}
+
+/**
+ * Generates an animated full-spectrum clockwise sunburst silhouette for fallback
+ * playback when live FFT capture is unavailable.
+ */
+export function sampleFallbackRadialBars(
+  timeSec: number,
+  spec: RadialRingSpec,
+  out: Float32Array,
+): void {
+  const barCount = Math.min(out.length, Math.max(0, Math.floor(spec.barCount)))
+  if (barCount <= 0) return
+
+  const seed = (spec.fallbackPhase ?? 0) + spec.phaseOffset * 0.35
+  const kickPulse = 0.5 + 0.5 * Math.sin(timeSec * 5.2 + seed)
+
+  for (let i = 0; i < barCount; i++) {
+    const rawIdx = (i - spec.phaseOffset) % barCount
+    const shifted = rawIdx < 0 ? rawIdx + barCount : rawIdx
+    const t = barCount > 1 ? shifted / (barCount - 1) : 0
+    const spectral = Math.exp(-t * 2.25) * 0.86 + 0.14
+    const midRipple = 0.5 + 0.5 * Math.sin(t * Math.PI * 5 - timeSec * 4.4 + seed)
+    const trebleShimmer = 0.5 + 0.5 * Math.cos(t * Math.PI * 10 + timeSec * 3.1 - seed * 0.7)
+    const envelope = spectral * (0.58 + 0.24 * kickPulse + 0.18 * midRipple)
+    const crest = Math.exp(-Math.pow(t / 0.22, 2)) * (0.16 + 0.14 * kickPulse)
+    const detail = (trebleShimmer - 0.5) * 0.12 * (0.35 + 0.65 * t)
+    out[i] = clampUnit(envelope + crest + detail)
+  }
+}

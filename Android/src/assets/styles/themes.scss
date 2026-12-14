@@ -2,6 +2,7 @@
 @use './theme-tokens.scss' as tokens;
 
 :root {
+  // 默认配色: 经典默认 (classic)
   --primary-color: #{tokens.$primary-color};
   --primary-color-rgb:
     #{color.channel(tokens.$primary-color, 'red', $space: rgb)},
@@ -10,6 +11,11 @@
   --primary-light: #{tokens.$primary-light};
   --primary-dark: #{tokens.$primary-dark};
   --accent-color: #{tokens.$accent-color};
+  --accent-color-rgb:
+    #{color.channel(tokens.$accent-color, 'red', $space: rgb)},
+    #{color.channel(tokens.$accent-color, 'green', $space: rgb)},
+    #{color.channel(tokens.$accent-color, 'blue', $space: rgb)};
+  --secondary-color-rgb: var(--accent-color-rgb);
 
   --bg-primary: #{tokens.$bg-primary};
   --bg-primary-rgb:
@@ -23,10 +29,28 @@
     #{color.channel(tokens.$bg-secondary, 'blue', $space: rgb)};
   --bg-tertiary: #{tokens.$bg-tertiary};
   --bg-card: #{tokens.$bg-card};
-  --bg-hover: #{tokens.$bg-hover};
-  --surface-elevated: rgba(22, 24, 44, 0.94);
-  --surface-subtle: rgba(255, 255, 255, 0.06);
-  --switch-track-bg: rgba(255, 255, 255, 0.16);
+  --bg-hover: rgba(var(--primary-color-rgb), 0.14);
+
+  --surface-elevated: rgba(19, 22, 32, 0.92);
+  --surface-subtle: rgba(255, 255, 255, 0.065);
+  --switch-track-bg: rgba(255, 255, 255, 0.18);
+  --glass-highlight: rgba(255, 255, 255, 0.15);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.01) 52%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  --vinyl-disc-bg: radial-gradient(
+    circle at 50% 50%,
+    #1d1f29 0%,
+    #101219 32%,
+    #1a1d27 48%,
+    #0c0e14 64%,
+    #171a23 80%,
+    #080a0f 100%
+  );
+  --vinyl-ring-border: rgba(255, 255, 255, 0.14);
 
   --text-primary: #{tokens.$text-primary};
   --text-secondary: #{tokens.$text-secondary};
@@ -35,7 +59,7 @@
   --border-color: #{tokens.$border-color};
   --border-color-light: #{tokens.$border-color-light};
   --border-color-hover: #{tokens.$border-color-hover};
-  --border-color-active: #{tokens.$border-color-active};
+  --border-color-active: rgba(var(--primary-color-rgb), 0.52);
 
   --success-color: #{tokens.$success-color};
   --warning-color: #{tokens.$warning-color};
@@ -44,24 +68,57 @@
 
   --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
   --gradient-bg: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
-  --gradient-card: linear-gradient(135deg, rgba(139, 92, 246, 0.14) 0%, rgba(236, 72, 153, 0.1) 100%);
+  --gradient-card: linear-gradient(
+    135deg,
+    rgba(var(--primary-color-rgb), 0.16) 0%,
+    rgba(var(--accent-color-rgb), 0.11) 100%
+  );
 
   --shadow-sm: #{tokens.$shadow-sm};
   --shadow-md: #{tokens.$shadow-md};
   --shadow-lg: #{tokens.$shadow-lg};
-  --shadow-glow: #{tokens.$shadow-glow};
-  --shadow-glow-strong: #{tokens.$shadow-glow-strong};
+  --shadow-glow: 0 0 24px rgba(var(--primary-color-rgb), 0.34);
+  --shadow-glow-strong: 0 0 42px rgba(var(--primary-color-rgb), 0.52);
 
   --transition-fast: #{tokens.$transition-fast};
   --transition-normal: #{tokens.$transition-normal};
+  --transition-spring: #{tokens.$transition-spring};
 
   --font-size-base: 14px;
+  --ambient-opacity: 0.65;
+
+  // 默认造型: 有机流体 (fluid)
+  --radius-surface-lg: 28px;
+  --radius-surface-md: 20px;
+  --radius-cover: 18px;
+  --radius-cover-hero: 30px 18px 30px 18px;
+  --radius-bento-a: 30px 16px 26px 20px;
+  --radius-bento-b: 18px 28px 18px 28px;
+
+  // 默认导航: 悬浮胶囊岛 (floating)
+  --bottom-nav-offset: 12px;
   --bottom-nav-height: #{tokens.$bottom-nav-height};
   --mini-player-height: #{tokens.$mini-player-height};
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mini-player-bottom: calc(
+    var(--bottom-nav-height) + var(--bottom-nav-offset) + var(--safe-bottom) + 10px
+  );
+  --main-bottom-pad: calc(
+    var(--bottom-nav-height) + var(--bottom-nav-offset) + var(--safe-bottom) + 24px
+  );
+  --main-bottom-pad-mini: calc(
+    var(--bottom-nav-height) + var(--bottom-nav-offset) + var(--mini-player-height) +
+      var(--safe-bottom) + 34px
+  );
+
+  // 默认密度: 舒展 (comfortable)
+  --song-row-min-height: 66px;
+  --song-cover-size: 48px;
+  --song-row-pad-y: 9px;
 }
 
+// 浅色晴昼极性覆盖 (经典默认 base)
 html.light {
   --primary-color: #{tokens.$primary-dark};
   --primary-color-rgb:
@@ -69,7 +126,10 @@ html.light {
     #{color.channel(tokens.$primary-dark, 'green', $space: rgb)},
     #{color.channel(tokens.$primary-dark, 'blue', $space: rgb)};
   --primary-light: #{tokens.$primary-light};
-  --primary-dark: #{tokens.$primary-dark};
+  --primary-dark: #4338ca;
+  --accent-color: #7c3aed;
+  --accent-color-rgb: 124, 58, 237;
+  --secondary-color-rgb: 124, 58, 237;
 
   --bg-primary: #{tokens.$bg-primary-light};
   --bg-primary-rgb:
@@ -83,22 +143,689 @@ html.light {
     #{color.channel(tokens.$bg-secondary-light, 'blue', $space: rgb)};
   --bg-tertiary: #{tokens.$bg-tertiary-light};
   --bg-card: #{tokens.$bg-card-light};
-  --bg-hover: #{tokens.$bg-hover-light};
-  --surface-elevated: rgba(255, 255, 255, 0.96);
+  --bg-hover: rgba(var(--primary-color-rgb), 0.11);
+  --surface-elevated: rgba(255, 255, 255, 0.95);
   --surface-subtle: rgba(15, 23, 42, 0.06);
-  --switch-track-bg: rgba(15, 23, 42, 0.22);
+  --switch-track-bg: rgba(15, 23, 42, 0.24);
+  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.08) 56%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  --vinyl-ring-border: rgba(15, 23, 42, 0.16);
 
   --text-primary: #{tokens.$text-primary-light};
   --text-secondary: #{tokens.$text-secondary-light};
   --text-muted: #{tokens.$text-muted-light};
 
-  --border-color: #{tokens.$border-color-light-theme};
-  --border-color-light: #{tokens.$border-color-light-theme-light};
-  --border-color-hover: rgba(15, 23, 42, 0.28);
-  --border-color-active: #{tokens.$border-color-active};
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.1);
-  --shadow-lg: 0 8px 32px rgba(15, 23, 42, 0.14);
-  --shadow-glow: 0 0 20px rgba(109, 40, 217, 0.22);
-  --shadow-glow-strong: 0 0 36px rgba(109, 40, 217, 0.34);
+  --border-color: rgba(15, 23, 42, 0.14);
+  --border-color-light: rgba(15, 23, 42, 0.08);
+  --border-color-hover: rgba(15, 23, 42, 0.26);
+  --border-color-active: rgba(var(--primary-color-rgb), 0.48);
+
+  --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 18px 46px rgba(15, 23, 42, 0.16);
+  --shadow-glow: 0 0 22px rgba(var(--primary-color-rgb), 0.24);
+  --shadow-glow-strong: 0 0 36px rgba(var(--primary-color-rgb), 0.36);
+}
+
+// ==================== 6 套预设配色方案 (深色 × 浅色完整 12 套主题) ====================
+
+// 0. 经典默认 (classic — 纯净中性黑曜石夜色 × 冷瓷中性白昼)
+html:not(.light)[data-palette='classic'] {
+  --primary-color: #7c6cf6;
+  --primary-color-rgb: 124, 108, 246;
+  --primary-light: #a599fa;
+  --primary-dark: #5b4ee6;
+  --accent-color: #a78bfa;
+  --accent-color-rgb: 167, 139, 250;
+  --secondary-color-rgb: 167, 139, 250;
+
+  --bg-primary: #0f1117;
+  --bg-primary-rgb: 15, 17, 23;
+  --bg-secondary: #171a24;
+  --bg-secondary-rgb: 23, 26, 36;
+  --bg-tertiary: #202433;
+  --bg-card: rgba(25, 28, 40, 0.64);
+  --bg-hover: rgba(124, 108, 246, 0.14);
+
+  --surface-elevated: rgba(19, 22, 32, 0.92);
+  --surface-subtle: rgba(255, 255, 255, 0.065);
+  --switch-track-bg: rgba(255, 255, 255, 0.18);
+  --glass-highlight: rgba(255, 255, 255, 0.15);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.01) 52%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  --vinyl-disc-bg: radial-gradient(
+    circle at 50% 50%,
+    #1d1f29 0%,
+    #101219 32%,
+    #1a1d27 48%,
+    #0c0e14 64%,
+    #171a23 80%,
+    #080a0f 100%
+  );
+  --vinyl-ring-border: rgba(255, 255, 255, 0.14);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #a1aec4;
+  --text-muted: #7b89a3;
+
+  --border-color: rgba(255, 255, 255, 0.11);
+  --border-color-light: rgba(255, 255, 255, 0.055);
+  --border-color-hover: rgba(255, 255, 255, 0.22);
+  --border-color-active: rgba(124, 108, 246, 0.52);
+
+  --shadow-sm: 0 3px 12px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.54);
+  --shadow-glow: 0 0 24px rgba(var(--primary-color-rgb), 0.32);
+  --shadow-glow-strong: 0 0 42px rgba(var(--primary-color-rgb), 0.48);
+}
+
+html.light[data-palette='classic'] {
+  --primary-color: #5046e5;
+  --primary-color-rgb: 80, 70, 229;
+  --primary-light: #7c6cf6;
+  --primary-dark: #4338ca;
+  --accent-color: #7c3aed;
+  --accent-color-rgb: 124, 58, 237;
+  --secondary-color-rgb: 124, 58, 237;
+
+  --bg-primary: #eef2f6;
+  --bg-primary-rgb: 238, 242, 246;
+  --bg-secondary: #e2e8f0;
+  --bg-secondary-rgb: 226, 232, 240;
+  --bg-tertiary: #d5dde8;
+  --bg-card: rgba(255, 255, 255, 0.88);
+  --bg-hover: rgba(80, 70, 229, 0.11);
+
+  --surface-elevated: rgba(255, 255, 255, 0.95);
+  --surface-subtle: rgba(15, 23, 42, 0.06);
+  --switch-track-bg: rgba(15, 23, 42, 0.24);
+  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.08) 56%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  --vinyl-ring-border: rgba(15, 23, 42, 0.16);
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+
+  --border-color: rgba(15, 23, 42, 0.14);
+  --border-color-light: rgba(15, 23, 42, 0.08);
+  --border-color-hover: rgba(15, 23, 42, 0.26);
+  --border-color-active: rgba(80, 70, 229, 0.48);
+
+  --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 18px 46px rgba(15, 23, 42, 0.16);
+  --shadow-glow: 0 0 22px rgba(var(--primary-color-rgb), 0.22);
+  --shadow-glow-strong: 0 0 36px rgba(var(--primary-color-rgb), 0.34);
+}
+
+// 1. 极光紫魅 (aurora — 浓烈幻紫深空 × 薰衣草淡紫晴昼)
+html:not(.light)[data-palette='aurora'] {
+  --primary-color: #a855f7;
+  --primary-color-rgb: 168, 85, 247;
+  --primary-light: #c084fc;
+  --primary-dark: #9333ea;
+  --accent-color: #ec4899;
+  --accent-color-rgb: 236, 72, 153;
+  --secondary-color-rgb: 236, 72, 153;
+
+  --bg-primary: #10091d;
+  --bg-primary-rgb: 16, 9, 29;
+  --bg-secondary: #1c1033;
+  --bg-secondary-rgb: 28, 16, 51;
+  --bg-tertiary: #271745;
+  --bg-card: rgba(35, 20, 62, 0.66);
+  --bg-hover: rgba(168, 85, 247, 0.14);
+
+  --surface-elevated: rgba(24, 14, 44, 0.92);
+  --surface-subtle: rgba(243, 232, 255, 0.075);
+  --switch-track-bg: rgba(243, 232, 255, 0.2);
+  --glass-highlight: rgba(243, 232, 255, 0.18);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(243, 232, 255, 0.09) 0%,
+    rgba(243, 232, 255, 0.01) 48%,
+    rgba(168, 85, 247, 0.08) 100%
+  );
+  --vinyl-disc-bg: radial-gradient(
+    circle at 50% 50%,
+    #211438 0%,
+    #120a21 32%,
+    #1e1233 48%,
+    #0e081a 64%,
+    #1a102e 80%,
+    #0a0613 100%
+  );
+  --vinyl-ring-border: rgba(192, 132, 252, 0.24);
+
+  --text-primary: #faf5ff;
+  --text-secondary: #cbb8e6;
+  --text-muted: #9882b8;
+
+  --border-color: rgba(192, 132, 252, 0.18);
+  --border-color-light: rgba(192, 132, 252, 0.09);
+  --border-color-hover: rgba(192, 132, 252, 0.34);
+  --border-color-active: rgba(168, 85, 247, 0.56);
+
+  --shadow-sm: 0 3px 12px rgba(7, 3, 14, 0.36);
+  --shadow-md: 0 10px 28px rgba(7, 3, 14, 0.48);
+  --shadow-lg: 0 18px 46px rgba(7, 3, 14, 0.62);
+  --shadow-glow: 0 0 24px rgba(var(--primary-color-rgb), 0.34);
+  --shadow-glow-strong: 0 0 42px rgba(var(--primary-color-rgb), 0.52);
+}
+
+html.light[data-palette='aurora'] {
+  --primary-color: #7e22ce;
+  --primary-color-rgb: 126, 34, 206;
+  --primary-light: #a855f7;
+  --primary-dark: #6b21a8;
+  --accent-color: #db2777;
+  --accent-color-rgb: 219, 39, 119;
+  --secondary-color-rgb: 219, 39, 119;
+
+  --bg-primary: #f1ecfa;
+  --bg-primary-rgb: 241, 236, 250;
+  --bg-secondary: #e5ddf6;
+  --bg-secondary-rgb: 229, 221, 246;
+  --bg-tertiary: #d8ccee;
+  --bg-card: rgba(253, 251, 255, 0.88);
+  --bg-hover: rgba(126, 34, 206, 0.11);
+
+  --surface-elevated: rgba(254, 252, 255, 0.95);
+  --surface-subtle: rgba(59, 7, 100, 0.065);
+  --switch-track-bg: rgba(59, 7, 100, 0.24);
+  --glass-highlight: rgba(252, 249, 255, 0.92);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(252, 248, 255, 0.56) 0%,
+    rgba(252, 248, 255, 0.08) 54%,
+    rgba(126, 34, 206, 0.07) 100%
+  );
+  --vinyl-ring-border: rgba(107, 33, 168, 0.2);
+
+  --text-primary: #1c0f30;
+  --text-secondary: #4d346e;
+  --text-muted: #6b518c;
+
+  --border-color: rgba(107, 33, 168, 0.15);
+  --border-color-light: rgba(107, 33, 168, 0.09);
+  --border-color-hover: rgba(126, 34, 206, 0.32);
+  --border-color-active: rgba(126, 34, 206, 0.5);
+
+  --shadow-sm: 0 4px 14px rgba(59, 7, 100, 0.08);
+  --shadow-md: 0 12px 28px rgba(59, 7, 100, 0.12);
+  --shadow-lg: 0 18px 46px rgba(59, 7, 100, 0.17);
+  --shadow-glow: 0 0 22px rgba(var(--primary-color-rgb), 0.24);
+  --shadow-glow-strong: 0 0 36px rgba(var(--primary-color-rgb), 0.36);
+}
+
+// 2. 黑胶琥珀 (vinylGold — 暖棕木质咖啡黑 × 暖象牙羊皮纸)
+html:not(.light)[data-palette='vinylGold'] {
+  --primary-color: #e5a94c;
+  --primary-color-rgb: 229, 169, 76;
+  --primary-light: #f4c87a;
+  --primary-dark: #c98a2c;
+  --accent-color: #e86a48;
+  --accent-color-rgb: 232, 106, 72;
+  --secondary-color-rgb: 232, 106, 72;
+
+  --bg-primary: #120e0a;
+  --bg-primary-rgb: 18, 14, 10;
+  --bg-secondary: #1e160f;
+  --bg-secondary-rgb: 30, 22, 15;
+  --bg-tertiary: #2a1f15;
+  --bg-card: rgba(39, 29, 20, 0.68);
+  --bg-hover: rgba(229, 169, 76, 0.14);
+
+  --surface-elevated: rgba(28, 21, 15, 0.92);
+  --surface-subtle: rgba(248, 226, 194, 0.075);
+  --switch-track-bg: rgba(248, 226, 194, 0.2);
+  --glass-highlight: rgba(255, 238, 210, 0.18);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 230, 190, 0.09) 0%,
+    rgba(255, 230, 190, 0.01) 48%,
+    rgba(229, 169, 76, 0.08) 100%
+  );
+  --vinyl-disc-bg: radial-gradient(
+    circle at 50% 50%,
+    #241b13 0%,
+    #130e0a 32%,
+    #221911 48%,
+    #0f0b08 64%,
+    #1e160f 80%,
+    #0b0806 100%
+  );
+  --vinyl-ring-border: rgba(229, 169, 76, 0.24);
+
+  --text-primary: #faf3e8;
+  --text-secondary: #cbb89e;
+  --text-muted: #9a876d;
+
+  --border-color: rgba(229, 169, 76, 0.18);
+  --border-color-light: rgba(229, 169, 76, 0.09);
+  --border-color-hover: rgba(229, 169, 76, 0.34);
+  --border-color-active: rgba(229, 169, 76, 0.56);
+
+  --shadow-sm: 0 3px 12px rgba(8, 5, 2, 0.36);
+  --shadow-md: 0 10px 28px rgba(8, 5, 2, 0.48);
+  --shadow-lg: 0 18px 46px rgba(8, 5, 2, 0.62);
+  --shadow-glow: 0 0 24px rgba(var(--primary-color-rgb), 0.34);
+  --shadow-glow-strong: 0 0 42px rgba(var(--primary-color-rgb), 0.52);
+}
+
+html.light[data-palette='vinylGold'] {
+  --primary-color: #a8620c;
+  --primary-color-rgb: 168, 98, 12;
+  --primary-light: #d99536;
+  --primary-dark: #874d08;
+  --accent-color: #c24124;
+  --accent-color-rgb: 194, 65, 36;
+  --secondary-color-rgb: 194, 65, 36;
+
+  --bg-primary: #f5efe6;
+  --bg-primary-rgb: 245, 239, 230;
+  --bg-secondary: #eae0d1;
+  --bg-secondary-rgb: 234, 224, 209;
+  --bg-tertiary: #dfd2be;
+  --bg-card: rgba(255, 252, 246, 0.88);
+  --bg-hover: rgba(168, 98, 12, 0.11);
+
+  --surface-elevated: rgba(255, 252, 247, 0.95);
+  --surface-subtle: rgba(68, 43, 18, 0.07);
+  --switch-track-bg: rgba(68, 43, 18, 0.24);
+  --glass-highlight: rgba(255, 252, 244, 0.92);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 250, 240, 0.56) 0%,
+    rgba(255, 248, 236, 0.1) 54%,
+    rgba(168, 98, 12, 0.07) 100%
+  );
+  --vinyl-ring-border: rgba(120, 74, 24, 0.2);
+
+  --text-primary: #24170c;
+  --text-secondary: #55402b;
+  --text-muted: #6e563e;
+
+  --border-color: rgba(120, 74, 24, 0.16);
+  --border-color-light: rgba(120, 74, 24, 0.095);
+  --border-color-hover: rgba(168, 98, 12, 0.32);
+  --border-color-active: rgba(168, 98, 12, 0.52);
+
+  --shadow-sm: 0 4px 14px rgba(68, 43, 18, 0.09);
+  --shadow-md: 0 12px 28px rgba(68, 43, 18, 0.13);
+  --shadow-lg: 0 18px 46px rgba(68, 43, 18, 0.18);
+  --shadow-glow: 0 0 22px rgba(var(--primary-color-rgb), 0.24);
+  --shadow-glow-strong: 0 0 36px rgba(var(--primary-color-rgb), 0.36);
+}
+
+// 3. 青瓷烟雨 (jadeMist — 深潭松墨绿 × 宋韵天青瓷雾)
+html:not(.light)[data-palette='jadeMist'] {
+  --primary-color: #2dd4bf;
+  --primary-color-rgb: 45, 212, 191;
+  --primary-light: #5eead4;
+  --primary-dark: #14b8a6;
+  --accent-color: #38bdf8;
+  --accent-color-rgb: 56, 189, 248;
+  --secondary-color-rgb: 56, 189, 248;
+
+  --bg-primary: #071314;
+  --bg-primary-rgb: 7, 19, 20;
+  --bg-secondary: #0d2023;
+  --bg-secondary-rgb: 13, 32, 35;
+  --bg-tertiary: #132d31;
+  --bg-card: rgba(16, 38, 42, 0.64);
+  --bg-hover: rgba(45, 212, 191, 0.13);
+
+  --surface-elevated: rgba(11, 28, 31, 0.92);
+  --surface-subtle: rgba(204, 251, 241, 0.07);
+  --switch-track-bg: rgba(204, 251, 241, 0.2);
+  --glass-highlight: rgba(204, 251, 241, 0.16);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(204, 251, 241, 0.09) 0%,
+    rgba(204, 251, 241, 0.01) 48%,
+    rgba(45, 212, 191, 0.08) 100%
+  );
+  --vinyl-disc-bg: radial-gradient(
+    circle at 50% 50%,
+    #122427 0%,
+    #0a1618 32%,
+    #112226 48%,
+    #081214 64%,
+    #0f1f22 80%,
+    #060d0f 100%
+  );
+  --vinyl-ring-border: rgba(45, 212, 191, 0.22);
+
+  --text-primary: #eefbf9;
+  --text-secondary: #9ec4c2;
+  --text-muted: #739c9b;
+
+  --border-color: rgba(45, 212, 191, 0.17);
+  --border-color-light: rgba(45, 212, 191, 0.085);
+  --border-color-hover: rgba(45, 212, 191, 0.32);
+  --border-color-active: rgba(45, 212, 191, 0.54);
+
+  --shadow-sm: 0 3px 12px rgba(2, 10, 11, 0.34);
+  --shadow-md: 0 10px 28px rgba(2, 10, 11, 0.46);
+  --shadow-lg: 0 18px 46px rgba(2, 10, 11, 0.6);
+  --shadow-glow: 0 0 24px rgba(var(--primary-color-rgb), 0.34);
+  --shadow-glow-strong: 0 0 42px rgba(var(--primary-color-rgb), 0.52);
+}
+
+html.light[data-palette='jadeMist'] {
+  --primary-color: #0b857a;
+  --primary-color-rgb: 11, 133, 122;
+  --primary-light: #14b8a6;
+  --primary-dark: #096960;
+  --accent-color: #0284c7;
+  --accent-color-rgb: 2, 132, 199;
+  --secondary-color-rgb: 2, 132, 199;
+
+  --bg-primary: #e9f3f1;
+  --bg-primary-rgb: 233, 243, 241;
+  --bg-secondary: #dbeae7;
+  --bg-secondary-rgb: 219, 234, 231;
+  --bg-tertiary: #cde1dd;
+  --bg-card: rgba(250, 255, 254, 0.88);
+  --bg-hover: rgba(11, 133, 122, 0.11);
+
+  --surface-elevated: rgba(252, 255, 254, 0.95);
+  --surface-subtle: rgba(15, 58, 56, 0.065);
+  --switch-track-bg: rgba(15, 58, 56, 0.24);
+  --glass-highlight: rgba(246, 255, 253, 0.92);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(245, 255, 253, 0.54) 0%,
+    rgba(245, 255, 253, 0.08) 54%,
+    rgba(11, 133, 122, 0.07) 100%
+  );
+  --vinyl-ring-border: rgba(13, 110, 102, 0.2);
+
+  --text-primary: #0b2424;
+  --text-secondary: #2b4e4d;
+  --text-muted: #446968;
+
+  --border-color: rgba(13, 110, 102, 0.15);
+  --border-color-light: rgba(13, 110, 102, 0.09);
+  --border-color-hover: rgba(11, 133, 122, 0.32);
+  --border-color-active: rgba(11, 133, 122, 0.5);
+
+  --shadow-sm: 0 4px 14px rgba(11, 36, 36, 0.08);
+  --shadow-md: 0 12px 28px rgba(11, 36, 36, 0.12);
+  --shadow-lg: 0 18px 46px rgba(11, 36, 36, 0.17);
+  --shadow-glow: 0 0 22px rgba(var(--primary-color-rgb), 0.24);
+  --shadow-glow-strong: 0 0 36px rgba(var(--primary-color-rgb), 0.36);
+}
+
+// 4. 绯红丝绒 (crimsonVelvet — 歌剧酒红绒幕 × 柔雾蔷薇纸)
+html:not(.light)[data-palette='crimsonVelvet'] {
+  --primary-color: #fb7185;
+  --primary-color-rgb: 251, 113, 133;
+  --primary-light: #fda4af;
+  --primary-dark: #f43f5e;
+  --accent-color: #fb923c;
+  --accent-color-rgb: 251, 146, 60;
+  --secondary-color-rgb: 251, 146, 60;
+
+  --bg-primary: #14090e;
+  --bg-primary-rgb: 20, 9, 14;
+  --bg-secondary: #221018;
+  --bg-secondary-rgb: 34, 16, 24;
+  --bg-tertiary: #2f1621;
+  --bg-card: rgba(44, 20, 31, 0.66);
+  --bg-hover: rgba(251, 113, 133, 0.14);
+
+  --surface-elevated: rgba(31, 14, 22, 0.92);
+  --surface-subtle: rgba(255, 228, 233, 0.075);
+  --switch-track-bg: rgba(255, 228, 233, 0.2);
+  --glass-highlight: rgba(255, 228, 233, 0.17);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 225, 232, 0.09) 0%,
+    rgba(255, 225, 232, 0.01) 48%,
+    rgba(251, 113, 133, 0.08) 100%
+  );
+  --vinyl-disc-bg: radial-gradient(
+    circle at 50% 50%,
+    #26121b 0%,
+    #150a0f 32%,
+    #231018 48%,
+    #11080c 64%,
+    #200f16 80%,
+    #0d0609 100%
+  );
+  --vinyl-ring-border: rgba(251, 113, 133, 0.24);
+
+  --text-primary: #fdf2f5;
+  --text-secondary: #d1adb9;
+  --text-muted: #9e7986;
+
+  --border-color: rgba(251, 113, 133, 0.18);
+  --border-color-light: rgba(251, 113, 133, 0.09);
+  --border-color-hover: rgba(251, 113, 133, 0.34);
+  --border-color-active: rgba(251, 113, 133, 0.56);
+
+  --shadow-sm: 0 3px 12px rgba(12, 3, 7, 0.36);
+  --shadow-md: 0 10px 28px rgba(12, 3, 7, 0.48);
+  --shadow-lg: 0 18px 46px rgba(12, 3, 7, 0.62);
+  --shadow-glow: 0 0 24px rgba(var(--primary-color-rgb), 0.34);
+  --shadow-glow-strong: 0 0 42px rgba(var(--primary-color-rgb), 0.52);
+}
+
+html.light[data-palette='crimsonVelvet'] {
+  --primary-color: #cf1742;
+  --primary-color-rgb: 207, 23, 66;
+  --primary-light: #f43f5e;
+  --primary-dark: #a81034;
+  --accent-color: #df530a;
+  --accent-color-rgb: 223, 83, 10;
+  --secondary-color-rgb: 223, 83, 10;
+
+  --bg-primary: #f6edf0;
+  --bg-primary-rgb: 246, 237, 240;
+  --bg-secondary: #ede0e5;
+  --bg-secondary-rgb: 237, 224, 229;
+  --bg-tertiary: #e3d2d9;
+  --bg-card: rgba(255, 251, 252, 0.88);
+  --bg-hover: rgba(207, 23, 66, 0.1);
+
+  --surface-elevated: rgba(255, 252, 253, 0.95);
+  --surface-subtle: rgba(76, 18, 36, 0.065);
+  --switch-track-bg: rgba(76, 18, 36, 0.24);
+  --glass-highlight: rgba(255, 250, 252, 0.92);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(255, 248, 250, 0.56) 0%,
+    rgba(255, 248, 250, 0.08) 54%,
+    rgba(207, 23, 66, 0.07) 100%
+  );
+  --vinyl-ring-border: rgba(159, 18, 57, 0.2);
+
+  --text-primary: #260e16;
+  --text-secondary: #59303e;
+  --text-muted: #754a58;
+
+  --border-color: rgba(159, 18, 57, 0.15);
+  --border-color-light: rgba(159, 18, 57, 0.09);
+  --border-color-hover: rgba(207, 23, 66, 0.32);
+  --border-color-active: rgba(207, 23, 66, 0.5);
+
+  --shadow-sm: 0 4px 14px rgba(76, 18, 36, 0.08);
+  --shadow-md: 0 12px 28px rgba(76, 18, 36, 0.12);
+  --shadow-lg: 0 18px 46px rgba(76, 18, 36, 0.17);
+  --shadow-glow: 0 0 22px rgba(var(--primary-color-rgb), 0.24);
+  --shadow-glow-strong: 0 0 36px rgba(var(--primary-color-rgb), 0.36);
+}
+
+// 5. 电光深空 (electricCyan — 深海钴蓝极夜 × 冰川晴空蓝)
+html:not(.light)[data-palette='electricCyan'] {
+  --primary-color: #22d3ee;
+  --primary-color-rgb: 34, 211, 238;
+  --primary-light: #67e8f9;
+  --primary-dark: #06b6d4;
+  --accent-color: #818cf8;
+  --accent-color-rgb: 129, 140, 248;
+  --secondary-color-rgb: 129, 140, 248;
+
+  --bg-primary: #060d18;
+  --bg-primary-rgb: 6, 13, 24;
+  --bg-secondary: #0b172a;
+  --bg-secondary-rgb: 11, 23, 42;
+  --bg-tertiary: #11223d;
+  --bg-card: rgba(15, 30, 54, 0.65);
+  --bg-hover: rgba(34, 211, 238, 0.13);
+
+  --surface-elevated: rgba(10, 21, 39, 0.92);
+  --surface-subtle: rgba(207, 250, 254, 0.07);
+  --switch-track-bg: rgba(207, 250, 254, 0.2);
+  --glass-highlight: rgba(207, 250, 254, 0.16);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(207, 250, 254, 0.09) 0%,
+    rgba(207, 250, 254, 0.01) 48%,
+    rgba(34, 211, 238, 0.08) 100%
+  );
+  --vinyl-disc-bg: radial-gradient(
+    circle at 50% 50%,
+    #102036 0%,
+    #091322 32%,
+    #0f1d32 48%,
+    #070f1c 64%,
+    #0d1a2d 80%,
+    #050b14 100%
+  );
+  --vinyl-ring-border: rgba(34, 211, 238, 0.24);
+
+  --text-primary: #eef8ff;
+  --text-secondary: #9ebbd8;
+  --text-muted: #7392b2;
+
+  --border-color: rgba(34, 211, 238, 0.18);
+  --border-color-light: rgba(34, 211, 238, 0.085);
+  --border-color-hover: rgba(34, 211, 238, 0.34);
+  --border-color-active: rgba(34, 211, 238, 0.56);
+
+  --shadow-sm: 0 3px 12px rgba(2, 6, 14, 0.36);
+  --shadow-md: 0 10px 28px rgba(2, 6, 14, 0.48);
+  --shadow-lg: 0 18px 46px rgba(2, 6, 14, 0.62);
+  --shadow-glow: 0 0 24px rgba(var(--primary-color-rgb), 0.34);
+  --shadow-glow-strong: 0 0 42px rgba(var(--primary-color-rgb), 0.52);
+}
+
+html.light[data-palette='electricCyan'] {
+  --primary-color: #067d9c;
+  --primary-color-rgb: 6, 125, 156;
+  --primary-light: #06b6d4;
+  --primary-dark: #0a627a;
+  --accent-color: #4f46e5;
+  --accent-color-rgb: 79, 70, 229;
+  --secondary-color-rgb: 79, 70, 229;
+
+  --bg-primary: #e9f2f9;
+  --bg-primary-rgb: 233, 242, 249;
+  --bg-secondary: #dbe8f4;
+  --bg-secondary-rgb: 219, 232, 244;
+  --bg-tertiary: #cddfef;
+  --bg-card: rgba(251, 254, 255, 0.88);
+  --bg-hover: rgba(6, 125, 156, 0.11);
+
+  --surface-elevated: rgba(252, 254, 255, 0.95);
+  --surface-subtle: rgba(12, 45, 72, 0.065);
+  --switch-track-bg: rgba(12, 45, 72, 0.24);
+  --glass-highlight: rgba(248, 253, 255, 0.92);
+  --glass-sheen: linear-gradient(
+    145deg,
+    rgba(246, 252, 255, 0.56) 0%,
+    rgba(246, 252, 255, 0.08) 54%,
+    rgba(6, 125, 156, 0.07) 100%
+  );
+  --vinyl-ring-border: rgba(8, 115, 145, 0.2);
+
+  --text-primary: #0a1f33;
+  --text-secondary: #2a4a66;
+  --text-muted: #466782;
+
+  --border-color: rgba(8, 115, 145, 0.15);
+  --border-color-light: rgba(8, 115, 145, 0.09);
+  --border-color-hover: rgba(6, 125, 156, 0.32);
+  --border-color-active: rgba(6, 125, 156, 0.5);
+
+  --shadow-sm: 0 4px 14px rgba(10, 31, 51, 0.08);
+  --shadow-md: 0 12px 28px rgba(10, 31, 51, 0.12);
+  --shadow-lg: 0 18px 46px rgba(10, 31, 51, 0.17);
+  --shadow-glow: 0 0 22px rgba(var(--primary-color-rgb), 0.24);
+  --shadow-glow-strong: 0 0 36px rgba(var(--primary-color-rgb), 0.36);
+}
+
+// ==================== 2 套容器与封面轮廓造型 ====================
+html[data-surface='fluid'] {
+  --radius-surface-lg: 28px;
+  --radius-surface-md: 20px;
+  --radius-cover: 18px;
+  --radius-cover-hero: 30px 18px 30px 18px;
+  --radius-bento-a: 30px 16px 26px 20px;
+  --radius-bento-b: 18px 28px 18px 28px;
+}
+
+html[data-surface='editorial'] {
+  --radius-surface-lg: 24px 8px 24px 8px;
+  --radius-surface-md: 18px 6px 18px 6px;
+  --radius-cover: 16px 4px 16px 4px;
+  --radius-cover-hero: 26px 8px 26px 8px;
+  --radius-bento-a: 26px 8px 26px 8px;
+  --radius-bento-b: 8px 24px 8px 24px;
+}
+
+// ==================== 导航布局模式 ====================
+html[data-nav='floating'] {
+  --bottom-nav-offset: 12px;
+  --mini-player-bottom: calc(
+    var(--bottom-nav-height) + var(--bottom-nav-offset) + var(--safe-bottom) + 10px
+  );
+  --main-bottom-pad: calc(
+    var(--bottom-nav-height) + var(--bottom-nav-offset) + var(--safe-bottom) + 24px
+  );
+  --main-bottom-pad-mini: calc(
+    var(--bottom-nav-height) + var(--bottom-nav-offset) + var(--mini-player-height) +
+      var(--safe-bottom) + 34px
+  );
+}
+
+html[data-nav='docked'] {
+  --bottom-nav-offset: 0px;
+  --mini-player-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 10px);
+  --main-bottom-pad: calc(var(--bottom-nav-height) + var(--safe-bottom) + 22px);
+  --main-bottom-pad-mini: calc(
+    var(--bottom-nav-height) + var(--mini-player-height) + var(--safe-bottom) + 32px
+  );
+}
+
+// ==================== 列表密度 ====================
+html[data-density='comfortable'] {
+  --song-row-min-height: 66px;
+  --song-cover-size: 48px;
+  --song-row-pad-y: 9px;
+}
+
+html[data-density='compact'] {
+  --song-row-min-height: 54px;
+  --song-cover-size: 40px;
+  --song-row-pad-y: 6px;
 }

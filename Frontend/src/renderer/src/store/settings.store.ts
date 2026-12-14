@@ -2,11 +2,15 @@
  * 设置状态管理
  */
 import { setLocale, type LocaleCode } from '@/locales'
-import type { PlayMode, Settings, SplashTheme, Theme } from '@/types/settings'
+import type { DockStyle, HomeModuleId, NavLayout, PlayMode, Settings, SplashTheme, Theme } from '@/types/settings'
 import { defineStore } from 'pinia'
+
+const DEFAULT_HOME_MODULES: HomeModuleId[] = ['hero', 'stats', 'recent', 'favorites', 'playlists']
 
 interface SettingsState extends Settings {
   isLoaded: boolean
+  lastClassicDock: Extract<DockStyle, 'floating' | 'docked'>
+  lastClassicNav: Extract<NavLayout, 'top' | 'rail'>
 }
 
 export const useSettingsStore = defineStore('settings', {
@@ -30,8 +34,29 @@ export const useSettingsStore = defineStore('settings', {
     minimizeToTray: false,
     closeToTray: false,
     quickSwitchThemes: ['dark', 'light'],
-    isLoaded: false
+    accentPalette: 'aurora',
+    customPrimaryColor: '#8b5cf6',
+    customAccentColor: '#ec4899',
+    dynamicCoverAccent: true,
+    ambientBackground: true,
+    ambientStyle: 'aurora',
+    ambientIntensity: 0.75,
+    surfaceStyle: 'glass',
+    dockStyle: 'orbital',
+    navLayout: 'arc',
+    lyricsStageStyle: 'vinyl',
+    listDensity: 'comfortable',
+    cardHoverTilt: true,
+    homeModules: [...DEFAULT_HOME_MODULES],
+    hiddenHomeModules: [],
+    isLoaded: false,
+    lastClassicDock: 'floating',
+    lastClassicNav: 'top'
   }),
+
+  getters: {
+    isCreativeSpatialLayout: (state) => state.dockStyle === 'orbital' || state.navLayout === 'arc'
+  },
 
   actions: {
     /**
@@ -60,6 +85,27 @@ export const useSettingsStore = defineStore('settings', {
         this.minimizeToTray = Boolean(settings.minimizeToTray ?? false)
         this.closeToTray = Boolean(settings.closeToTray ?? false)
         this.quickSwitchThemes = (settings.quickSwitchThemes ?? ['dark', 'light']) as unknown as [Theme, Theme]
+        this.accentPalette = settings.accentPalette ?? 'aurora'
+        this.customPrimaryColor = settings.customPrimaryColor ?? '#8b5cf6'
+        this.customAccentColor = settings.customAccentColor ?? '#ec4899'
+        this.dynamicCoverAccent = Boolean(settings.dynamicCoverAccent ?? true)
+        this.ambientBackground = Boolean(settings.ambientBackground ?? true)
+        this.ambientStyle = settings.ambientStyle ?? 'aurora'
+        this.ambientIntensity = Number(settings.ambientIntensity ?? 0.75)
+        this.surfaceStyle = settings.surfaceStyle ?? 'glass'
+        this.dockStyle = settings.dockStyle ?? 'orbital'
+        this.navLayout = settings.navLayout ?? 'arc'
+        if (this.dockStyle === 'floating' || this.dockStyle === 'docked') {
+          this.lastClassicDock = this.dockStyle
+        }
+        if (this.navLayout === 'top' || this.navLayout === 'rail') {
+          this.lastClassicNav = this.navLayout
+        }
+        this.lyricsStageStyle = settings.lyricsStageStyle ?? 'vinyl'
+        this.listDensity = settings.listDensity ?? 'comfortable'
+        this.cardHoverTilt = Boolean(settings.cardHoverTilt ?? true)
+        this.homeModules = settings.homeModules?.length ? [...settings.homeModules] : [...DEFAULT_HOME_MODULES]
+        this.hiddenHomeModules = settings.hiddenHomeModules ? [...settings.hiddenHomeModules] : []
 
         this.isLoaded = true
 
@@ -84,14 +130,34 @@ export const useSettingsStore = defineStore('settings', {
 
         // 更新本地状态
         Object.assign(this, settings)
+        if (settings.dockStyle === 'floating' || settings.dockStyle === 'docked') {
+          this.lastClassicDock = settings.dockStyle
+        }
+        if (settings.navLayout === 'top' || settings.navLayout === 'rail') {
+          this.lastClassicNav = settings.navLayout
+        }
 
         // 如果更改了主题，应用主题
         if (settings.theme) {
           this.applyTheme()
         }
 
-        // 如果更改了外观设置，应用外观
-        if (settings.fontSize) {
+        // 如果更改了外观或布局设置，应用外观
+        if (
+          settings.fontSize !== undefined ||
+          settings.accentPalette !== undefined ||
+          settings.customPrimaryColor !== undefined ||
+          settings.customAccentColor !== undefined ||
+          settings.ambientBackground !== undefined ||
+          settings.ambientStyle !== undefined ||
+          settings.ambientIntensity !== undefined ||
+          settings.surfaceStyle !== undefined ||
+          settings.dockStyle !== undefined ||
+          settings.navLayout !== undefined ||
+          settings.listDensity !== undefined ||
+          settings.cardHoverTilt !== undefined ||
+          settings.theme !== undefined
+        ) {
           this.applyAppearance()
         }
 
@@ -131,6 +197,49 @@ export const useSettingsStore = defineStore('settings', {
     },
 
     /**
+     * 一键切换创意空间形态（星轨唱盘 + 弧形轮盘）与经典布局
+     */
+    async toggleCreativeSpatialLayout() {
+      if (this.isCreativeSpatialLayout) {
+        await this.saveSettings({
+          dockStyle: this.lastClassicDock,
+          navLayout: this.lastClassicNav
+        })
+      } else {
+        if (this.dockStyle === 'floating' || this.dockStyle === 'docked') {
+          this.lastClassicDock = this.dockStyle
+        }
+        if (this.navLayout === 'top' || this.navLayout === 'rail') {
+          this.lastClassicNav = this.navLayout
+        }
+        await this.saveSettings({
+          dockStyle: 'orbital',
+          navLayout: 'arc'
+        })
+      }
+    },
+
+    /**
+     * 更新首页模块排序与可见性
+     */
+    async setHomeLayout(order: HomeModuleId[], hidden: HomeModuleId[]) {
+      await this.saveSettings({
+        homeModules: [...order],
+        hiddenHomeModules: [...hidden]
+      })
+    },
+
+    /**
+     * 重置首页模块布局
+     */
+    async resetHomeLayout() {
+      await this.saveSettings({
+        homeModules: [...DEFAULT_HOME_MODULES],
+        hiddenHomeModules: []
+      })
+    },
+
+    /**
      * 应用主题
      */
     applyTheme() {
@@ -140,13 +249,30 @@ export const useSettingsStore = defineStore('settings', {
       if (this.theme === 'dark' || this.theme === 'interstellar' || this.theme === 'gothic' || this.theme === 'papercut' || this.theme === 'quantum' || this.theme === 'wasteland') {
         document.documentElement.classList.add('dark')
       }
+
+      this.applyAppearance()
     },
 
     /**
      * 应用外观设置
      */
     applyAppearance() {
-      document.documentElement.style.setProperty('--font-size-base', `${this.fontSize}px`)
+      const root = document.documentElement
+      root.style.setProperty('--font-size-base', `${this.fontSize}px`)
+      root.style.setProperty('--ambient-intensity', String(this.ambientIntensity))
+      root.dataset.surface = this.surfaceStyle
+      root.dataset.dock = this.dockStyle
+      root.dataset.nav = this.navLayout
+      root.dataset.density = this.listDensity
+      root.dataset.tilt = this.cardHoverTilt ? 'on' : 'off'
+      root.dataset.ambientStyle = this.ambientStyle
+
+      // Studio palette 仅作用于 dark / light 模式，避免干扰 6 个动态场景主题
+      if (this.theme === 'dark' || this.theme === 'light') {
+        root.dataset.palette = this.accentPalette
+      } else {
+        delete root.dataset.palette
+      }
     },
 
     /**

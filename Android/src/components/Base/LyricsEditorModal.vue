@@ -208,8 +208,8 @@ const handleSave = async () => {
 .modal-card {
   width: 100%;
   max-width: 440px;
-  border-radius: $border-radius-xl;
-  padding: 18px 18px 18px;
+  border-radius: $radius-surface-lg;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -276,8 +276,8 @@ const handleSave = async () => {
   width: 100%;
   min-height: 220px;
   max-height: 46vh;
-  padding: 12px;
-  border-radius: $border-radius-md;
+  padding: 12px 14px;
+  border-radius: 18px;
   border: 1px solid $border-color;
   background: $bg-tertiary;
   color: $text-primary;

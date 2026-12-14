@@ -265,7 +265,7 @@ const handleCreateAndAdd = async () => {
 .sheet-panel {
   width: 100%;
   max-height: 76vh;
-  border-radius: 22px 22px 0 0;
+  border-radius: 30px 30px 0 0;
   padding: 10px 16px calc(20px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
@@ -273,9 +273,9 @@ const handleCreateAndAdd = async () => {
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--border-color-hover);
   margin: 0 auto 4px;
 }
@@ -313,8 +313,8 @@ const handleCreateAndAdd = async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 8px;
-  border-radius: $border-radius-md;
+  padding: 8px 10px;
+  border-radius: 20px;
   font-size: $font-size-base;
   font-weight: $font-weight-medium;
   color: $primary-color;
@@ -327,7 +327,7 @@ const handleCreateAndAdd = async () => {
 .create-icon {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: $radius-cover;
   background: $gradient-card;
   display: flex;
   align-items: center;
@@ -344,8 +344,8 @@ const handleCreateAndAdd = async () => {
   flex: 1;
   min-width: 0;
   height: 40px;
-  padding: 0 12px;
-  border-radius: $border-radius-sm;
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid $border-color;
   background: $bg-tertiary;
   font-size: $font-size-sm;
@@ -381,8 +381,8 @@ const handleCreateAndAdd = async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px;
-  border-radius: $border-radius-md;
+  padding: 8px 10px;
+  border-radius: 20px;
   text-align: start;
 
   &:active:not(:disabled) {
@@ -418,7 +418,7 @@ const handleCreateAndAdd = async () => {
 .pl-cover {
   width: 46px;
   height: 46px;
-  border-radius: 10px;
+  border-radius: $radius-cover;
   overflow: hidden;
   background: $gradient-card;
   display: flex;
