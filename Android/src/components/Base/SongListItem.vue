@@ -44,7 +44,7 @@
       </div>
 
       <div class="item-cover">
-        <img v-if="coverUrl" :src="coverUrl" :alt="song.title" loading="lazy" />
+        <img v-if="coverUrl" :src="coverUrl" :alt="song.title" loading="lazy" decoding="async" />
         <Music2 v-else :size="20" class="cover-fallback" />
         <div v-if="isCurrent && isPlaying" class="playing-bars">
           <span></span>
@@ -264,6 +264,8 @@ const onRowClick = () => {
   position: relative;
   border-radius: 20px;
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
 
   &.missing {
     opacity: 0.58;

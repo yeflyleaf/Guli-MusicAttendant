@@ -1,5 +1,9 @@
 <template>
-  <transition name="player-slide">
+  <transition
+    name="player-slide"
+    @after-enter="handleOverlayAfterEnter"
+    @before-leave="handleOverlayBeforeLeave"
+  >
     <div
       v-if="playerStore.showFullPlayer && playerStore.currentSong"
       class="full-player"
@@ -12,7 +16,7 @@
       @touchstart.passive="onOverlayTouchStart"
       @touchmove="onOverlayTouchMove"
       @touchend="onOverlayTouchEnd"
-      @touchcancel="resetOverlayDrag"
+      @touchcancel="onOverlayTouchCancel"
     >
       <div
         v-if="coverUrl"
@@ -115,12 +119,12 @@
                     v-if="coverUrl"
                     :src="coverUrl"
                     :alt="playerStore.currentSong.title"
+                    decoding="async"
                   />
                   <div v-else class="cover-placeholder">
                     <Disc3 :size="68" />
                   </div>
                 </div>
-                <div class="vinyl-center-pin" aria-hidden="true"></div>
               </div>
 
               <!-- Tonearm SVG -->
@@ -186,6 +190,7 @@
                   v-if="coverUrl"
                   :src="coverUrl"
                   :alt="playerStore.currentSong.title"
+                  decoding="async"
                 />
                 <div v-else class="cover-placeholder">
                   <Disc3 :size="88" />
@@ -209,24 +214,37 @@
             <p class="caption-artist truncate">
               {{ formatArtist(playerStore.currentSong.artist, $t) }} · {{ formatAlbum(playerStore.currentSong.album, $t) }}
             </p>
-            <div v-if="playerStore.currentSong.format" class="caption-tags">
-              <span class="meta-badge">{{ playerStore.currentSong.format }}</span>
-              <span v-if="playerStore.currentSong.bitrate" class="meta-badge">
+            <div
+              class="caption-tags"
+              :class="{ 'is-empty': !playerStore.currentSong.format }"
+              :aria-hidden="!playerStore.currentSong.format"
+            >
+              <span v-if="playerStore.currentSong.format" class="meta-badge">
+                {{ playerStore.currentSong.format }}
+              </span>
+              <span
+                v-if="playerStore.currentSong.format && playerStore.currentSong.bitrate"
+                class="meta-badge"
+              >
                 {{ formatBitrate(playerStore.currentSong.bitrate) }}
               </span>
             </div>
           </div>
 
-          <!-- Live Single-line Synced Lyric Preview -->
-          <button
-            v-if="activeLyricText"
-            type="button"
-            class="live-lyric-pill"
-            @click="playerStore.playerTab = 'lyrics'"
-          >
-            <span class="live-dot" aria-hidden="true"></span>
-            <span class="live-text truncate">{{ activeLyricText }}</span>
-          </button>
+          <!-- Live Single-line Synced Lyric Preview (fixed-height slot prevents stage vertical shift on track change) -->
+          <div class="live-lyric-slot">
+            <transition name="fade">
+              <button
+                v-if="activeLyricText"
+                type="button"
+                class="live-lyric-pill"
+                @click="playerStore.playerTab = 'lyrics'"
+              >
+                <span class="live-dot" aria-hidden="true"></span>
+                <span class="live-text truncate">{{ activeLyricText }}</span>
+              </button>
+            </transition>
+          </div>
         </div>
 
         <!-- Synced / Local Lyrics -->
@@ -605,6 +623,7 @@ const emit = defineEmits<{
   openSleepTimer: []
   openSongActions: []
   openAddToPlaylist: []
+  fullyCoveredChange: [covered: boolean]
 }>()
 
 const playerStore = usePlayerStore()
@@ -755,6 +774,52 @@ const resetOverlayDrag = () => {
   gestureMode = 'none'
 }
 
+let isFullyCovered = false
+let snapBackCoverTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearSnapBackCoverTimer = () => {
+  if (snapBackCoverTimer !== null) {
+    clearTimeout(snapBackCoverTimer)
+    snapBackCoverTimer = null
+  }
+}
+
+const setFullyCovered = (covered: boolean) => {
+  if (covered === isFullyCovered) return
+  isFullyCovered = covered
+  emit('fullyCoveredChange', covered)
+}
+
+const scheduleCoveredRestoreAfterSnapBack = () => {
+  clearSnapBackCoverTimer()
+  snapBackCoverTimer = setTimeout(() => {
+    snapBackCoverTimer = null
+    if (playerStore.showFullPlayer && playerStore.currentSong && !isDismissDragging.value) {
+      setFullyCovered(true)
+    }
+  }, 340)
+}
+
+const handleOverlayAfterEnter = () => {
+  clearSnapBackCoverTimer()
+  if (playerStore.showFullPlayer && playerStore.currentSong && !isDismissDragging.value) {
+    setFullyCovered(true)
+  }
+}
+
+const handleOverlayBeforeLeave = () => {
+  clearSnapBackCoverTimer()
+  setFullyCovered(false)
+}
+
+const onOverlayTouchCancel = () => {
+  const wasDismissing = gestureMode === 'dismiss' || isDismissDragging.value
+  resetOverlayDrag()
+  if (wasDismissing && playerStore.showFullPlayer) {
+    scheduleCoveredRestoreAfterSnapBack()
+  }
+}
+
 const isInteractiveInputTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof Element)) return false
   return Boolean(
@@ -816,6 +881,8 @@ const onOverlayTouchMove = (e: TouchEvent) => {
 
   if (gestureMode === 'dismiss') {
     if (e.cancelable) e.preventDefault()
+    clearSnapBackCoverTimer()
+    setFullyCovered(false)
     isDismissDragging.value = true
     dismissY.value = Math.max(0, dy)
   } else if (gestureMode === 'swipe') {
@@ -844,9 +911,15 @@ const onOverlayTouchEnd = (e: TouchEvent) => {
   }
 
   if (mode === 'dismiss' && (dy > 105 || (dy > 52 && elapsed < 220))) {
+    clearSnapBackCoverTimer()
+    setFullyCovered(false)
     void triggerLightHaptic()
     playerStore.closeFullPlayer()
     return
+  }
+
+  if (mode === 'dismiss' && playerStore.showFullPlayer) {
+    scheduleCoveredRestoreAfterSnapBack()
   }
 
   if (mode === 'swipe' && Math.abs(dx) > 64) {
@@ -1235,6 +1308,8 @@ watch(
   () => [playerStore.showFullPlayer, playerStore.playerTab] as const,
   async ([visible, tab]) => {
     if (!visible) {
+      clearSnapBackCoverTimer()
+      setFullyCovered(false)
       closeVolumePopover()
     }
     if (visible && tab === 'lyrics') {
@@ -1251,6 +1326,8 @@ watch(
 )
 
 onUnmounted(() => {
+  clearSnapBackCoverTimer()
+  setFullyCovered(false)
   closeVolumePopover()
   if (userScrollTimer) clearTimeout(userScrollTimer)
   if (lyricCalibrateTimer) clearTimeout(lyricCalibrateTimer)
@@ -1269,6 +1346,7 @@ onUnmounted(() => {
   flex-direction: column;
   padding: calc(var(--safe-top) + 6px) 18px calc(var(--safe-bottom) + 16px);
   overflow: hidden;
+  contain: layout style paint;
   transition:
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     border-radius 0.3s ease;
@@ -1283,7 +1361,10 @@ onUnmounted(() => {
   inset: -44px;
   background-size: cover;
   background-position: center;
-  filter: blur(60px) saturate(1.35);
+  filter: blur(36px) saturate(1.32);
+  transform: translateZ(0);
+  contain: strict;
+  pointer-events: none;
   opacity: 0.48;
   z-index: 0;
   transition: background-image 0.45s ease;
@@ -1320,6 +1401,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.28);
   margin: 0 auto 6px;
+  flex-shrink: 0;
 }
 
 .player-header {
@@ -1328,6 +1410,7 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
+  flex-shrink: 0;
 }
 
 .header-glass-btn {
@@ -1382,7 +1465,7 @@ onUnmounted(() => {
 .full-player.is-light {
   .blurred-cover-bg {
     opacity: 0.24;
-    filter: blur(64px) saturate(1.2);
+    filter: blur(40px) saturate(1.2);
   }
 
   .bg-scrim {
@@ -1480,6 +1563,7 @@ onUnmounted(() => {
   justify-content: center;
   width: min(74vw, 296px);
   height: min(74vw, 296px);
+  flex-shrink: 0;
   transition:
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.25s ease;
@@ -1532,11 +1616,15 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  contain: layout paint;
   animation: disc-spin 18s linear infinite;
   animation-play-state: paused;
 
   &.spinning {
     animation-play-state: running;
+    will-change: transform;
   }
 }
 
@@ -1584,25 +1672,6 @@ onUnmounted(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-}
-
-.vinyl-center-pin {
-  position: absolute;
-  z-index: 2;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f8fafc, #64748b);
-  border: 2px solid rgba(10, 12, 20, 0.85);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 4px;
-    border-radius: 50%;
-    background: #0f172a;
   }
 }
 
@@ -1661,7 +1730,6 @@ onUnmounted(() => {
 
   &.playing {
     box-shadow: $shadow-glow-strong;
-    transform: translateY(-3px);
   }
 
   img {
@@ -1761,24 +1829,35 @@ onUnmounted(() => {
   width: 100%;
   text-align: center;
   padding: 0 12px;
+  flex-shrink: 0;
 }
 
 .caption-title {
   font-size: $font-size-xl;
   font-weight: $font-weight-bold;
+  line-height: 1.3;
+  min-height: 1.3em;
   margin-bottom: 4px;
 }
 
 .caption-artist {
   font-size: $font-size-sm;
+  line-height: 1.35;
+  min-height: 1.35em;
   color: $text-secondary;
 }
 
 .caption-tags {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 6px;
+  height: 22px;
   margin-top: 8px;
+
+  &.is-empty {
+    visibility: hidden;
+  }
 }
 
 .meta-badge {
@@ -1790,16 +1869,27 @@ onUnmounted(() => {
   color: $text-secondary;
 }
 
+.live-lyric-slot {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .live-lyric-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   max-width: 90%;
+  max-height: 32px;
   padding: 6px 14px;
   border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid rgba(var(--primary-color-rgb), 0.24);
   font-size: 12px;
+  line-height: 1.25;
   color: $text-primary;
   transition: transform $transition-fast;
 
@@ -2018,6 +2108,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 12px;
   padding-top: 6px;
+  flex-shrink: 0;
 }
 
 .progress-section {

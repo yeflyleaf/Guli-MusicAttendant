@@ -6,8 +6,11 @@ import {
   sampleCircularWaveform,
   sampleFallbackCircularWaveform,
   sampleFallbackRadialBars,
+  sampleFallbackReactiveBars,
   sampleRadialSpectrumBars,
+  sampleReactiveRadialBars,
   stepEnvelope,
+  stepReactiveBarEnvelope,
   stepSignedEnvelope,
   ZERO_BAND_LEVELS,
   type RadialRingSpec,
@@ -193,6 +196,68 @@ describe('extractFourBandLevels & stepEnvelope', () => {
       signedState = stepSignedEnvelope(signedState, 0, 1 / 30)
     }
     expect(signedState).toBe(0)
+  })
+
+  it('samples seamless high-contrast reactive radial bars and responsive envelopes', () => {
+    const reactiveSpec: RadialRingSpec = {
+      barCount: 48,
+      startRatio: 0.02,
+      endRatio: 0.86,
+      gain: 1.15,
+      phaseOffset: 0,
+      fallbackPhase: 0,
+      mirror: true,
+    }
+
+    const out = new Float32Array(48)
+    expect(sampleReactiveRadialBars([], reactiveSpec, out)).toBe(0)
+    expect(Array.from(out).every((v) => v === 0)).toBe(true)
+
+    // Simulated 64-bin logarithmic FFT with compressed midrange plateau and bin-1 clones
+    const compressedFft = new Uint8Array(64)
+    for (let i = 0; i < 8; i++) compressedFft[i] = 200
+    for (let i = 8; i < 64; i++) {
+      compressedFft[i] = Math.round(145 + 32 * Math.sin(i * 0.45))
+    }
+
+    const frameEnergy = sampleReactiveRadialBars(compressedFft, reactiveSpec, out)
+    expect(frameEnergy).toBeGreaterThan(0.3)
+    expect(frameEnergy).toBeLessThanOrEqual(1)
+    expect(Math.abs((out[0] ?? 0) - (out[47] ?? 0))).toBeLessThan(0.2)
+    expect(Math.max(...out) - Math.min(...out)).toBeGreaterThan(0.5)
+    for (const v of out) {
+      expect(v).toBeGreaterThanOrEqual(0)
+      expect(v).toBeLessThanOrEqual(1)
+    }
+
+    const saturated = new Uint8Array(256).fill(255)
+    sampleReactiveRadialBars(saturated, reactiveSpec, out)
+    for (const v of out) {
+      expect(v).toBeGreaterThanOrEqual(0)
+      expect(v).toBeLessThanOrEqual(1)
+    }
+
+    const fbOut = new Float32Array(48)
+    sampleFallbackReactiveBars(2.15, 48, fbOut, 0)
+    expect(Math.abs((fbOut[0] ?? 0) - (fbOut[47] ?? 0))).toBeLessThan(0.25)
+    expect(Math.max(...fbOut) - Math.min(...fbOut)).toBeGreaterThan(0.35)
+    for (const v of fbOut) {
+      expect(v).toBeGreaterThanOrEqual(0)
+      expect(v).toBeLessThanOrEqual(1)
+    }
+
+    const reactiveAttack = stepReactiveBarEnvelope(0, 1, 1 / 60)
+    const baseAttack = stepEnvelope(0, 1, 1 / 60)
+    const reactiveRelease = stepReactiveBarEnvelope(1, 0, 1 / 60)
+    const baseRelease = stepEnvelope(1, 0, 1 / 60)
+    expect(reactiveAttack).toBeGreaterThan(baseAttack)
+    expect(1 - reactiveRelease).toBeGreaterThan(1 - baseRelease)
+
+    let decaying = 0.02
+    for (let i = 0; i < 20; i++) {
+      decaying = stepReactiveBarEnvelope(decaying, 0, 1 / 30)
+    }
+    expect(decaying).toBe(0)
   })
 })
 

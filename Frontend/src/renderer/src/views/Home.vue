@@ -62,7 +62,6 @@
                   <el-icon><Headset /></el-icon>
                 </div>
               </div>
-              <span class="disc-pin"></span>
             </div>
           </div>
 
@@ -632,13 +631,14 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
     background: radial-gradient(circle, #22232c 0%, #0d0e14 66%, #050608 100%);
     box-shadow:
       0 18px 36px rgba(0, 0, 0, 0.52),
+      0 0 26px rgba(var(--primary-color-rgb), 0.22),
       0 0 0 2px rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
     animation: vinyl-spin 16s linear infinite;
     animation-play-state: paused;
-    transition: transform 0.25s ease;
+    transition: transform 0.25s ease, box-shadow 0.4s ease;
 
     &.spinning {
       animation-play-state: running;
@@ -663,6 +663,8 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
     }
 
     .disc-center {
+      position: relative;
+      z-index: 1;
       width: 78px;
       height: 78px;
       border-radius: 50%;
@@ -683,15 +685,6 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
         font-size: 28px;
         color: $text-muted;
       }
-    }
-
-    .disc-pin {
-      position: absolute;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--bg-primary);
-      border: 2px solid rgba(255, 255, 255, 0.6);
     }
   }
 }

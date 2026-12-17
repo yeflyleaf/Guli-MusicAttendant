@@ -1,5 +1,9 @@
 <template>
-  <div class="splash-overlay" :class="{ 'light-surface': theme === 'ethereal' }">
+  <div
+    class="splash-overlay"
+    :class="{ 'light-surface': theme === 'ethereal' }"
+    :style="{ backgroundColor: splashSurfaceColor }"
+  >
     <component
       :is="activeSplashComponent"
       :key="theme"
@@ -35,6 +39,13 @@ const SPLASH_COMPONENTS: Record<SplashTheme, Component> = {
   ethereal: EtherealGeometrySplash,
 }
 
+const SPLASH_SURFACE_COLORS: Record<SplashTheme, string> = {
+  cosmic: '#060a18',
+  emerald: '#0f2015',
+  silicon: '#0a0a0a',
+  ethereal: '#f5f7fa',
+}
+
 const props = defineProps<{
   theme: SplashTheme
   disabled?: boolean
@@ -50,6 +61,12 @@ const settingsStore = useSettingsStore()
 const activeSplashComponent = computed(
   () => SPLASH_COMPONENTS[props.theme] ?? DefaultNebulaSplash
 )
+
+function resolveSplashSurfaceColor(theme: SplashTheme): string {
+  return SPLASH_SURFACE_COLORS[theme] ?? SPLASH_SURFACE_COLORS.cosmic
+}
+
+const splashSurfaceColor = computed(() => resolveSplashSurfaceColor(props.theme))
 
 let safetyTimer: number | null = null
 let finished = false
@@ -77,7 +94,7 @@ watch(
   () => props.theme,
   (nextTheme) => {
     if (!props.disabled && !finished) {
-      void syncSystemBarsForSurface(nextTheme === 'ethereal')
+      void syncSystemBarsForSurface(nextTheme === 'ethereal', resolveSplashSurfaceColor(nextTheme))
     }
   }
 )
@@ -88,7 +105,7 @@ onMounted(() => {
     return
   }
 
-  void syncSystemBarsForSurface(props.theme === 'ethereal')
+  void syncSystemBarsForSurface(props.theme === 'ethereal', resolveSplashSurfaceColor(props.theme))
 
   safetyTimer = window.setTimeout(() => {
     finishOnce()
@@ -110,6 +127,8 @@ onUnmounted(() => {
 .splash-overlay {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: $z-splash;
   overflow: hidden;
   user-select: none;
@@ -117,7 +136,7 @@ onUnmounted(() => {
 
 .skip-splash-btn {
   position: fixed;
-  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(28px + var(--safe-bottom));
   inset-inline-end: 20px;
   z-index: 20;
   padding: 8px 16px;

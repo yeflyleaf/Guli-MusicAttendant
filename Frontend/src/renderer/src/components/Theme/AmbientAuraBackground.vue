@@ -398,7 +398,7 @@ const settingsStore = useSettingsStore()
     background: radial-gradient(
       ellipse at 50% 45%,
       transparent 42%,
-      rgba(244, 246, 251, 0.28) 100%
+      rgba(var(--bg-primary-rgb), 0.36) 100%
     );
   }
 }

@@ -493,7 +493,7 @@ window.addEventListener('beforeunload', () => {
   overflow: hidden;
   position: relative;
   background: var(--bg-primary);
-  transition: opacity 0.5s ease;
+  transition: opacity 0.5s ease, background-color 0.6s ease, color 0.4s ease;
 
   &.dock-floating {
     .app-content {
@@ -552,6 +552,7 @@ window.addEventListener('beforeunload', () => {
   height: calc(100% - #{$header-height});
   z-index: 1010;
   background: var(--bg-primary);
+  transition: background-color 0.6s ease;
   overflow: hidden;
 
   .lyrics-interstellar-bg {

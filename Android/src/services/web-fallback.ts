@@ -302,6 +302,19 @@ export const webLocalMusic: LocalMusicPluginInterface & {
     return { existsMap }
   },
 
+  async getMissingTrackIds(): Promise<{ missingIds: number[] }> {
+    return { missingIds: [] }
+  },
+
+  async startCoverEnrichment(): Promise<{ started: boolean }> {
+    return { started: false }
+  },
+
+  async prioritizeTrackCover({ id }: { id: number }): Promise<{ coverPath: string | null }> {
+    const found = getDb().music.find((m) => m.id === id)
+    return { coverPath: found?.cover_path ?? null }
+  },
+
   async importBrowserFiles(files: FileList | File[]): Promise<ScanResult> {
     const db = getDb()
     const fileArray = Array.from(files)
@@ -974,7 +987,10 @@ export const webLocalMusic: LocalMusicPluginInterface & {
     }
   },
 
-  async addListener(eventName, listenerFunc): Promise<PluginListenerHandle> {
+  async addListener(
+    eventName: string,
+    listenerFunc: (payload: never) => void,
+  ): Promise<PluginListenerHandle> {
     return localMusicEvents.add(eventName, listenerFunc)
   },
 }
@@ -1112,6 +1128,49 @@ class WebAudioEngineImpl implements NativeAudioPluginInterface {
     }
     const safeIdx = Math.max(0, Math.min(options.startIndex, this.queue.length - 1))
     await this.loadIndex(safeIdx, options.autoPlay, options.startPositionSec ?? 0, 'playlist_changed')
+  }
+
+  async replaceQueuePreservingCurrent(options: {
+    tracks: Music[]
+    currentIndex: number
+    currentTrackId?: number | null
+    autoPlay?: boolean
+    startPositionSec?: number
+  }): Promise<void> {
+    this.clearGapTimer()
+    if (options.tracks.length === 0) {
+      this.queue = []
+      this.currentIndex = -1
+      await this.stop()
+      return
+    }
+
+    let targetIndex = Math.max(0, Math.min(options.currentIndex, options.tracks.length - 1))
+    if (options.currentTrackId != null) {
+      const candidate = options.tracks[targetIndex]
+      if (!candidate || candidate.id !== options.currentTrackId) {
+        const foundIdx = options.tracks.findIndex((t) => t.id === options.currentTrackId)
+        if (foundIdx !== -1) {
+          targetIndex = foundIdx
+        }
+      }
+    }
+
+    const activeSong = this.currentIndex >= 0 ? this.queue[this.currentIndex] : undefined
+    const targetSong = options.tracks[targetIndex]
+    if (activeSong && targetSong && activeSong.id === targetSong.id) {
+      this.queue = [...options.tracks]
+      this.currentIndex = targetIndex
+      return
+    }
+
+    this.queue = [...options.tracks]
+    await this.loadIndex(
+      targetIndex,
+      Boolean(options.autoPlay),
+      options.startPositionSec ?? 0,
+      'playlist_changed',
+    )
   }
 
   async addQueueItem(options: { track: Music; index?: number }): Promise<void> {

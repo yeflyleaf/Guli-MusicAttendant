@@ -25,6 +25,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.guli.musicattendant.R;
 import com.guli.musicattendant.audio.MusicPlaybackService;
+import com.guli.musicattendant.audio.QueueMutationUtils;
 import com.guli.musicattendant.audio.VisualizerAudioProcessor;
 import com.guli.musicattendant.display.DisplayFrameRateUtils;
 import java.io.File;
@@ -50,6 +51,7 @@ public class NativeAudioPlugin extends Plugin {
     private boolean sleepFinishCurrentTrack = false;
     private boolean pauseOnTrackTransition = false;
     private boolean gaplessPlayback = true;
+    private boolean suppressingPlaylistMutationEvents = false;
     private final AtomicReference<int[][]> pendingVisualizerFrame = new AtomicReference<>();
     private final AtomicBoolean visualizerDispatchScheduled = new AtomicBoolean(false);
     private final Runnable visualizerDispatchRunnable = () -> {
@@ -104,7 +106,9 @@ public class NativeAudioPlugin extends Plugin {
     private final Player.Listener playerListener = new Player.Listener() {
         @Override
         public void onIsPlayingChanged(boolean isPlaying) {
-            emitPlaybackStateChanged();
+            if (!suppressingPlaylistMutationEvents) {
+                emitPlaybackStateChanged();
+            }
             mainHandler.removeCallbacks(positionPollRunnable);
             if (isPlaying) {
                 mainHandler.post(positionPollRunnable);
@@ -113,7 +117,9 @@ public class NativeAudioPlugin extends Plugin {
 
         @Override
         public void onPlaybackStateChanged(int playbackState) {
-            emitPlaybackStateChanged();
+            if (!suppressingPlaylistMutationEvents) {
+                emitPlaybackStateChanged();
+            }
             if (playbackState == Player.STATE_ENDED) {
                 if (pauseOnTrackTransition) {
                     pauseOnTrackTransition = false;
@@ -127,6 +133,12 @@ public class NativeAudioPlugin extends Plugin {
 
         @Override
         public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
+            if (
+                suppressingPlaylistMutationEvents &&
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+            ) {
+                return;
+            }
             mainHandler.removeCallbacks(gapResumeRunnable);
             if (
                 pauseOnTrackTransition &&
@@ -267,7 +279,10 @@ public class NativeAudioPlugin extends Plugin {
         boolean autoPlay = Boolean.TRUE.equals(call.getBoolean("autoPlay", false));
         long startPositionMs = Math.max(0L, Math.round(call.getDouble("startPositionSec", 0.0) * 1000.0));
 
-        List<MediaItem> mediaItems = buildMediaItems(tracks);
+        int safeVerifyIndex = tracks != null && tracks.length() > 0
+            ? Math.max(0, Math.min(startIndex, tracks.length() - 1))
+            : -1;
+        List<MediaItem> mediaItems = buildMediaItems(tracks, safeVerifyIndex);
         withController(() -> {
             mainHandler.removeCallbacks(gapResumeRunnable);
             if (mediaItems.isEmpty()) {
@@ -289,10 +304,98 @@ public class NativeAudioPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void replaceQueuePreservingCurrent(PluginCall call) {
+        JSArray tracks = call.getArray("tracks");
+        int requestedIndex = PluginParamUtils.getInt(call, "currentIndex", 0);
+        Long currentTrackIdObj = PluginParamUtils.coerceLong(call.getData().opt("currentTrackId"));
+        String expectedMediaId = currentTrackIdObj != null ? String.valueOf(currentTrackIdObj) : null;
+        boolean autoPlay = Boolean.TRUE.equals(call.getBoolean("autoPlay", false));
+        long startPositionMs = Math.max(0L, Math.round(call.getDouble("startPositionSec", 0.0) * 1000.0));
+
+        List<MediaItem> mediaItems = buildMediaItems(tracks, -1);
+        List<String> mediaIds = new ArrayList<>(mediaItems.size());
+        for (MediaItem item : mediaItems) {
+            mediaIds.add(item.mediaId);
+        }
+        int targetIndex = QueueMutationUtils.resolveTargetIndex(mediaIds, requestedIndex, expectedMediaId);
+
+        withController(() -> {
+            if (mediaItems.isEmpty()) {
+                mainHandler.removeCallbacks(gapResumeRunnable);
+                mediaController.stop();
+                mediaController.clearMediaItems();
+                emitPlaybackStateChanged();
+                call.resolve();
+                return;
+            }
+
+            MediaItem activeItem = mediaController.getCurrentMediaItem();
+            int oldIdx = mediaController.getCurrentMediaItemIndex();
+            int count = mediaController.getMediaItemCount();
+            int playbackState = mediaController.getPlaybackState();
+            String activeMediaId = activeItem != null ? activeItem.mediaId : null;
+            String targetMediaId = (targetIndex >= 0 && targetIndex < mediaItems.size())
+                ? mediaItems.get(targetIndex).mediaId
+                : null;
+
+            if (
+                QueueMutationUtils.canPreserveActiveItem(
+                    activeMediaId,
+                    oldIdx,
+                    count,
+                    playbackState,
+                    Player.STATE_IDLE,
+                    targetMediaId,
+                    targetIndex,
+                    mediaItems.size()
+                )
+            ) {
+                suppressingPlaylistMutationEvents = true;
+                try {
+                    if (oldIdx + 1 < count) {
+                        mediaController.removeMediaItems(oldIdx + 1, count);
+                    }
+                    if (oldIdx > 0) {
+                        mediaController.removeMediaItems(0, oldIdx);
+                    }
+                    if (targetIndex > 0) {
+                        mediaController.addMediaItems(
+                            0,
+                            new ArrayList<>(mediaItems.subList(0, targetIndex))
+                        );
+                    }
+                    if (targetIndex + 1 < mediaItems.size()) {
+                        mediaController.addMediaItems(
+                            new ArrayList<>(mediaItems.subList(targetIndex + 1, mediaItems.size()))
+                        );
+                    }
+                } finally {
+                    suppressingPlaylistMutationEvents = false;
+                }
+                call.resolve();
+                return;
+            }
+
+            mainHandler.removeCallbacks(gapResumeRunnable);
+            int safeIndex = Math.max(
+                0,
+                Math.min(targetIndex >= 0 ? targetIndex : requestedIndex, mediaItems.size() - 1)
+            );
+            mediaController.setMediaItems(mediaItems, safeIndex, startPositionMs);
+            mediaController.prepare();
+            mediaController.setPlayWhenReady(autoPlay);
+            applyVolume();
+            emitTrackChanged(mediaController.getCurrentMediaItem(), "playlist_changed");
+            emitPlaybackStateChanged();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
     public void addQueueItem(PluginCall call) {
         JSObject track = call.getObject("track");
         Integer index = PluginParamUtils.getIntNullable(call, "index");
-        MediaItem item = buildMediaItem(track);
+        MediaItem item = buildMediaItem(track, true);
         withController(() -> {
             if (item != null) {
                 int count = mediaController.getMediaItemCount();
@@ -535,13 +638,13 @@ public class NativeAudioPlugin extends Plugin {
         }
     }
 
-    private List<MediaItem> buildMediaItems(JSArray tracks) {
+    private List<MediaItem> buildMediaItems(JSArray tracks, int verifyIndex) {
         List<MediaItem> items = new ArrayList<>();
         if (tracks == null) return items;
 
         for (int i = 0; i < tracks.length(); i++) {
             JSONObject obj = tracks.optJSONObject(i);
-            MediaItem item = buildMediaItem(obj);
+            MediaItem item = buildMediaItem(obj, i == verifyIndex);
             if (item != null) {
                 items.add(item);
             }
@@ -550,7 +653,7 @@ public class NativeAudioPlugin extends Plugin {
     }
 
     @Nullable
-    private MediaItem buildMediaItem(@Nullable JSONObject obj) {
+    private MediaItem buildMediaItem(@Nullable JSONObject obj, boolean verifyCoverFile) {
         if (obj == null) return null;
 
         Long idObj = PluginParamUtils.coerceLong(obj.opt("id"));
@@ -583,7 +686,7 @@ public class NativeAudioPlugin extends Plugin {
                 metaBuilder.setArtworkUri(Uri.parse(coverPath));
             } else {
                 File coverFile = new File(coverPath);
-                if (coverFile.exists()) {
+                if (!verifyCoverFile || coverFile.exists()) {
                     metaBuilder.setArtworkUri(Uri.fromFile(coverFile));
                 }
             }

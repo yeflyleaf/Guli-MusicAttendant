@@ -62,6 +62,17 @@ export interface ScanResult {
   skipped: number
   failed: number
   errors: string[]
+  unchanged?: boolean
+  updated?: number
+  missingIds?: number[]
+  pendingCovers?: number
+}
+
+export interface CoverUpdateItem {
+  id: number
+  cover_path: string | null
+  bitrate?: number | null
+  sample_rate?: number | null
 }
 
 export interface ScanProgress {

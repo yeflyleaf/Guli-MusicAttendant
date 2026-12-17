@@ -1,6 +1,7 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import type {
   AudioFolderInfo,
+  CoverUpdateItem,
   LyricsMatchResult,
   Music,
   MusicQueryParams,
@@ -63,6 +64,7 @@ export interface LocalMusicPluginInterface {
   scanDeviceMusic(options?: {
     includedFolders?: string[]
     minDurationSec?: number
+    mode?: 'incremental' | 'full'
   }): Promise<ScanResult>
   pickFolder(): Promise<{ folderUri: string | null; scanResult?: ScanResult }>
   scanFolder(options: { folderUri: string; minDurationSec?: number }): Promise<ScanResult>
@@ -70,6 +72,9 @@ export interface LocalMusicPluginInterface {
   checkTracksExist(options: {
     tracks: Array<{ id: number; file_path: string; content_uri: string | null }>
   }): Promise<{ existsMap: Record<string, boolean> }>
+  getMissingTrackIds(): Promise<{ missingIds: number[] }>
+  startCoverEnrichment(): Promise<{ started: boolean }>
+  prioritizeTrackCover(options: { id: number }): Promise<{ coverPath: string | null }>
 
   getAllMusic(params?: MusicQueryParams): Promise<{ tracks: Music[] }>
   getMusicById(options: { id: number }): Promise<{ track: Music | null }>
@@ -137,6 +142,10 @@ export interface LocalMusicPluginInterface {
     eventName: 'scanProgress',
     listenerFunc: (data: ScanProgress) => void,
   ): Promise<PluginListenerHandle>
+  addListener(
+    eventName: 'coversUpdated',
+    listenerFunc: (data: { updates: CoverUpdateItem[] }) => void,
+  ): Promise<PluginListenerHandle>
 }
 
 export interface NativeAudioPluginInterface {
@@ -144,6 +153,13 @@ export interface NativeAudioPluginInterface {
     tracks: Music[]
     startIndex: number
     autoPlay: boolean
+    startPositionSec?: number
+  }): Promise<void>
+  replaceQueuePreservingCurrent(options: {
+    tracks: Music[]
+    currentIndex: number
+    currentTrackId?: number | null
+    autoPlay?: boolean
     startPositionSec?: number
   }): Promise<void>
   addQueueItem(options: { track: Music; index?: number }): Promise<void>

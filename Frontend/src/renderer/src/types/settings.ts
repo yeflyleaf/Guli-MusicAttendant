@@ -24,7 +24,7 @@ export type SplashTheme =
   | 'chronos'
 
 // Studio 强调色调色板
-export type AccentPalette = 'aurora' | 'amber' | 'emerald' | 'ocean' | 'crimson' | 'sakura' | 'indigo' | 'gold' | 'custom'
+export type AccentPalette = 'cover' | 'aurora' | 'amber' | 'emerald' | 'ocean' | 'crimson' | 'sakura' | 'indigo' | 'gold' | 'custom'
 
 // 流体光影风格
 export type AmbientStyle = 'aurora' | 'mesh' | 'pulse' | 'spotlight'

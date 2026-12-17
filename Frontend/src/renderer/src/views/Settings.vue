@@ -91,7 +91,10 @@
                   :class="[`preview-${item.value}`, { active: theme === item.value }]"
                   @click="handleThemeChange(item.value)"
                 >
-                  <div class="mini-window">
+                  <div
+                    class="mini-window"
+                    :style="item.value === 'dark' ? darkStudioPreviewStyle : lightStudioPreviewStyle"
+                  >
                     <div class="mini-topbar">
                       <span class="mini-pill"></span>
                       <span class="mini-dots"><i></i><i></i></span>
@@ -212,23 +215,56 @@
                 <div class="preview-aura-bg" :style="previewAuraStyle"></div>
                 <div class="preview-stage-content">
                   <div class="preview-source-group">
-                    <span class="preview-source-pill">
-                      <span class="source-dot" :style="{ background: activeColorState.primaryHex }"></span>
-                      <span>{{ colorSourceLabel }}</span>
-                    </span>
+                    <div class="preview-source-row">
+                      <img
+                        v-if="isCoverFollowEnabled && !isSceneThemeActive && currentCoverUrl"
+                        :src="currentCoverUrl"
+                        alt=""
+                        class="preview-cover-thumb"
+                      />
+                      <span class="preview-source-pill">
+                        <span class="source-dot" :style="{ background: activeColorState.primaryHex }"></span>
+                        <span>{{ colorSourceLabel }}</span>
+                      </span>
+                    </div>
                     <div class="preview-hex-chips" dir="ltr">
                       <span class="hex-chip">
+                        <i :style="{ background: activeColorState.bgPrimaryHex }"></i>
+                        <span class="chip-tag">{{ $t('settings.appearance.swatchBg') }}</span>
+                        {{ activeColorState.bgPrimaryHex.toUpperCase() }}
+                      </span>
+                      <span class="hex-chip">
+                        <i :style="{ background: activeColorState.bgSecondaryHex }"></i>
+                        <span class="chip-tag">{{ $t('settings.appearance.swatchSurface') }}</span>
+                        {{ activeColorState.bgSecondaryHex.toUpperCase() }}
+                      </span>
+                      <span class="hex-chip">
                         <i :style="{ background: activeColorState.primaryHex }"></i>
+                        <span class="chip-tag">{{ $t('settings.appearance.swatchPrimary') }}</span>
                         {{ activeColorState.primaryHex.toUpperCase() }}
                       </span>
                       <span class="hex-chip">
                         <i :style="{ background: activeColorState.accentHex }"></i>
+                        <span class="chip-tag">{{ $t('settings.appearance.swatchAccent') }}</span>
                         {{ activeColorState.accentHex.toUpperCase() }}
                       </span>
                     </div>
                   </div>
 
                   <div class="preview-ui-sample">
+                    <div
+                      class="mini-orbital-preview"
+                      :style="orbitalPreviewVars"
+                      :title="$t('settings.appearance.orbitalSyncLabel')"
+                    >
+                      <span class="mini-orb-corona"></span>
+                      <span class="mini-orb-ring"></span>
+                      <span class="mini-orb-disc">
+                        <img v-if="currentCoverUrl" :src="currentCoverUrl" alt="" class="mini-orb-cover" />
+                        <span v-else class="mini-orb-core"></span>
+                      </span>
+                      <span class="mini-orb-arm"></span>
+                    </div>
                     <span
                       class="sample-pill"
                       :style="{ background: `linear-gradient(135deg, ${activeColorState.primaryHex}, ${activeColorState.accentHex})` }"
@@ -242,15 +278,60 @@
                 </div>
               </div>
 
-              <!-- 主题调色板 (8 预设 + 自定义双色) -->
+              <!-- 主题配色 (跟随封面动态取色 + 8 预设 + 自定义双色) -->
               <div class="palette-section mt-4">
                 <div class="block-header-row">
                   <span class="block-label">{{ $t('settings.appearance.accentPalette') }}</span>
                 </div>
 
-                <div v-if="!isSceneThemeActive && isCoverAccentOverriding" class="cover-override-hint">
-                  <span class="override-dot"></span>
-                  <span>{{ $t('settings.appearance.coverAccentOverriding') }}</span>
+                <!-- 跟随封面动态取色 主模式卡 -->
+                <div
+                  class="cover-follow-card"
+                  :class="{
+                    active: isCoverFollowEnabled && !isSceneThemeActive,
+                    'has-cover': !!currentCoverUrl
+                  }"
+                  role="button"
+                  tabindex="0"
+                  @click="handleToggleCoverMode(!isCoverFollowEnabled)"
+                  @keydown.enter.prevent="handleToggleCoverMode(!isCoverFollowEnabled)"
+                  @keydown.space.prevent="handleToggleCoverMode(!isCoverFollowEnabled)"
+                >
+                  <div class="cover-follow-badge">
+                    <img v-if="currentCoverUrl" :src="currentCoverUrl" alt="" class="badge-cover-img" />
+                    <el-icon v-else class="badge-prism-icon"><MagicStick /></el-icon>
+                    <span class="badge-ring"></span>
+                  </div>
+                  <div class="cover-follow-info">
+                    <div class="cover-follow-title-row">
+                      <span class="cover-follow-title">{{ $t('settings.appearance.dynamicCoverAccent') }}</span>
+                      <span v-if="isCoverFollowEnabled" class="cover-follow-pill">
+                        {{ $t('settings.appearance.paletteCover') }}
+                      </span>
+                    </div>
+                    <span class="cover-follow-desc">{{ $t('settings.appearance.dynamicCoverAccentDesc') }}</span>
+                    <div
+                      v-if="isCoverFollowEnabled && !isSceneThemeActive && activeCoverPalette"
+                      class="live-swatch-pill"
+                    >
+                      <span>{{ $t('settings.appearance.liveSwatch') }}</span>
+                      <i class="swatch-dot" :style="{ background: activeColorState.bgPrimaryHex }"></i>
+                      <i class="swatch-dot" :style="{ background: activeColorState.bgSecondaryHex }"></i>
+                      <i class="swatch-dot" :style="{ background: activeCoverPalette.primaryHex }"></i>
+                      <span class="swatch-hex" dir="ltr">{{ activeCoverPalette.primaryHex.toUpperCase() }}</span>
+                      <i class="swatch-dot" :style="{ background: activeCoverPalette.secondaryHex }"></i>
+                      <span class="swatch-hex" dir="ltr">{{ activeCoverPalette.secondaryHex.toUpperCase() }}</span>
+                    </div>
+                    <div v-else-if="isCoverFollowEnabled && !isSceneThemeActive" class="live-swatch-pill muted">
+                      <span>{{ $t('settings.appearance.coverAccentWaiting') }}</span>
+                    </div>
+                  </div>
+                  <div class="cover-follow-switch" @click.stop>
+                    <el-switch
+                      :model-value="isCoverFollowEnabled"
+                      @change="(val: string | number | boolean) => handleToggleCoverMode(Boolean(val))"
+                    />
+                  </div>
                 </div>
 
                 <div class="palette-orbs" :class="{ dimmed: isSceneThemeActive }">
@@ -260,15 +341,19 @@
                     type="button"
                     class="palette-orb-btn"
                     :class="{
-                      active: !isCoverAccentOverriding && accentPalette === pal.value,
-                      overridden: isCoverAccentOverriding && accentPalette === pal.value
+                      active: !isSceneThemeActive && !isCoverFollowEnabled && accentPalette === pal.value
                     }"
                     @click="handlePaletteChange(pal.value)"
                   >
                     <span
-                      class="orb-swatch"
-                      :style="{ background: `linear-gradient(135deg, ${pal.primary}, ${pal.accent})` }"
-                    ></span>
+                      class="orb-theme-frame"
+                      :style="{ background: pal.bgPrimaryHex, borderColor: pal.borderColor }"
+                    >
+                      <span
+                        class="orb-swatch"
+                        :style="{ background: `linear-gradient(135deg, ${pal.primary}, ${pal.accent})` }"
+                      ></span>
+                    </span>
                     <span class="orb-label">{{ $t(pal.labelKey) }}</span>
                   </button>
 
@@ -277,22 +362,33 @@
                     type="button"
                     class="palette-orb-btn custom-orb"
                     :class="{
-                      active: !isCoverAccentOverriding && accentPalette === 'custom',
-                      overridden: isCoverAccentOverriding && accentPalette === 'custom'
+                      active: !isSceneThemeActive && !isCoverFollowEnabled && accentPalette === 'custom'
                     }"
                     @click="handlePaletteChange('custom')"
                   >
                     <span
-                      class="orb-swatch custom-conic-swatch"
-                      :style="accentPalette === 'custom' ? { background: `linear-gradient(135deg, ${customPrimaryColor}, ${customAccentColor})` } : undefined"
-                    ></span>
+                      class="orb-theme-frame"
+                      :style="{
+                        background: customThemePreviewTokens.bgPrimaryHex,
+                        borderColor: customThemePreviewTokens.borderColor
+                      }"
+                    >
+                      <span
+                        class="orb-swatch custom-conic-swatch"
+                        :style="
+                          accentPalette === 'custom'
+                            ? { background: `linear-gradient(135deg, ${customPrimaryColor}, ${customAccentColor})` }
+                            : undefined
+                        "
+                      ></span>
+                    </span>
                     <span class="orb-label">{{ $t('settings.appearance.paletteCustom') }}</span>
                   </button>
                 </div>
 
                 <!-- 自定义双色拾色器工作室 -->
                 <transition name="fade">
-                  <div v-if="accentPalette === 'custom'" class="custom-palette-studio">
+                  <div v-if="!isCoverFollowEnabled && accentPalette === 'custom'" class="custom-palette-studio">
                     <div class="custom-picker-item">
                       <el-color-picker
                         v-model="customPrimaryColor"
@@ -332,28 +428,6 @@
                     </div>
                   </div>
                 </transition>
-              </div>
-
-              <div class="setting-divider"></div>
-
-              <!-- 封面动态取色 -->
-              <div class="inline-setting-row">
-                <div class="setting-label">
-                  <span>{{ $t('settings.appearance.dynamicCoverAccent') }}</span>
-                  <span class="setting-desc">{{ $t('settings.appearance.dynamicCoverAccentDesc') }}</span>
-                  <div v-if="dynamicCoverAccent && !isSceneThemeActive && activeCoverPalette" class="live-swatch-pill">
-                    <img v-if="currentCoverUrl" :src="currentCoverUrl" alt="" class="live-cover-mini" />
-                    <span>{{ $t('settings.appearance.liveSwatch') }}</span>
-                    <i class="swatch-dot" :style="{ background: activeCoverPalette.primaryHex }"></i>
-                    <span class="swatch-hex" dir="ltr">{{ activeCoverPalette.primaryHex.toUpperCase() }}</span>
-                    <i class="swatch-dot" :style="{ background: activeCoverPalette.secondaryHex }"></i>
-                    <span class="swatch-hex" dir="ltr">{{ activeCoverPalette.secondaryHex.toUpperCase() }}</span>
-                  </div>
-                  <div v-else-if="dynamicCoverAccent && !isSceneThemeActive" class="live-swatch-pill muted">
-                    <span>{{ $t('settings.appearance.coverAccentWaiting') }}</span>
-                  </div>
-                </div>
-                <el-switch v-model="dynamicCoverAccent" @change="handleDynamicCoverAccentChange" />
               </div>
 
               <div class="setting-divider"></div>
@@ -1052,10 +1126,7 @@
                 />
               </div>
               <div class="about-brand-copy">
-                <div class="about-title-row">
-                  <h2 class="app-name gradient-text">{{ $t('settings.about.appName') }}</h2>
-                  <span class="contact-value version-tag" dir="ltr">{{ appVersion }}</span>
-                </div>
+                <h2 class="app-name gradient-text">{{ $t('settings.about.appName') }}</h2>
                 <p class="app-desc">{{ $t('settings.about.description') }}</p>
                 <div class="tech-stack">
                   <span class="tech-tag">Electron</span>
@@ -1200,7 +1271,13 @@ import type {
   SurfaceStyle,
   Theme
 } from '@/types/settings'
-import { hexToRgbTuple, normalizeHexColor, resolveOrbitalContrastPalette, STUDIO_PALETTES } from '@/utils/palettes'
+import {
+  computeStudioThemeTokens,
+  hexToRgbTuple,
+  normalizeHexColor,
+  resolveOrbitalContrastPalette,
+  STUDIO_PALETTES
+} from '@/utils/palettes'
 import {
   Bell,
   Brush,
@@ -1417,6 +1494,7 @@ const visualizerStyleOptions = [
 const theme = ref<Theme>('dark')
 const quickSwitchThemes = ref<[Theme, Theme]>(['dark', 'light'])
 const accentPalette = ref<AccentPalette>('aurora')
+const lastFixedPalette = ref<Exclude<AccentPalette, 'cover'>>('aurora')
 const customPrimaryColor = ref('#8b5cf6')
 const customAccentColor = ref('#ec4899')
 const dynamicCoverAccent = ref(true)
@@ -1468,20 +1546,53 @@ const activeTabSubtitle = computed(() => {
 
 const isSceneThemeActive = computed(() => theme.value !== 'dark' && theme.value !== 'light')
 const isLightStudio = computed(() => theme.value === 'light')
-const isCoverAccentOverriding = computed(() => {
-  return !isSceneThemeActive.value && dynamicCoverAccent.value && Boolean(activeCoverPalette.value)
+const isCoverFollowEnabled = computed(() => dynamicCoverAccent.value || accentPalette.value === 'cover')
+
+const darkStudioPreviewStyle = computed(() => {
+  const tokens = computeStudioThemeTokens(
+    activeColorState.value.primaryHex,
+    activeColorState.value.accentHex,
+    false,
+    activeColorState.value.atmosphereHex
+  )
+  return {
+    background: `radial-gradient(circle at 22% 20%, rgba(${tokens.primaryRgb}, 0.36), ${tokens.bgPrimaryHex} 72%)`,
+    borderColor: tokens.borderColor
+  }
+})
+
+const lightStudioPreviewStyle = computed(() => {
+  const tokens = computeStudioThemeTokens(
+    activeColorState.value.primaryHex,
+    activeColorState.value.accentHex,
+    true,
+    activeColorState.value.atmosphereHex
+  )
+  return {
+    background: `radial-gradient(circle at 22% 20%, rgba(${tokens.primaryRgb}, 0.24), ${tokens.bgPrimaryHex} 74%)`,
+    borderColor: tokens.borderColor
+  }
 })
 
 const displayPaletteOptions = computed(() => {
+  const light = isLightStudio.value
   return STUDIO_PALETTES.map((item) => {
-    const pair = isLightStudio.value ? item.light : item.dark
+    const pair = light ? item.light : item.dark
+    const tokens = computeStudioThemeTokens(pair.primary, pair.accent, light)
     return {
       value: item.value,
       labelKey: item.labelKey,
       primary: pair.primary,
-      accent: pair.accent
+      accent: pair.accent,
+      bgPrimaryHex: tokens.bgPrimaryHex,
+      bgSecondaryHex: tokens.bgSecondaryHex,
+      borderColor: tokens.borderColor
     }
   })
+})
+
+const customThemePreviewTokens = computed(() => {
+  return computeStudioThemeTokens(customPrimaryColor.value, customAccentColor.value, isLightStudio.value)
 })
 
 const currentCoverUrl = computed(() => {
@@ -1493,12 +1604,18 @@ const orbitalPreviewVars = computed(() => {
   const p = resolveOrbitalContrastPalette(
     theme.value,
     activeColorState.value.primaryHex,
-    activeColorState.value.accentHex
+    activeColorState.value.accentHex,
+    activeColorState.value.atmosphereHex
   )
   return {
     '--sil-orbital-primary': p.primaryHex,
     '--sil-orbital-accent': p.accentHex,
-    '--sil-orbital-primary-rgb': p.primaryRgb
+    '--sil-orbital-primary-rgb': p.primaryRgb,
+    '--sil-orbital-accent-rgb': p.accentRgb,
+    '--sil-orbital-shell': p.shellBg,
+    '--sil-orbital-platter': p.platterBg,
+    '--sil-orbital-border': p.shellBorder,
+    '--sil-orbital-shadow': p.haloShadow
   }
 })
 
@@ -1651,6 +1768,9 @@ const syncLocalStateFromStore = () => {
   theme.value = settingsStore.theme
   quickSwitchThemes.value = [...settingsStore.quickSwitchThemes]
   accentPalette.value = settingsStore.accentPalette
+  if (settingsStore.accentPalette !== 'cover') {
+    lastFixedPalette.value = settingsStore.accentPalette
+  }
   customPrimaryColor.value = settingsStore.customPrimaryColor
   customAccentColor.value = settingsStore.customAccentColor
   dynamicCoverAccent.value = settingsStore.dynamicCoverAccent
@@ -1761,18 +1881,56 @@ const handleSwapQuickSwitchThemes = async () => {
   await settingsStore.setQuickSwitchThemes([...quickSwitchThemes.value])
 }
 
-const handlePaletteChange = async (value: AccentPalette) => {
+const getTargetStudioTheme = (): Theme => (theme.value === 'sugarland' ? 'light' : 'dark')
+
+const handleToggleCoverMode = async (enabled: boolean) => {
+  if (enabled) {
+    if (accentPalette.value !== 'cover') {
+      lastFixedPalette.value = accentPalette.value
+    }
+    const wasScene = isSceneThemeActive.value
+    const nextTheme = wasScene ? getTargetStudioTheme() : theme.value
+    dynamicCoverAccent.value = true
+    accentPalette.value = 'cover'
+    if (wasScene) {
+      theme.value = nextTheme
+    }
+    await settingsStore.saveSettings({
+      dynamicCoverAccent: true,
+      accentPalette: 'cover',
+      ...(wasScene ? { theme: nextTheme } : {})
+    })
+    if (wasScene) {
+      ElMessage.success(t('settings.appearance.coverModeActivatedStudio'))
+    }
+    return
+  }
+
+  const fallback = lastFixedPalette.value
+  dynamicCoverAccent.value = false
+  accentPalette.value = fallback
+  await settingsStore.saveSettings({
+    dynamicCoverAccent: false,
+    accentPalette: fallback
+  })
+}
+
+const handlePaletteChange = async (value: Exclude<AccentPalette, 'cover'>) => {
+  lastFixedPalette.value = value
   accentPalette.value = value
-  const hadCoverOverride = dynamicCoverAccent.value
-  if (hadCoverOverride) {
-    dynamicCoverAccent.value = false
+  dynamicCoverAccent.value = false
+  const wasScene = isSceneThemeActive.value
+  const nextTheme = wasScene ? getTargetStudioTheme() : theme.value
+  if (wasScene) {
+    theme.value = nextTheme
   }
   await settingsStore.saveSettings({
     accentPalette: value,
-    ...(hadCoverOverride ? { dynamicCoverAccent: false } : {})
+    dynamicCoverAccent: false,
+    ...(wasScene ? { theme: nextTheme } : {})
   })
-  if (isSceneThemeActive.value) {
-    ElMessage.info(t('settings.appearance.paletteSavedSceneHint'))
+  if (wasScene) {
+    ElMessage.success(t('settings.appearance.paletteAppliedStudio'))
   }
 }
 
@@ -1787,13 +1945,23 @@ const handleCustomPrimaryPreview = (val: string | null) => {
 const handleCustomPrimaryCommit = async (val: string | null) => {
   const hex = normalizeHexColor(val, customPrimaryColor.value)
   customPrimaryColor.value = hex
+  lastFixedPalette.value = 'custom'
   accentPalette.value = 'custom'
   dynamicCoverAccent.value = false
+  const wasScene = isSceneThemeActive.value
+  const nextTheme = wasScene ? getTargetStudioTheme() : theme.value
+  if (wasScene) {
+    theme.value = nextTheme
+  }
   await settingsStore.saveSettings({
     accentPalette: 'custom',
     customPrimaryColor: hex,
-    dynamicCoverAccent: false
+    dynamicCoverAccent: false,
+    ...(wasScene ? { theme: nextTheme } : {})
   })
+  if (wasScene) {
+    ElMessage.success(t('settings.appearance.paletteAppliedStudio'))
+  }
 }
 
 const handleCustomAccentPreview = (val: string | null) => {
@@ -1807,13 +1975,23 @@ const handleCustomAccentPreview = (val: string | null) => {
 const handleCustomAccentCommit = async (val: string | null) => {
   const hex = normalizeHexColor(val, customAccentColor.value)
   customAccentColor.value = hex
+  lastFixedPalette.value = 'custom'
   accentPalette.value = 'custom'
   dynamicCoverAccent.value = false
+  const wasScene = isSceneThemeActive.value
+  const nextTheme = wasScene ? getTargetStudioTheme() : theme.value
+  if (wasScene) {
+    theme.value = nextTheme
+  }
   await settingsStore.saveSettings({
     accentPalette: 'custom',
     customAccentColor: hex,
-    dynamicCoverAccent: false
+    dynamicCoverAccent: false,
+    ...(wasScene ? { theme: nextTheme } : {})
   })
+  if (wasScene) {
+    ElMessage.success(t('settings.appearance.paletteAppliedStudio'))
+  }
 }
 
 const handleSwapCustomColors = async () => {
@@ -1821,19 +1999,24 @@ const handleSwapCustomColors = async () => {
   const nextAccent = customPrimaryColor.value
   customPrimaryColor.value = nextPrimary
   customAccentColor.value = nextAccent
+  lastFixedPalette.value = 'custom'
   accentPalette.value = 'custom'
   dynamicCoverAccent.value = false
+  const wasScene = isSceneThemeActive.value
+  const nextTheme = wasScene ? getTargetStudioTheme() : theme.value
+  if (wasScene) {
+    theme.value = nextTheme
+  }
   await settingsStore.saveSettings({
     accentPalette: 'custom',
     customPrimaryColor: nextPrimary,
     customAccentColor: nextAccent,
-    dynamicCoverAccent: false
+    dynamicCoverAccent: false,
+    ...(wasScene ? { theme: nextTheme } : {})
   })
-}
-
-const handleDynamicCoverAccentChange = async (value: boolean) => {
-  dynamicCoverAccent.value = value
-  await settingsStore.saveSettings({ dynamicCoverAccent: value })
+  if (wasScene) {
+    ElMessage.success(t('settings.appearance.paletteAppliedStudio'))
+  }
 }
 
 const handleAmbientBackgroundChange = async (value: boolean) => {
@@ -2762,11 +2945,12 @@ const handleResetSettings = async () => {
 
 .color-preview-stage {
   position: relative;
-  height: 84px;
+  min-height: 98px;
   border-radius: 18px;
   border: 1px solid var(--surface-border);
-  background: rgba(var(--bg-primary-rgb), 0.52);
+  background: rgba(var(--bg-primary-rgb), 0.76);
   overflow: hidden;
+  transition: background-color 0.45s ease, border-color 0.45s ease;
 
   .preview-aura-bg {
     position: absolute;
@@ -2782,18 +2966,37 @@ const handleResetSettings = async () => {
   .preview-stage-content {
     position: relative;
     z-index: 1;
-    height: 100%;
-    padding: 0 18px;
+    min-height: 98px;
+    padding: 12px 16px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px 14px;
   }
 
   .preview-source-group {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .preview-source-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .preview-cover-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    flex-shrink: 0;
   }
 
   .preview-source-pill {
@@ -2803,7 +3006,7 @@ const handleResetSettings = async () => {
     width: fit-content;
     padding: 3px 10px;
     border-radius: 9999px;
-    background: rgba(var(--bg-secondary-rgb), 0.68);
+    background: rgba(var(--bg-secondary-rgb), 0.72);
     border: 1px solid var(--surface-border);
     font-size: 11px;
     font-weight: $font-weight-semibold;
@@ -2818,40 +3021,128 @@ const handleResetSettings = async () => {
 
   .preview-hex-chips {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   .hex-chip {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
+    gap: 4px;
+    padding: 2px 7px;
     border-radius: 9999px;
-    background: rgba(var(--bg-secondary-rgb), 0.56);
+    background: rgba(var(--bg-secondary-rgb), 0.62);
+    border: 1px solid var(--border-color-light);
     font-family: 'Consolas', 'Monaco', monospace;
-    font-size: 11px;
+    font-size: 10.5px;
     color: $text-secondary;
+
+    .chip-tag {
+      font-family: $font-family;
+      font-size: 10px;
+      color: $text-muted;
+    }
 
     i {
       width: 8px;
       height: 8px;
       border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
     }
   }
 
   .preview-ui-sample {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
+    gap: 10px;
+    padding: 6px 12px 6px 8px;
     border-radius: 9999px;
-    background: rgba(var(--bg-secondary-rgb), 0.68);
+    background: rgba(var(--bg-secondary-rgb), 0.72);
     border: 1px solid var(--surface-border);
+    flex-shrink: 0;
+
+    .mini-orbital-preview {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      .mini-orb-corona {
+        position: absolute;
+        inset: -4px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(var(--sil-orbital-primary-rgb, var(--primary-color-rgb)), 0.42) 0%,
+          transparent 72%
+        );
+        filter: blur(4px);
+      }
+
+      .mini-orb-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid var(--sil-orbital-primary, var(--primary-color));
+        border-right-color: var(--sil-orbital-accent, var(--accent-color));
+        box-shadow: 0 0 10px rgba(var(--sil-orbital-primary-rgb, var(--primary-color-rgb)), 0.52);
+        transition: border-color 0.35s ease, box-shadow 0.35s ease;
+      }
+
+      .mini-orb-disc {
+        position: relative;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--sil-orbital-platter, radial-gradient(circle, #282a36 0%, #101119 64%, #06070b 100%));
+        border: 1px solid rgba(var(--sil-orbital-primary-rgb, var(--primary-color-rgb)), 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        transition: background 0.35s ease, border-color 0.35s ease;
+
+        .mini-orb-cover {
+          width: 15px;
+          height: 15px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .mini-orb-core {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: linear-gradient(
+            135deg,
+            var(--sil-orbital-primary, var(--primary-color)),
+            var(--sil-orbital-accent, var(--accent-color))
+          );
+          opacity: 0.85;
+        }
+      }
+
+      .mini-orb-arm {
+        position: absolute;
+        top: 1px;
+        right: 1px;
+        width: 11px;
+        height: 2px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--sil-orbital-primary, var(--primary-color)), #f8fafc);
+        transform: rotate(-28deg);
+        transform-origin: right center;
+      }
+    }
 
     .sample-pill {
-      width: 44px;
-      height: 12px;
+      width: 36px;
+      height: 11px;
       border-radius: 9999px;
     }
 
@@ -2879,23 +3170,121 @@ const handleResetSettings = async () => {
   }
 }
 
-.cover-override-hint {
-  display: inline-flex;
+.cover-follow-card {
+  display: flex;
   align-items: center;
-  gap: 7px;
-  margin-bottom: 10px;
-  padding: 4px 12px;
-  border-radius: 9999px;
-  background: rgba(var(--primary-color-rgb), 0.12);
-  border: 1px solid rgba(var(--primary-color-rgb), 0.25);
-  font-size: 11px;
-  color: $text-secondary;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 1.5px solid var(--surface-border);
+  background: rgba(var(--bg-secondary-rgb), 0.36);
+  cursor: pointer;
+  transition: all 0.24s ease;
 
-  .override-dot {
-    width: 6px;
-    height: 6px;
+  &:hover {
+    border-color: var(--border-color-active);
+    background: var(--bg-hover);
+  }
+
+  &.active {
+    border-color: rgba(var(--primary-color-rgb), 0.65);
+    background: linear-gradient(
+      135deg,
+      rgba(var(--primary-color-rgb), 0.18) 0%,
+      rgba(var(--accent-color-rgb), 0.12) 100%
+    );
+    box-shadow: 0 8px 24px -10px rgba(var(--primary-color-rgb), 0.45);
+  }
+
+  .cover-follow-badge {
+    position: relative;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: var(--primary-color);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: conic-gradient(
+      from 0deg,
+      rgba(var(--primary-color-rgb), 0.85),
+      rgba(var(--accent-color-rgb), 0.85),
+      rgba(var(--primary-color-rgb), 0.85)
+    );
+    padding: 2px;
+
+    .badge-cover-img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      position: relative;
+      z-index: 1;
+    }
+
+    .badge-prism-icon {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      color: $primary-color;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .badge-ring {
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1px dashed rgba(var(--primary-color-rgb), 0.55);
+      pointer-events: none;
+    }
+  }
+
+  .cover-follow-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .cover-follow-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cover-follow-title {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+  }
+
+  .cover-follow-pill {
+    padding: 1px 8px;
+    border-radius: 9999px;
+    background: rgba(var(--primary-color-rgb), 0.22);
+    border: 1px solid rgba(var(--primary-color-rgb), 0.45);
+    color: $primary-color;
+    font-size: 10px;
+    font-weight: $font-weight-semibold;
+  }
+
+  .cover-follow-desc {
+    font-size: $font-size-xs;
+    color: $text-muted;
+    line-height: 1.4;
+  }
+
+  .cover-follow-switch {
+    flex-shrink: 0;
   }
 }
 
@@ -2928,17 +3317,12 @@ const handleResetSettings = async () => {
     transform: translateY(-2px);
   }
 
-  &.overridden {
-    border-style: dashed;
-    border-color: rgba(var(--primary-color-rgb), 0.38);
-  }
-
   &.active {
-    border-color: rgba(var(--primary-color-rgb), 0.6);
-    background: rgba(var(--primary-color-rgb), 0.15);
+    border-color: rgba(var(--primary-color-rgb), 0.65);
+    background: rgba(var(--primary-color-rgb), 0.16);
 
-    .orb-swatch {
-      box-shadow: 0 0 0 3px var(--surface-bg-elevated), 0 0 16px rgba(var(--primary-color-rgb), 0.65);
+    .orb-theme-frame {
+      box-shadow: 0 0 0 2px var(--surface-bg-elevated), 0 0 16px rgba(var(--primary-color-rgb), 0.62);
     }
 
     .orb-label {
@@ -2947,12 +3331,24 @@ const handleResetSettings = async () => {
     }
   }
 
-  .orb-swatch {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+  .orb-theme-frame {
+    width: 42px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid var(--surface-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .orb-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
     flex-shrink: 0;
   }
 
@@ -3338,9 +3734,10 @@ const handleResetSettings = async () => {
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: radial-gradient(circle, #181a28 32%, #0a0c14 100%);
+    background: var(--sil-orbital-platter, radial-gradient(circle, #181a28 32%, #0a0c14 100%));
     border: 2px solid var(--sil-orbital-primary, var(--primary-color));
     box-shadow: 0 0 12px rgba(var(--sil-orbital-primary-rgb, var(--primary-color-rgb)), 0.72);
+    transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
   }
 }
 
@@ -3974,17 +4371,12 @@ const handleResetSettings = async () => {
     min-width: 0;
   }
 
-  .about-title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 6px;
-  }
-
   .app-name {
+    width: fit-content;
+    max-width: 100%;
     font-size: $font-size-xl;
     font-weight: $font-weight-bold;
+    margin-bottom: 6px;
   }
 
   .app-desc {

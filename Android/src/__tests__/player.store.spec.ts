@@ -82,6 +82,51 @@ describe('player.store', () => {
     expect(store.currentIndex).toBe(1)
   })
 
+  it('reorders queue seamlessly without reloading audio or pausing when toggling shuffle/sequence during playback', async () => {
+    const store = usePlayerStore()
+    const tracks = [makeTrack(1), makeTrack(2), makeTrack(3), makeTrack(4)]
+    await store.setQueue(tracks, 1) // track 2 active
+    store.currentTime = 64
+
+    const setQueueSpy = vi.spyOn(audioBridge.plugin, 'setQueue')
+    const replaceSpy = vi.spyOn(audioBridge.plugin, 'replaceQueuePreservingCurrent')
+    const loadSpy =
+      typeof HTMLMediaElement !== 'undefined' ? vi.spyOn(HTMLMediaElement.prototype, 'load') : null
+    loadSpy?.mockClear()
+    setQueueSpy.mockClear()
+
+    await store.setPlayMode('random')
+    expect(replaceSpy).toHaveBeenCalledTimes(1)
+    expect(setQueueSpy).not.toHaveBeenCalled()
+    if (loadSpy) expect(loadSpy).not.toHaveBeenCalled()
+    expect(store.queue[0]?.id).toBe(2)
+    expect(store.currentSong?.id).toBe(2)
+    expect(store.isPlaying).toBe(true)
+    expect(store.currentTime).toBe(64)
+
+    await store.setPlayMode('sequence')
+    expect(replaceSpy).toHaveBeenCalledTimes(2)
+    expect(setQueueSpy).not.toHaveBeenCalled()
+    if (loadSpy) expect(loadSpy).not.toHaveBeenCalled()
+    expect(store.queue.map((t) => t.id)).toEqual([1, 2, 3, 4])
+    expect(store.currentIndex).toBe(1)
+    expect(store.currentSong?.id).toBe(2)
+    expect(store.isPlaying).toBe(true)
+    expect(store.currentTime).toBe(64)
+
+    // Native playbackStateChanged with transient pre-reorder index resolves by currentTrackId
+    store._onNativePlaybackState({
+      isPlaying: true,
+      isBuffering: false,
+      currentTime: 65,
+      duration: 180,
+      currentIndex: 0,
+      currentTrackId: 2,
+    })
+    expect(store.currentIndex).toBe(1)
+    expect(store.currentSong?.id).toBe(2)
+  })
+
   it('supports incremental addToQueue, addToQueueBatch, insertPlayNext, reorderQueue, removeFromQueue, and queueEnded', async () => {
     const store = usePlayerStore()
     const addSpy = vi.spyOn(audioBridge.plugin, 'addQueueItem')

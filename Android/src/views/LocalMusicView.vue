@@ -127,7 +127,7 @@
       </div>
     </div>
 
-    <div v-if="sortedList.length > 0" class="song-list" @scroll.passive="onListScroll">
+    <div v-if="sortedList.length > 0" class="song-list">
       <SongListItem
         v-for="(song, idx) in visibleList"
         :key="song.id"
@@ -149,14 +149,19 @@
         @more="openSongActions(song)"
       />
 
-      <button
+      <div
         v-if="visibleLimit < sortedList.length"
-        type="button"
-        class="btn load-more-btn"
-        @click="visibleLimit += 40"
+        ref="loadMoreSentinelRef"
+        class="load-more-wrap"
       >
-        {{ $t('common.loadMore') }} ({{ visibleList.length }} / {{ sortedList.length }})
-      </button>
+        <button
+          type="button"
+          class="btn load-more-btn"
+          @click="loadMoreTracks"
+        >
+          {{ $t('common.loadMore') }} ({{ visibleList.length }} / {{ sortedList.length }})
+        </button>
+      </div>
     </div>
 
     <EmptyState
@@ -185,7 +190,7 @@
 
 <script setup lang="ts">
 import { ArrowUpDown, FolderCog as FolderFilter, Play, RefreshCw, Shuffle } from 'lucide-vue-next'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/Base/EmptyState.vue'
 import SearchInput from '@/components/Base/SearchInput.vue'
@@ -218,7 +223,7 @@ const visibleLimit = ref(40)
 const isEditMode = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
 const webFileInputRef = ref<HTMLInputElement | null>(null)
-let progressiveRafId: number | null = null
+const loadMoreSentinelRef = ref<HTMLElement | null>(null)
 
 const sortOptions: Array<{ key: SortField; labelKey: string }> = [
   { key: 'created_at', labelKey: 'android.sortAdded' },
@@ -264,48 +269,38 @@ const sortedList = computed(() => {
 
 const visibleList = computed(() => sortedList.value.slice(0, visibleLimit.value))
 
-const scheduleProgressiveExpand = () => {
-  if (progressiveRafId !== null) {
-    cancelAnimationFrame(progressiveRafId)
-    progressiveRafId = null
+const loadMoreTracks = () => {
+  if (visibleLimit.value < sortedList.value.length) {
+    visibleLimit.value = Math.min(sortedList.value.length, visibleLimit.value + 40)
   }
-  const target = sortedList.value.length
-  if (visibleLimit.value >= target) return
-
-  const step = () => {
-    progressiveRafId = null
-    if (visibleLimit.value < sortedList.value.length) {
-      visibleLimit.value = Math.min(sortedList.value.length, visibleLimit.value + 40)
-      if (visibleLimit.value < sortedList.value.length && visibleLimit.value < 200) {
-        progressiveRafId = requestAnimationFrame(step)
-      }
-    }
-  }
-  progressiveRafId = requestAnimationFrame(step)
 }
 
 watch(searchQuery, () => {
   visibleLimit.value = 40
-  scheduleProgressiveExpand()
 })
 
 watch(
-  () => libraryStore.allMusic.length,
-  () => {
-    scheduleProgressiveExpand()
+  [loadMoreSentinelRef, visibleLimit],
+  ([el], _prev, onCleanup) => {
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadMoreTracks()
+        }
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(el)
+    onCleanup(() => {
+      observer.disconnect()
+    })
   },
-  { immediate: true },
+  { flush: 'post' },
 )
 
-onUnmounted(() => {
-  if (progressiveRafId !== null) {
-    cancelAnimationFrame(progressiveRafId)
-    progressiveRafId = null
-  }
-})
-
 watch(
-  () => libraryStore.allMusic.map((s) => s.id).join(','),
+  () => [libraryStore.musicMutationVersion, libraryStore.allMusic.length] as const,
   () => {
     if (selectedIds.value.size === 0) return
     const valid = new Set(libraryStore.allMusic.map((s) => s.id))
@@ -462,15 +457,6 @@ const onWebFilesSelected = async (e: Event) => {
   showToast(t('settings.library.scanComplete', { count: res.added }), 'success')
   input.value = ''
 }
-
-const onListScroll = (e: Event) => {
-  const el = e.target as HTMLElement
-  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 220) {
-    if (visibleLimit.value < sortedList.value.length) {
-      visibleLimit.value += 40
-    }
-  }
-}
 </script>
 
 <style lang="scss" scoped>
@@ -596,6 +582,11 @@ const onListScroll = (e: Event) => {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
 }
 
 .load-more-btn {

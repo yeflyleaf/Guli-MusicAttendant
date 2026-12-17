@@ -1,3 +1,20 @@
+const collatorCache = new Map<string, Intl.Collator>()
+
+function getCollator(locale: string): Intl.Collator | null {
+  const cached = collatorCache.get(locale)
+  if (cached) return cached
+  if (typeof Intl === 'undefined' || typeof Intl.Collator !== 'function') {
+    return null
+  }
+  try {
+    const collator = new Intl.Collator(locale)
+    collatorCache.set(locale, collator)
+    return collator
+  } catch {
+    return null
+  }
+}
+
 /**
  * English-first string comparator matching desktop LocalMusic sorting:
  * ASCII characters sort before CJK/non-ASCII characters, then localeCompare.
@@ -15,5 +32,6 @@ export function compareWithEnglishFirst(strA: string, strB: string, locale = 'zh
   if (aIsAscii && !bIsAscii) return -1
   if (!aIsAscii && bIsAscii) return 1
 
-  return a.localeCompare(b, locale)
+  const collator = getCollator(locale)
+  return collator ? collator.compare(a, b) : a.localeCompare(b, locale)
 }

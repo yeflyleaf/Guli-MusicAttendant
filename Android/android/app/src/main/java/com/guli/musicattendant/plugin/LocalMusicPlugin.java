@@ -23,6 +23,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 import com.guli.musicattendant.db.MusicDatabaseHelper;
 import com.guli.musicattendant.display.DisplayFrameRateController;
 import com.guli.musicattendant.display.DisplayFrameRateUtils;
+import com.guli.musicattendant.media.CoverEnrichmentManager;
 import com.guli.musicattendant.media.LyricsTagReader;
 import com.guli.musicattendant.media.MediaFilterUtils;
 import com.guli.musicattendant.media.MediaStoreScanner;
@@ -46,14 +47,21 @@ import org.json.JSONException;
 )
 public class LocalMusicPlugin extends Plugin {
 
-    private final ExecutorService ioExecutor = Executors.newFixedThreadPool(2);
+    private final ExecutorService dbExecutor = Executors.newFixedThreadPool(2);
+    private final ExecutorService scanExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "GuliMediaScan");
+        t.setDaemon(true);
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        return t;
+    });
+    private final CoverEnrichmentManager coverEnrichmentManager = new CoverEnrichmentManager();
     private MusicDatabaseHelper dbHelper;
     private volatile int activeFrameRate = DisplayFrameRateUtils.DEFAULT_FRAME_RATE;
 
     @Override
     public void load() {
         dbHelper = MusicDatabaseHelper.getInstance(getContext());
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int savedFps = dbHelper.getIntSetting(
                 "visualizationFrameRate",
                 DisplayFrameRateUtils.DEFAULT_FRAME_RATE
@@ -80,7 +88,9 @@ public class LocalMusicPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        ioExecutor.shutdownNow();
+        coverEnrichmentManager.shutdown();
+        scanExecutor.shutdownNow();
+        dbExecutor.shutdownNow();
         super.handleOnDestroy();
     }
 
@@ -131,7 +141,7 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void getDeviceAudioFolders(PluginCall call) {
-        ioExecutor.execute(() -> {
+        scanExecutor.execute(() -> {
             int minDuration = PluginParamUtils.getInt(call, "minDurationSec", dbHelper.getIntSetting("minScanDuration", 30));
             JSArray folders = MediaStoreScanner.getDeviceAudioFolders(getContext(), minDuration);
             JSObject ret = new JSObject();
@@ -142,18 +152,21 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void scanDeviceMusic(PluginCall call) {
-        ioExecutor.execute(() -> {
+        scanExecutor.execute(() -> {
             List<String> includedFolders = parseStringArray(call.getArray("includedFolders"));
             if (includedFolders == null) {
                 includedFolders = dbHelper.getStringListSetting("includedFolders");
             }
             int minDuration = PluginParamUtils.getInt(call, "minDurationSec", dbHelper.getIntSetting("minScanDuration", 30));
+            String mode = call.getString("mode", "full");
+            boolean incremental = "incremental".equalsIgnoreCase(mode);
 
             JSObject result = MediaStoreScanner.scanMediaStore(
                 getContext(),
                 dbHelper,
                 includedFolders,
                 minDuration,
+                incremental,
                 (current, total, currentFile) -> {
                     JSObject progress = new JSObject();
                     progress.put("current", current);
@@ -163,27 +176,33 @@ public class LocalMusicPlugin extends Plugin {
                 }
             );
 
-            // Also scan persisted SAF folders
-            List<String> safFolders = dbHelper.getStringListSetting("musicFolders");
-            for (String uriString : safFolders) {
-                if (uriString.startsWith("content://")) {
-                    JSObject safResult = MediaStoreScanner.scanSafFolder(
-                        getContext(),
-                        dbHelper,
-                        Uri.parse(uriString),
-                        minDuration,
-                        null
-                    );
-                    result.put("total", result.optInt("total", 0) + safResult.optInt("total", 0));
-                    result.put("added", result.optInt("added", 0) + safResult.optInt("added", 0));
-                    result.put("skipped", result.optInt("skipped", 0) + safResult.optInt("skipped", 0));
-                    result.put("failed", result.optInt("failed", 0) + safResult.optInt("failed", 0));
+            if (!incremental) {
+                // Also scan persisted SAF folders
+                List<String> safFolders = dbHelper.getStringListSetting("musicFolders");
+                for (String uriString : safFolders) {
+                    if (uriString.startsWith("content://")) {
+                        JSObject safResult = MediaStoreScanner.scanSafFolder(
+                            getContext(),
+                            dbHelper,
+                            Uri.parse(uriString),
+                            minDuration,
+                            null
+                        );
+                        result.put("total", result.optInt("total", 0) + safResult.optInt("total", 0));
+                        result.put("added", result.optInt("added", 0) + safResult.optInt("added", 0));
+                        result.put("skipped", result.optInt("skipped", 0) + safResult.optInt("skipped", 0));
+                        result.put("failed", result.optInt("failed", 0) + safResult.optInt("failed", 0));
+                    }
+                }
+
+                List<String> lyricsFolders = dbHelper.getStringListSetting("lyricsFolders");
+                if (!lyricsFolders.isEmpty()) {
+                    MediaStoreScanner.matchLyricsInSafFolders(getContext(), dbHelper, combineSafFolders());
                 }
             }
 
-            List<String> lyricsFolders = dbHelper.getStringListSetting("lyricsFolders");
-            if (!lyricsFolders.isEmpty()) {
-                MediaStoreScanner.matchLyricsInSafFolders(getContext(), dbHelper, combineSafFolders());
+            if (dbHelper.hasTracksPendingCover()) {
+                coverEnrichmentManager.enqueuePending(getContext(), dbHelper, this::emitCoversUpdated);
             }
 
             call.resolve(result);
@@ -230,7 +249,7 @@ public class LocalMusicPlugin extends Plugin {
         }
 
         String uriStr = treeUri.toString();
-        ioExecutor.execute(() -> {
+        scanExecutor.execute(() -> {
             List<String> folders = dbHelper.getStringListSetting("musicFolders");
             if (!folders.contains(uriStr)) {
                 folders.add(uriStr);
@@ -264,7 +283,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("folderUri is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        scanExecutor.execute(() -> {
             int minDuration = PluginParamUtils.getInt(call, "minDurationSec", dbHelper.getIntSetting("minScanDuration", 30));
             JSObject res = MediaStoreScanner.scanSafFolder(
                 getContext(),
@@ -279,8 +298,11 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void clearCoverCache(PluginCall call) {
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
+            coverEnrichmentManager.invalidateCacheAndCancel();
             MediaStoreScanner.clearCoverCache(getContext());
+            String coverPrefix = MediaStoreScanner.getCoverCacheDir(getContext()).getAbsolutePath();
+            dbHelper.resetCachedCovers(coverPrefix, 2);
             JSObject ret = new JSObject();
             ret.put("success", true);
             call.resolve(ret);
@@ -289,17 +311,23 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void checkTracksExist(PluginCall call) {
-        ioExecutor.execute(() -> {
+        scanExecutor.execute(() -> {
             JSArray tracks = call.getArray("tracks");
             JSObject statusMap = new JSObject();
             if (tracks != null) {
+                java.util.Set<Long> liveIds = MediaStoreScanner.queryLiveMediaStoreIds(getContext());
                 for (int i = 0; i < tracks.length(); i++) {
                     try {
                         org.json.JSONObject item = tracks.getJSONObject(i);
                         Long id = PluginParamUtils.coerceLong(item.opt("id"));
                         String filePath = PluginParamUtils.optNonNullString(item, "file_path");
                         String contentUri = PluginParamUtils.optNonNullString(item, "content_uri");
-                        boolean exists = isTrackAccessible(filePath, contentUri);
+                        boolean exists = MediaStoreScanner.isTrackAccessibleFast(
+                            getContext(),
+                            filePath,
+                            contentUri,
+                            liveIds
+                        );
                         if (id != null && id > 0) {
                             statusMap.put(String.valueOf(id), exists);
                         }
@@ -314,30 +342,73 @@ public class LocalMusicPlugin extends Plugin {
         });
     }
 
-    private boolean isTrackAccessible(String filePath, String contentUri) {
-        if (contentUri != null && contentUri.startsWith("content://")) {
-            try (
-                android.os.ParcelFileDescriptor pfd = getContext()
-                    .getContentResolver()
-                    .openFileDescriptor(Uri.parse(contentUri), "r")
-            ) {
-                if (pfd != null) return true;
-            } catch (Exception ignored) {
-                // fall through
+    @PluginMethod
+    public void getMissingTrackIds(PluginCall call) {
+        scanExecutor.execute(() -> {
+            List<Long> missing = MediaStoreScanner.findMissingTrackIds(getContext(), dbHelper, null);
+            JSArray arr = new JSArray();
+            for (Long id : missing) {
+                arr.put(id);
             }
+            JSObject ret = new JSObject();
+            ret.put("missingIds", arr);
+            call.resolve(ret);
+        });
+    }
+
+    @PluginMethod
+    public void startCoverEnrichment(PluginCall call) {
+        dbExecutor.execute(() -> {
+            boolean started = false;
+            if (dbHelper.hasTracksPendingCover()) {
+                started = coverEnrichmentManager.enqueuePending(
+                    getContext(),
+                    dbHelper,
+                    this::emitCoversUpdated
+                );
+            }
+            JSObject ret = new JSObject();
+            ret.put("started", started);
+            call.resolve(ret);
+        });
+    }
+
+    @PluginMethod
+    public void prioritizeTrackCover(PluginCall call) {
+        Long id = PluginParamUtils.getLong(call, "id");
+        if (id == null || id <= 0) {
+            JSObject ret = new JSObject();
+            ret.put("coverPath", JSObject.NULL);
+            call.resolve(ret);
+            return;
         }
-        if (filePath != null && !filePath.isEmpty() && !filePath.startsWith("content://")) {
-            File f = new File(filePath);
-            if (f.exists() && f.canRead()) return true;
+        coverEnrichmentManager.prioritizeTrackAsync(
+            getContext(),
+            dbHelper,
+            id,
+            this::emitCoversUpdated,
+            coverPath -> {
+                JSObject ret = new JSObject();
+                ret.put("coverPath", coverPath != null ? coverPath : JSObject.NULL);
+                call.resolve(ret);
+            }
+        );
+    }
+
+    private void emitCoversUpdated(JSArray updates) {
+        if (updates == null || updates.length() == 0) {
+            return;
         }
-        return false;
+        JSObject payload = new JSObject();
+        payload.put("updates", updates);
+        notifyListeners("coversUpdated", payload);
     }
 
     // ==================== Music CRUD ====================
 
     @PluginMethod
     public void getAllMusic(PluginCall call) {
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             String keyword = call.getString("keyword");
             Boolean isFavorite = call.getBoolean("isFavorite");
             String folder = call.getString("folder");
@@ -358,7 +429,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject track = dbHelper.getMusicById(id);
             JSObject ret = new JSObject();
             ret.put("track", track != null ? track : JSObject.NULL);
@@ -378,7 +449,7 @@ public class LocalMusicPlugin extends Plugin {
         String album = call.getString("album");
         String coverPath = call.getString("coverPath");
         String lyricsPath = call.getString("lyricsPath");
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean ok = dbHelper.updateMusic(id, title, artist, album, coverPath, lyricsPath);
             JSObject ret = new JSObject();
             ret.put("success", ok);
@@ -393,7 +464,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean ok = dbHelper.deleteMusic(id);
             JSObject ret = new JSObject();
             ret.put("success", ok);
@@ -404,7 +475,7 @@ public class LocalMusicPlugin extends Plugin {
     @PluginMethod
     public void deleteMusicBatch(PluginCall call) {
         List<Long> ids = PluginParamUtils.parseLongList(call.getArray("ids"));
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int deleted = dbHelper.deleteMusicBatch(ids);
             JSObject ret = new JSObject();
             ret.put("count", deleted);
@@ -419,7 +490,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean ok = dbHelper.hideFromLocal(id);
             JSObject ret = new JSObject();
             ret.put("success", ok);
@@ -430,7 +501,7 @@ public class LocalMusicPlugin extends Plugin {
     @PluginMethod
     public void hideFromLocalBatch(PluginCall call) {
         List<Long> ids = PluginParamUtils.parseLongList(call.getArray("ids"));
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int count = dbHelper.hideFromLocalBatch(ids);
             JSObject ret = new JSObject();
             ret.put("count", count);
@@ -440,7 +511,7 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void unhideAllFromLocal(PluginCall call) {
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int count = dbHelper.unhideAllFromLocal();
             JSObject ret = new JSObject();
             ret.put("count", count);
@@ -455,7 +526,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             Boolean isFav = dbHelper.toggleFavorite(id);
             if (isFav == null) {
                 call.reject("Track not found");
@@ -475,7 +546,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id and isFavorite are required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             Boolean finalState = dbHelper.setFavorite(id, isFavorite);
             if (finalState == null) {
                 call.reject("Track not found");
@@ -491,7 +562,7 @@ public class LocalMusicPlugin extends Plugin {
     public void setFavoriteBatch(PluginCall call) {
         List<Long> ids = PluginParamUtils.parseLongList(call.getArray("ids"));
         Boolean isFavorite = call.getBoolean("isFavorite", true);
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int count = dbHelper.setFavoriteBatch(ids, Boolean.TRUE.equals(isFavorite));
             JSObject ret = new JSObject();
             ret.put("count", count);
@@ -506,7 +577,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             dbHelper.incrementPlayCount(id);
             JSObject ret = new JSObject();
             ret.put("success", true);
@@ -516,7 +587,7 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void getFavorites(PluginCall call) {
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject ret = new JSObject();
             ret.put("tracks", dbHelper.getFavorites());
             call.resolve(ret);
@@ -526,7 +597,7 @@ public class LocalMusicPlugin extends Plugin {
     @PluginMethod
     public void getRecentlyPlayed(PluginCall call) {
         int limit = PluginParamUtils.getInt(call, "limit", 200);
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject ret = new JSObject();
             ret.put("tracks", dbHelper.getRecentlyPlayed(limit));
             call.resolve(ret);
@@ -536,7 +607,7 @@ public class LocalMusicPlugin extends Plugin {
     @PluginMethod
     public void removeRecentlyPlayed(PluginCall call) {
         List<Long> ids = PluginParamUtils.parseLongList(call.getArray("ids"));
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             dbHelper.removeRecentlyPlayed(ids);
             JSObject ret = new JSObject();
             ret.put("success", true);
@@ -546,7 +617,7 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void clearRecentlyPlayed(PluginCall call) {
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             dbHelper.clearRecentlyPlayed();
             JSObject ret = new JSObject();
             ret.put("success", true);
@@ -558,7 +629,7 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void getAllPlaylists(PluginCall call) {
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject ret = new JSObject();
             ret.put("playlists", dbHelper.getAllPlaylists());
             call.resolve(ret);
@@ -572,7 +643,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject playlist = dbHelper.getPlaylistById(id);
             JSObject ret = new JSObject();
             ret.put("playlist", playlist != null ? playlist : JSObject.NULL);
@@ -589,7 +660,7 @@ public class LocalMusicPlugin extends Plugin {
         }
         String description = call.getString("description");
         String coverPath = call.getString("coverPath");
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             long id = dbHelper.createPlaylist(name.trim(), description, coverPath);
             JSObject ret = new JSObject();
             ret.put("id", id);
@@ -607,7 +678,7 @@ public class LocalMusicPlugin extends Plugin {
         String name = call.getString("name");
         String description = call.getString("description");
         String coverPath = call.getString("coverPath");
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean ok = dbHelper.updatePlaylist(id, name, description, coverPath);
             JSObject ret = new JSObject();
             ret.put("success", ok);
@@ -622,7 +693,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean ok = dbHelper.deletePlaylist(id);
             JSObject ret = new JSObject();
             ret.put("success", ok);
@@ -637,7 +708,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("playlistId is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject ret = new JSObject();
             ret.put("tracks", dbHelper.getPlaylistMusic(playlistId));
             call.resolve(ret);
@@ -652,7 +723,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("playlistId and musicId are required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean ok = dbHelper.addMusicToPlaylist(playlistId, musicId);
             JSObject ret = new JSObject();
             ret.put("success", ok);
@@ -668,7 +739,7 @@ public class LocalMusicPlugin extends Plugin {
             return;
         }
         List<Long> musicIds = PluginParamUtils.parseLongList(call.getArray("musicIds"));
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int count = dbHelper.addMusicBatchToPlaylist(playlistId, musicIds);
             JSObject ret = new JSObject();
             ret.put("count", count);
@@ -684,7 +755,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("playlistId and musicId are required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean ok = dbHelper.removeMusicFromPlaylist(playlistId, musicId);
             JSObject ret = new JSObject();
             ret.put("success", ok);
@@ -700,7 +771,7 @@ public class LocalMusicPlugin extends Plugin {
             return;
         }
         List<Long> musicIds = PluginParamUtils.parseLongList(call.getArray("musicIds"));
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int count = dbHelper.removeMusicBatchFromPlaylist(playlistId, musicIds);
             JSObject ret = new JSObject();
             ret.put("count", count);
@@ -711,7 +782,7 @@ public class LocalMusicPlugin extends Plugin {
     @PluginMethod
     public void getPlaylistMatchCounts(PluginCall call) {
         List<Long> musicIds = PluginParamUtils.parseLongList(call.getArray("musicIds"));
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject ret = new JSObject();
             ret.put("counts", dbHelper.getPlaylistMatchCounts(musicIds));
             call.resolve(ret);
@@ -725,7 +796,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("playlistId is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int count = dbHelper.clearPlaylist(playlistId);
             JSObject ret = new JSObject();
             ret.put("count", count);
@@ -741,7 +812,7 @@ public class LocalMusicPlugin extends Plugin {
             return;
         }
         List<Long> musicIds = PluginParamUtils.parseLongList(call.getArray("musicIds"));
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             dbHelper.updatePlaylistOrder(playlistId, musicIds);
             JSObject ret = new JSObject();
             ret.put("success", true);
@@ -757,7 +828,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("playlistId and musicId are required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             boolean exists = dbHelper.isMusicInPlaylist(playlistId, musicId);
             JSObject ret = new JSObject();
             ret.put("exists", exists);
@@ -774,7 +845,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject track = dbHelper.getMusicById(id);
             if (track == null) {
                 call.resolve(buildLyricsResult(null, "none", null, 0));
@@ -883,7 +954,7 @@ public class LocalMusicPlugin extends Plugin {
         }
 
         Uri lrcUri = result.getData().getData();
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             String content = LyricsTagReader.readLyricsFromUri(getContext().getContentResolver(), lrcUri);
             if (content == null || content.trim().isEmpty()) {
                 call.resolve(buildLyricsResult(null, "none", null, 0));
@@ -901,7 +972,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id and non-empty lyrics are required");
             return;
         }
-        ioExecutor.execute(() -> saveImportedLyricsInternal(call, id, content));
+        dbExecutor.execute(() -> saveImportedLyricsInternal(call, id, content));
     }
 
     @PluginMethod
@@ -911,7 +982,7 @@ public class LocalMusicPlugin extends Plugin {
             call.reject("id is required");
             return;
         }
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             JSObject track = dbHelper.getMusicById(id);
             if (track != null) {
                 String lyricsPath = track.getString("lyrics_path");
@@ -939,7 +1010,7 @@ public class LocalMusicPlugin extends Plugin {
             return;
         }
         int offsetMs = PluginParamUtils.getInt(call, "offsetMs", 0);
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             int clamped = dbHelper.updateLyricsOffset(id, offsetMs);
             JSObject ret = new JSObject();
             ret.put("offsetMs", clamped);
@@ -987,7 +1058,7 @@ public class LocalMusicPlugin extends Plugin {
         }
 
         String uriStr = treeUri.toString();
-        ioExecutor.execute(() -> {
+        scanExecutor.execute(() -> {
             List<String> folders = dbHelper.getStringListSetting("lyricsFolders");
             if (!folders.contains(uriStr)) {
                 folders.add(uriStr);
@@ -1009,7 +1080,7 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void matchLocalLyrics(PluginCall call) {
-        ioExecutor.execute(() -> {
+        scanExecutor.execute(() -> {
             JSObject res = MediaStoreScanner.matchLyricsInSafFolders(
                 getContext(),
                 dbHelper,
@@ -1095,13 +1166,13 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void getAllSettings(PluginCall call) {
-        ioExecutor.execute(() -> call.resolve(dbHelper.getAllSettings()));
+        dbExecutor.execute(() -> call.resolve(dbHelper.getAllSettings()));
     }
 
     @PluginMethod
     public void setSettings(PluginCall call) {
         JSObject settings = call.getObject("settings");
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             dbHelper.setSettings(settings);
             if (settings != null && settings.has("visualizationFrameRate")) {
                 int savedFps = dbHelper.getIntSetting(
@@ -1118,7 +1189,7 @@ public class LocalMusicPlugin extends Plugin {
 
     @PluginMethod
     public void resetSettings(PluginCall call) {
-        ioExecutor.execute(() -> {
+        dbExecutor.execute(() -> {
             dbHelper.resetSettings();
             activeFrameRate = DisplayFrameRateUtils.DEFAULT_FRAME_RATE;
             applyActiveFrameRateOnUiThread();

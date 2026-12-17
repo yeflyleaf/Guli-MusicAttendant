@@ -17,6 +17,7 @@ import { execute, queryAll, queryOne, transaction } from '../index';
 
 const DEFAULT_HOME_MODULES: HomeModuleId[] = ['hero', 'stats', 'recent', 'favorites', 'playlists']
 const VALID_PALETTES: readonly AccentPalette[] = [
+  'cover',
   'aurora',
   'amber',
   'emerald',

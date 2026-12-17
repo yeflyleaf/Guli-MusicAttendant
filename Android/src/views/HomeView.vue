@@ -13,6 +13,9 @@
             :src="brandIconUrl"
             :alt="$t('settings.about.appName')"
             class="brand-logo-img"
+            decoding="async"
+            width="44"
+            height="44"
           />
         </div>
         <div class="brand-copy">
@@ -113,7 +116,7 @@
           :current-song="playerStore.currentSong"
           :cover-url="heroCoverUrl"
           :is-playing="playerStore.isPlaying"
-          :progress="playerStore.progress"
+          :is-active="isHomeSurfaceActive && !sheets.homeCustomizeVisible"
           :has-previous="playerStore.hasPrevious"
           :has-next="playerStore.hasNext"
           :is-favorite="isCurrentFavorite"
@@ -144,11 +147,21 @@
           <div class="hero-vinyl-cluster">
             <div
               class="hero-peek-disc"
-              :class="{ spinning: playerStore.isPlaying, extended: playerStore.isPlaying }"
+              :class="{
+                spinning: playerStore.isPlaying && isHomeSurfaceActive && !isHomeMotionPaused,
+                extended: playerStore.isPlaying,
+              }"
               aria-hidden="true"
             >
               <div class="peek-disc-label">
-                <img v-if="heroCoverUrl" :src="heroCoverUrl" alt="" />
+                <img
+                  v-if="heroCoverUrl"
+                  :src="heroCoverUrl"
+                  alt=""
+                  decoding="async"
+                  width="24"
+                  height="24"
+                />
               </div>
               <span class="peek-disc-hole"></span>
             </div>
@@ -157,6 +170,9 @@
                 v-if="heroCoverUrl"
                 :src="heroCoverUrl"
                 :alt="playerStore.currentSong.title"
+                decoding="async"
+                width="62"
+                height="62"
               />
               <Disc3 v-else :size="30" class="cover-fallback" />
             </div>
@@ -200,7 +216,7 @@
 
         <div v-else class="hero-jukebox glass" @click="handleRandomJukebox">
           <div class="jukebox-aura" aria-hidden="true"></div>
-          <div class="jukebox-disc">
+          <div class="jukebox-disc" :class="{ paused: !isHomeSurfaceActive || isHomeMotionPaused }">
             <Disc3 :size="34" />
           </div>
           <div class="jukebox-copy">
@@ -229,7 +245,8 @@
         :playlist-count="libraryStore.playlistCount"
         :collage-covers="libraryCollageCovers"
         :is-playing="playerStore.isPlaying"
-        :is-active="isHomeActive && !playerStore.showFullPlayer"
+        :is-active="isHomeSurfaceActive"
+        :soft-pause="sheets.homeCustomizeVisible"
         :is-light="settingsStore.theme === 'light'"
         :is-rtl="settingsStore.language === 'ar-SA'"
         @navigate="router.push($event)"
@@ -253,7 +270,7 @@
                 class="collage-disc"
                 :style="{ '--idx': idx }"
               >
-                <img :src="url" alt="" loading="lazy" />
+                <img :src="url" alt="" loading="lazy" decoding="async" width="26" height="26" />
               </div>
             </div>
           </div>
@@ -329,20 +346,21 @@
 
         <VinylCoverFlow
           v-if="isOrbitalSpace"
-          :songs="libraryStore.recentlyPlayed.slice(0, 12)"
+          :songs="recentPreviewSongs"
           :current-song-id="playerStore.currentSong?.id ?? null"
           :is-playing="playerStore.isPlaying"
+          :is-active="isHomeSurfaceActive && !sheets.homeCustomizeVisible"
           :favorite-ids="libraryStore.favoriteIds"
           :is-light="settingsStore.theme === 'light'"
           :is-rtl="settingsStore.language === 'ar-SA'"
           @play="playSong"
           @toggle-favorite="handleToggleFavorite"
-          @more="(song) => openSongActions(song, { showHideFromLocal: false })"
+          @more="handleRecentMore"
         />
 
         <div v-else class="vinyl-rack-scroll">
           <div
-            v-for="song in libraryStore.recentlyPlayed.slice(0, 12)"
+            v-for="{ song, coverUrl } in recentPreviewItems"
             :key="song.id"
             class="vinyl-rack-item"
             @click="playSong(song)"
@@ -350,15 +368,24 @@
             <div class="rack-sleeve-wrap">
               <div
                 class="rack-vinyl-peek"
-                :class="{ spinning: playerStore.currentSong?.id === song.id && playerStore.isPlaying }"
+                :class="{
+                  spinning:
+                    playerStore.currentSong?.id === song.id &&
+                    playerStore.isPlaying &&
+                    isHomeSurfaceActive &&
+                    !isHomeMotionPaused,
+                }"
                 aria-hidden="true"
               ></div>
               <div class="rack-cover">
                 <img
-                  v-if="resolveCoverUrl(song.cover_path)"
-                  :src="resolveCoverUrl(song.cover_path) ?? ''"
+                  v-if="coverUrl"
+                  :src="coverUrl"
                   :alt="song.title"
                   loading="lazy"
+                  decoding="async"
+                  width="112"
+                  height="112"
                 />
                 <Music2 v-else :size="28" class="cover-fallback" />
 
@@ -411,7 +438,7 @@
         </div>
         <div class="fav-capsule-rail" :class="{ 'is-orbital-wave': isOrbitalSpace }">
           <div
-            v-for="song in libraryStore.favorites.slice(0, 12)"
+            v-for="{ song, coverUrl } in favoritePreviewItems"
             :key="song.id"
             class="fav-capsule glass"
             :class="{ active: playerStore.currentSong?.id === song.id }"
@@ -419,10 +446,13 @@
           >
             <div class="capsule-cover">
               <img
-                v-if="resolveCoverUrl(song.cover_path)"
-                :src="resolveCoverUrl(song.cover_path) ?? ''"
+                v-if="coverUrl"
+                :src="coverUrl"
                 :alt="song.title"
                 loading="lazy"
+                decoding="async"
+                width="44"
+                height="44"
               />
               <Music2 v-else :size="18" class="cover-fallback" />
             </div>
@@ -456,7 +486,7 @@
         </div>
         <div class="vinyl-rack-scroll" :class="{ 'is-orbital-fan': isOrbitalSpace }">
           <div
-            v-for="pl in libraryStore.playlists.slice(0, 10)"
+            v-for="{ playlist: pl, coverUrl } in playlistPreviewItems"
             :key="pl.id"
             class="crate-item"
             @click="router.push(`/playlist/${pl.id}`)"
@@ -466,10 +496,13 @@
               <div class="crate-mid" aria-hidden="true"></div>
               <div class="crate-cover">
                 <img
-                  v-if="resolveCoverUrl(pl.first_cover)"
-                  :src="resolveCoverUrl(pl.first_cover) ?? ''"
+                  v-if="coverUrl"
+                  :src="coverUrl"
                   :alt="pl.name"
                   loading="lazy"
+                  decoding="async"
+                  width="126"
+                  height="126"
                 />
                 <ListMusic v-else :size="30" class="cover-fallback" />
                 <button
@@ -534,6 +567,7 @@ import VinylCoverFlow from '@/components/Home/VinylCoverFlow.vue'
 import { triggerLightHaptic, triggerMediumHaptic } from '@/composables/useHaptics'
 import { useOverlaySheets } from '@/composables/useOverlaySheets'
 import { usePlaybackGuard } from '@/composables/usePlaybackGuard'
+import { isMainScrolling } from '@/composables/useScrollState'
 import { showToast } from '@/composables/useToast'
 import { isNativeAndroid, musicBridge } from '@/services/bridge'
 import { resolveCoverUrl } from '@/services/media-url'
@@ -550,13 +584,15 @@ const router = useRouter()
 const libraryStore = useLibraryStore()
 const playerStore = usePlayerStore()
 const settingsStore = useSettingsStore()
-const { openSongActions, openHomeCustomize } = useOverlaySheets()
+const { sheets, openSongActions, openHomeCustomize } = useOverlaySheets()
 const { confirmPlayIfInvalid } = usePlaybackGuard()
 const { t } = useI18n()
 
 const isNative = computed(() => isNativeAndroid())
 const isOrbitalSpace = computed(() => settingsStore.homeSpaceStyle === 'orbital')
 const isHomeActive = ref(true)
+const isHomeSurfaceActive = computed(() => isHomeActive.value && !playerStore.showFullPlayer)
+const isHomeMotionPaused = computed(() => isMainScrolling.value || sheets.homeCustomizeVisible)
 onActivated(() => {
   isHomeActive.value = true
 })
@@ -586,6 +622,30 @@ const visibleModules = computed(() => {
 })
 
 const heroCoverUrl = computed(() => resolveCoverUrl(playerStore.currentSong?.cover_path))
+
+const recentPreviewSongs = computed(() => libraryStore.recentlyPlayed.slice(0, 12))
+const recentPreviewItems = computed(() =>
+  recentPreviewSongs.value.map((song) => ({
+    song,
+    coverUrl: resolveCoverUrl(song.cover_path),
+  })),
+)
+const favoritePreviewItems = computed(() =>
+  libraryStore.favorites.slice(0, 12).map((song) => ({
+    song,
+    coverUrl: resolveCoverUrl(song.cover_path),
+  })),
+)
+const playlistPreviewItems = computed(() =>
+  libraryStore.playlists.slice(0, 10).map((playlist) => ({
+    playlist,
+    coverUrl: resolveCoverUrl(playlist.first_cover),
+  })),
+)
+
+const handleRecentMore = (song: Music) => {
+  openSongActions(song, { showHideFromLocal: false })
+}
 
 const libraryCollageCovers = computed(() => {
   const urls: string[] = []
@@ -712,6 +772,12 @@ const handleToggleFavorite = async (musicId: number) => {
   gap: 20px;
 }
 
+.home-view :where(.glass) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--glass-sheen), var(--surface-elevated);
+}
+
 .top-bar {
   display: flex;
   align-items: center;
@@ -819,6 +885,10 @@ const handleToggleFavorite = async (musicId: number) => {
 }
 
 /* ==================== Module 1: Vinyl Hero & Jukebox ==================== */
+.home-module {
+  contain: layout style;
+}
+
 .hero-stage-card {
   position: relative;
   display: flex;
@@ -839,7 +909,8 @@ const handleToggleFavorite = async (musicId: number) => {
   inset: -16px;
   background-size: cover;
   background-position: center;
-  filter: blur(28px) saturate(1.4);
+  filter: blur(18px) saturate(1.35);
+  transform: translateZ(0);
   opacity: 0.36;
   pointer-events: none;
 }
@@ -1084,6 +1155,10 @@ const handleToggleFavorite = async (musicId: number) => {
   justify-content: center;
   flex-shrink: 0;
   animation: spin 16s linear infinite;
+
+  &.paused {
+    animation-play-state: paused;
+  }
 }
 
 .jukebox-copy {
@@ -1118,6 +1193,7 @@ const handleToggleFavorite = async (musicId: number) => {
   display: grid;
   grid-template-columns: 1.12fr 1fr;
   gap: 10px;
+  contain: layout style;
 }
 
 .bento-primary {
@@ -1314,6 +1390,7 @@ const handleToggleFavorite = async (musicId: number) => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  contain: layout style;
 }
 
 .section-header {
@@ -1433,9 +1510,8 @@ const handleToggleFavorite = async (musicId: number) => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.56);
-  backdrop-filter: blur(8px);
-  color: rgba(255, 255, 255, 0.78);
+  background: rgba(12, 14, 22, 0.72);
+  color: rgba(255, 255, 255, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1452,8 +1528,7 @@ const handleToggleFavorite = async (musicId: number) => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.56);
-  backdrop-filter: blur(8px);
+  background: rgba(12, 14, 22, 0.72);
   color: #fff;
   display: flex;
   align-items: center;
@@ -1703,8 +1778,7 @@ const handleToggleFavorite = async (musicId: number) => {
   bottom: 8px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(8px);
+  background: rgba(12, 14, 22, 0.76);
   color: #fff;
   font-size: 10.5px;
   font-weight: $font-weight-semibold;

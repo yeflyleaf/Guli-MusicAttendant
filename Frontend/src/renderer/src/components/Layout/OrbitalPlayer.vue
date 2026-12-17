@@ -349,8 +349,6 @@
             </div>
           </div>
 
-          <span class="vinyl-spindle"></span>
-
           <div class="vinyl-hover-veil">
             <el-icon>
               <VideoPause v-if="playerStore.isPlaying" />
@@ -439,8 +437,9 @@ import { isLowMemoryMode } from '@/hooks/useMemoryOptimization'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
+import { rgbToHsl } from '@/utils/cover-color'
 import { formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
-import { resolveOrbitalContrastPalette } from '@/utils/palettes'
+import { hexToRgbTuple, resolveOrbitalContrastPalette } from '@/utils/palettes'
 import {
   Aim,
   CaretLeft,
@@ -481,7 +480,8 @@ const orbitalPalette = computed(() => {
   return resolveOrbitalContrastPalette(
     settingsStore.theme,
     activeColorState.value.primaryHex,
-    activeColorState.value.accentHex
+    activeColorState.value.accentHex,
+    activeColorState.value.atmosphereHex
   )
 })
 
@@ -604,6 +604,8 @@ const orbitalCssVars = computed<Record<string, string>>(() => {
     '--orbital-shell-bg': p.shellBg,
     '--orbital-shell-border': p.shellBorder,
     '--orbital-crest-bg': p.crestBg,
+    '--orbital-platter-bg': p.platterBg,
+    '--orbital-veil-bg': p.veilBg,
     '--orbital-text': p.textPrimary,
     '--orbital-text-muted': p.textMuted,
     '--orbital-track': p.trackStroke,
@@ -908,11 +910,15 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 let animationId = 0
 let cachedPrimaryRgb = '255, 183, 3'
 let cachedAccentRgb = '255, 84, 0'
+let cachedPrimaryHueDeg = 38
 let phaseOffset = 0
 
 const refreshThemeRgb = () => {
   cachedPrimaryRgb = orbitalPalette.value.primaryRgb
   cachedAccentRgb = orbitalPalette.value.accentRgb
+  const [r, g, b] = hexToRgbTuple(orbitalPalette.value.primaryHex)
+  const [h] = rgbToHsl(r, g, b)
+  cachedPrimaryHueDeg = Math.round(h * 360)
 }
 
 const rgba = (rgb: string, alpha: number) => `rgba(${rgb}, ${alpha})`
@@ -1011,7 +1017,7 @@ const drawVisualizer = () => {
         const y1 = cy + Math.sin(angle) * baseRadius
         const x2 = cx + Math.cos(angle) * (baseRadius + len)
         const y2 = cy + Math.sin(angle) * (baseRadius + len)
-        const hue = (i / rays) * 300 + 185
+        const hue = (cachedPrimaryHueDeg + (i / rays) * 240) % 360
 
         ctx.beginPath()
         ctx.moveTo(x1, y1)
@@ -1116,15 +1122,15 @@ const drawVisualizer = () => {
 }
 
 watch(
-  [() => playerStore.isPlaying, () => settingsStore.visualizerEnabled, isLowMemoryMode],
-  ([playing, enabled, lowMem]) => {
-    if (playing && enabled && !lowMem) {
+  [() => playerStore.isPlaying, () => settingsStore.visualizerEnabled, analyser, isLowMemoryMode],
+  ([playing, enabled, currentAnalyser, lowMem]) => {
+    if (playing && enabled && Boolean(currentAnalyser) && !lowMem) {
       nextTick(drawVisualizer)
     } else {
       stopVisualizer()
     }
   },
-  { immediate: true }
+  { immediate: true, flush: 'post' }
 )
 
 watch([orbitalPalette, paletteVersion, () => settingsStore.theme, () => settingsStore.accentPalette], () => {
@@ -1228,6 +1234,7 @@ onUnmounted(() => {
   background: var(--orbital-crest-bg);
   border: 1.5px solid var(--orbital-shell-border);
   box-shadow: var(--orbital-halo-shadow);
+  transition: background-color 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease;
 
   .time-current {
     color: var(--orbital-primary);
@@ -1267,6 +1274,7 @@ onUnmounted(() => {
   filter: blur(10px);
   pointer-events: none;
   z-index: 0;
+  transition: background 0.55s ease;
 }
 
 .orbital-visualizer-canvas {
@@ -1429,10 +1437,12 @@ onUnmounted(() => {
   .ring-bezel-bg {
     stroke: var(--orbital-crest-bg);
     stroke-opacity: 0.88;
+    transition: stroke 0.45s ease;
   }
 
   .ring-track {
     stroke: var(--orbital-track);
+    transition: stroke 0.45s ease;
   }
 
   .ring-progress {
@@ -1445,7 +1455,7 @@ onUnmounted(() => {
     stroke: var(--orbital-primary);
     stroke-width: 2.5;
     filter: drop-shadow(0 0 10px rgba(var(--orbital-primary-rgb), 0.95));
-    transition: r 0.16s ease;
+    transition: r 0.16s ease, stroke 0.45s ease;
   }
 
   .scrub-ring-hit {
@@ -1478,7 +1488,7 @@ onUnmounted(() => {
     transform: rotate(-36deg);
     z-index: 5;
     pointer-events: none;
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease;
 
     &::before {
       content: '';
@@ -1516,7 +1526,7 @@ onUnmounted(() => {
     width: 102px;
     height: 102px;
     border-radius: 50%;
-    background: radial-gradient(circle, #282a36 0%, #101119 64%, #06070b 100%);
+    background: var(--orbital-platter-bg);
     box-shadow:
       var(--orbital-halo-shadow),
       0 0 0 2.5px rgba(var(--orbital-primary-rgb), 0.8),
@@ -1528,7 +1538,8 @@ onUnmounted(() => {
     animation-play-state: paused;
     transition:
       transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.24s ease;
+      background 0.45s ease,
+      box-shadow 0.45s ease;
 
     &.spinning {
       animation-play-state: running;
@@ -1565,6 +1576,8 @@ onUnmounted(() => {
     }
 
     .vinyl-cover {
+      position: relative;
+      z-index: 1;
       width: 64px;
       height: 64px;
       border-radius: 50%;
@@ -1589,21 +1602,12 @@ onUnmounted(() => {
       }
     }
 
-    .vinyl-spindle {
-      position: absolute;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--orbital-crest-bg);
-      border: 2px solid var(--orbital-primary);
-      pointer-events: none;
-    }
-
     .vinyl-hover-veil {
       position: absolute;
       inset: 0;
+      z-index: 2;
       border-radius: 50%;
-      background: rgba(8, 10, 18, 0.48);
+      background: var(--orbital-veil-bg);
       backdrop-filter: blur(2px);
       display: flex;
       align-items: center;
@@ -1644,8 +1648,9 @@ onUnmounted(() => {
   border: 1.5px solid var(--orbital-shell-border);
   box-shadow: var(--orbital-halo-shadow);
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
+    background-color 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease,
     transform 0.2s ease;
 
   &:hover {

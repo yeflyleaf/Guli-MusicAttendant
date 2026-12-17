@@ -3,7 +3,11 @@
     v-if="settingsStore.ambientBackground && settingsStore.ambientIntensity > 0"
     class="ambient-aura"
     :class="{
-      paused: isLowMemoryMode,
+      paused:
+        isLowMemoryMode ||
+        isMainScrolling ||
+        playerStore.showFullPlayer ||
+        sheets.homeCustomizeVisible,
       'is-light': settingsStore.theme === 'light',
       'is-classic': settingsStore.accentPalette === 'classic',
     }"
@@ -18,9 +22,14 @@
 
 <script setup lang="ts">
 import { isLowMemoryMode } from '@/composables/useMemoryOptimization'
+import { useOverlaySheets } from '@/composables/useOverlaySheets'
+import { isMainScrolling } from '@/composables/useScrollState'
+import { usePlayerStore } from '@/stores/player.store'
 import { useSettingsStore } from '@/stores/settings.store'
 
+const playerStore = usePlayerStore()
 const settingsStore = useSettingsStore()
+const { sheets } = useOverlaySheets()
 </script>
 
 <style lang="scss" scoped>
@@ -30,6 +39,7 @@ const settingsStore = useSettingsStore()
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
   opacity: var(--ambient-opacity, 0.65);
   transition: opacity 0.45s ease;
 
@@ -57,55 +67,57 @@ const settingsStore = useSettingsStore()
 .aura-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(54px);
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
 
 .aura-orb-1 {
-  width: 78vw;
-  height: 78vw;
-  max-width: 440px;
-  max-height: 440px;
-  top: -18vw;
-  inset-inline-start: -16vw;
+  width: 94vw;
+  height: 94vw;
+  max-width: 520px;
+  max-height: 520px;
+  top: -22vw;
+  inset-inline-start: -20vw;
   background: radial-gradient(
-    circle at 40% 40%,
-    rgba(var(--primary-color-rgb), 0.44) 0%,
-    rgba(var(--primary-color-rgb), 0.14) 48%,
-    transparent 74%
+    circle at 42% 42%,
+    rgba(var(--primary-color-rgb), 0.34) 0%,
+    rgba(var(--primary-color-rgb), 0.14) 38%,
+    rgba(var(--primary-color-rgb), 0.04) 56%,
+    transparent 70%
   );
   animation: aura-drift-1 20s ease-in-out infinite alternate;
 }
 
 .aura-orb-2 {
-  width: 74vw;
-  height: 74vw;
-  max-width: 420px;
-  max-height: 420px;
-  top: 28vh;
-  inset-inline-end: -22vw;
+  width: 90vw;
+  height: 90vw;
+  max-width: 500px;
+  max-height: 500px;
+  top: 24vh;
+  inset-inline-end: -26vw;
   background: radial-gradient(
-    circle at 55% 45%,
-    rgba(var(--accent-color-rgb), 0.36) 0%,
-    rgba(var(--accent-color-rgb), 0.12) 50%,
-    transparent 75%
+    circle at 54% 46%,
+    rgba(var(--accent-color-rgb), 0.28) 0%,
+    rgba(var(--accent-color-rgb), 0.11) 40%,
+    rgba(var(--accent-color-rgb), 0.03) 58%,
+    transparent 70%
   );
   animation: aura-drift-2 25s ease-in-out infinite alternate;
 }
 
 .aura-orb-3 {
-  width: 86vw;
-  height: 68vw;
-  max-width: 460px;
-  max-height: 380px;
-  bottom: -14vh;
-  inset-inline-start: 10vw;
+  width: 98vw;
+  height: 82vw;
+  max-width: 540px;
+  max-height: 460px;
+  bottom: -18vh;
+  inset-inline-start: 4vw;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(var(--primary-color-rgb), 0.28) 0%,
-    rgba(var(--accent-color-rgb), 0.16) 44%,
-    transparent 74%
+    rgba(var(--primary-color-rgb), 0.22) 0%,
+    rgba(var(--accent-color-rgb), 0.13) 38%,
+    rgba(var(--accent-color-rgb), 0.03) 56%,
+    transparent 70%
   );
   animation: aura-drift-3 30s ease-in-out infinite alternate;
 }

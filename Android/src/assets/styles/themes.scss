@@ -99,8 +99,8 @@
   --bottom-nav-offset: 12px;
   --bottom-nav-height: #{tokens.$bottom-nav-height};
   --mini-player-height: #{tokens.$mini-player-height};
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --mini-player-bottom: calc(
     var(--bottom-nav-height) + var(--bottom-nav-offset) + var(--safe-bottom) + 10px
   );

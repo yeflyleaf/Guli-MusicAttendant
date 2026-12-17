@@ -93,14 +93,26 @@ export function formatFileSize(bytes: number): string {
   return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${unit}`
 }
 
+const TIMESTAMP_CACHE_MAX = 4096
+const timestampMsCache = new Map<string, number>()
+
 export function parseTimestampMs(dateStr: string | null | undefined): number {
   if (!dateStr) return 0
+  const cached = timestampMsCache.get(dateStr)
+  if (cached !== undefined) return cached
+
   const trimmed = dateStr.trim()
   if (!trimmed) return 0
   const normalized =
     trimmed.includes(' ') && !trimmed.includes('T') ? trimmed.replace(' ', 'T') : trimmed
   const ms = new Date(normalized).getTime()
-  return Number.isFinite(ms) ? ms : 0
+  const result = Number.isFinite(ms) ? ms : 0
+
+  if (timestampMsCache.size >= TIMESTAMP_CACHE_MAX) {
+    timestampMsCache.clear()
+  }
+  timestampMsCache.set(dateStr, result)
+  return result
 }
 
 export function formatDate(dateStr: string | null | undefined): string {

@@ -1,12 +1,16 @@
 <template>
-  <transition name="sheet-up">
+  <transition
+    name="home-sheet"
+    :duration="{ enter: 260, leave: 200 }"
+    @after-enter="handleAfterEnter"
+  >
     <div
       v-if="visible"
       class="sheet-backdrop"
       :class="{ 'is-rtl': settingsStore.language === 'ar-SA' }"
-      @click.self="emit('close')"
     >
-      <div class="sheet-panel glass-elevated">
+      <div class="sheet-scrim" aria-hidden="true" @click="emit('close')"></div>
+      <div class="sheet-panel">
         <div class="sheet-handle"></div>
         <div class="sheet-header">
           <div class="header-text">
@@ -44,7 +48,12 @@
           </button>
         </div>
 
-        <div ref="moduleListRef" class="module-list">
+        <div
+          ref="moduleListRef"
+          class="module-list"
+          @touchstart.passive="ensureSortableReady"
+          @pointerdown="ensureSortableReady"
+        >
           <div
             v-for="(modId, idx) in localModules"
             :key="modId"
@@ -124,7 +133,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import Sortable from 'sortablejs'
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { triggerLightHaptic } from '@/composables/useHaptics'
 import { showToast } from '@/composables/useToast'
@@ -273,18 +282,26 @@ const initSortable = () => {
   })
 }
 
+const ensureSortableReady = () => {
+  if (!props.visible || sortableInstance || !moduleListRef.value) return
+  initSortable()
+}
+
+const handleAfterEnter = () => {
+  ensureSortableReady()
+}
+
 watch(
   () => props.visible,
-  async (show) => {
+  (show) => {
     if (show) {
       localModules.value = [...settingsStore.homeModules]
       localHidden.value = new Set(settingsStore.hiddenHomeModules)
-      await nextTick()
-      initSortable()
     } else {
       destroySortable()
     }
   },
+  { immediate: true },
 )
 
 onUnmounted(() => {
@@ -297,12 +314,23 @@ onUnmounted(() => {
   position: fixed;
   inset: 0;
   z-index: $z-sheet;
-  background: rgba(0, 0, 0, 0.56);
   display: flex;
   align-items: flex-end;
+  isolation: isolate;
+  contain: layout style paint;
+}
+
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.56);
+  transform: translateZ(0);
+  will-change: opacity;
 }
 
 .sheet-panel {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-height: 82vh;
   border-radius: 30px 30px 0 0;
@@ -310,6 +338,46 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  background: var(--glass-sheen), var(--surface-elevated);
+  border-top: 1px solid var(--border-color);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-lg);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  will-change: transform;
+  contain: layout style paint;
+}
+
+.home-sheet-enter-active {
+  .sheet-scrim {
+    transition: opacity 0.24s ease;
+  }
+
+  .sheet-panel {
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.home-sheet-leave-active {
+  .sheet-scrim {
+    transition: opacity 0.2s ease;
+  }
+
+  .sheet-panel {
+    transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1);
+  }
+}
+
+.home-sheet-enter-from,
+.home-sheet-leave-to {
+  .sheet-scrim {
+    opacity: 0;
+  }
+
+  .sheet-panel {
+    transform: translate3d(0, 100%, 0);
+  }
 }
 
 .sheet-handle {

@@ -10,6 +10,11 @@ const config: CapacitorConfig = {
   plugins: {
     StatusBar: {
       overlaysWebView: true,
+      style: 'DARK',
+    },
+    SystemBars: {
+      insetsHandling: 'disable',
+      style: 'DARK',
     },
   },
 }

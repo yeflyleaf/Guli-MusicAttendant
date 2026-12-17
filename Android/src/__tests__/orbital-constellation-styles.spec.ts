@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import OrbitalStatsConstellation from '@/components/Home/OrbitalStatsConstellation.vue'
 import { latestVisualizerFrame, resetVisualizerDemandsForTest } from '@/composables/useAudioEngine'
+import { isMainScrolling } from '@/composables/useScrollState'
 import i18n, { setLocale } from '@/locales'
 import { audioBridge } from '@/services/bridge'
 import { useSettingsStore } from '@/stores/settings.store'
@@ -125,6 +126,7 @@ describe('OrbitalStatsConstellation distinct planet visualizer styles', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     resetVisualizerDemandsForTest()
+    isMainScrolling.value = false
     latestVisualizerFrame.frequency = []
     latestVisualizerFrame.waveform = []
     latestVisualizerFrame.updatedAt = 0
@@ -164,6 +166,7 @@ describe('OrbitalStatsConstellation distinct planet visualizer styles', () => {
   })
 
   afterEach(() => {
+    isMainScrolling.value = false
     latestVisualizerFrame.frequency = []
     latestVisualizerFrame.waveform = []
     latestVisualizerFrame.updatedAt = 0
@@ -247,7 +250,7 @@ describe('OrbitalStatsConstellation distinct planet visualizer styles', () => {
     const recentCtx = ctxMap.get(recentCanvas.element as HTMLCanvasElement)!
     const playlistsCtx = ctxMap.get(playlistsCanvas.element as HTMLCanvasElement)!
 
-    // 1. Local Music: layered ascending radial bars from low start clockwise to climax
+    // 1. Local Music: seamless reactive radial bars around 360 degrees
     expect(localCtx.calls.moveTo).toBeGreaterThan(0)
     expect(localCtx.calls.lineTo).toBeGreaterThan(0)
     expect(localCtx.calls.stroke).toBeGreaterThan(0)
@@ -255,11 +258,9 @@ describe('OrbitalStatsConstellation distinct planet visualizer styles', () => {
     const distinctWidths = new Set(localCtx.segments.map((s) => Number(s.lineWidth.toFixed(2))))
     expect(distinctWidths.size).toBeGreaterThan(3)
     const foregroundBars = localCtx.segments.slice(-48)
-    const firstQuarterAvg =
-      foregroundBars.slice(0, 12).reduce((sum, seg) => sum + seg.len, 0) / 12
-    const lastQuarterAvg =
-      foregroundBars.slice(36, 48).reduce((sum, seg) => sum + seg.len, 0) / 12
-    expect(lastQuarterAvg).toBeGreaterThan(firstQuarterAvg * 1.6)
+    expect(
+      Math.abs((foregroundBars[0]?.len ?? 0) - (foregroundBars[47]?.len ?? 0)),
+    ).toBeLessThanOrEqual(3.0)
 
     // 2. Favorites: rainbow spectrum gradient (moveTo + lineTo + hsla stroke + tip/peak arc + fill)
     expect(favCtx.calls.moveTo).toBeGreaterThan(0)
@@ -291,5 +292,245 @@ describe('OrbitalStatsConstellation distinct planet visualizer styles', () => {
     wrapper.unmount()
     expect(cancelAnimationFrame).toHaveBeenCalled()
     expect(visualizerSpy).toHaveBeenLastCalledWith({ enabled: false, fps: 60 })
+  })
+
+  it('pauses canvas animation loop and adds paused-anim during vertical scroll without toggling native visualizer off', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const settingsStore = useSettingsStore()
+    settingsStore.visualizerEnabled = true
+    settingsStore.visualizationFrameRate = 60
+
+    const visualizerSpy = vi
+      .spyOn(audioBridge.plugin, 'setVisualizerEnabled')
+      .mockResolvedValue(undefined)
+
+    const wrapper = mount(OrbitalStatsConstellation, {
+      props: {
+        musicCount: 6,
+        favoriteCount: 3,
+        recentCount: 6,
+        playlistCount: 1,
+        collageCovers: [],
+        isPlaying: true,
+        isActive: true,
+        isLight: false,
+        isRtl: false,
+      },
+      global: {
+        plugins: [pinia, i18n],
+      },
+    })
+
+    await nextTick()
+    flushFrame(100)
+    const localCtx = ctxMap.get(wrapper.find('.eq-local').element as HTMLCanvasElement)!
+    const clearBeforeScroll = localCtx.calls.clearRect ?? 0
+    expect(clearBeforeScroll).toBeGreaterThan(0)
+
+    isMainScrolling.value = true
+    await nextTick()
+
+    expect(wrapper.find('.orbital-constellation').classes()).toContain('paused-anim')
+    expect(rafQueue.size).toBe(0)
+    // Scroll pause must NOT trigger native setVisualizerEnabled({ enabled: false }) IPC churn
+    expect(visualizerSpy).toHaveBeenLastCalledWith({ enabled: true, fps: 60 })
+
+    // Resuming from scroll restores animation loop cleanly
+    isMainScrolling.value = false
+    await nextTick()
+    expect(wrapper.find('.orbital-constellation').classes()).not.toContain('paused-anim')
+    expect(rafQueue.size).toBeGreaterThan(0)
+
+    wrapper.unmount()
+  })
+
+  it('pauses all animations, rAF loop, and native visualizer demand when isActive becomes false (e.g. full player opened)', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const settingsStore = useSettingsStore()
+    settingsStore.visualizerEnabled = true
+    settingsStore.visualizationFrameRate = 60
+
+    const visualizerSpy = vi
+      .spyOn(audioBridge.plugin, 'setVisualizerEnabled')
+      .mockResolvedValue(undefined)
+
+    const wrapper = mount(OrbitalStatsConstellation, {
+      props: {
+        musicCount: 6,
+        favoriteCount: 3,
+        recentCount: 6,
+        playlistCount: 1,
+        collageCovers: [],
+        isPlaying: true,
+        isActive: true,
+        isLight: false,
+        isRtl: false,
+      },
+      global: {
+        plugins: [pinia, i18n],
+      },
+    })
+
+    await nextTick()
+    expect(wrapper.find('.orbital-constellation').classes()).not.toContain('paused-anim')
+    expect(rafQueue.size).toBeGreaterThan(0)
+    expect(visualizerSpy).toHaveBeenLastCalledWith({ enabled: true, fps: 60 })
+
+    await wrapper.setProps({ isActive: false })
+    await nextTick()
+
+    expect(wrapper.find('.orbital-constellation').classes()).toContain('paused-anim')
+    expect(rafQueue.size).toBe(0)
+    expect(visualizerSpy).toHaveBeenLastCalledWith({ enabled: false, fps: 60 })
+
+    await wrapper.setProps({ isActive: true })
+    await nextTick()
+
+    expect(wrapper.find('.orbital-constellation').classes()).not.toContain('paused-anim')
+    expect(rafQueue.size).toBeGreaterThan(0)
+    expect(visualizerSpy).toHaveBeenLastCalledWith({ enabled: true, fps: 60 })
+
+    wrapper.unmount()
+  })
+
+  it('soft-pauses animations and rAF without clearing canvases or toggling native visualizer when softPause is true', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const settingsStore = useSettingsStore()
+    settingsStore.visualizerEnabled = true
+    settingsStore.visualizationFrameRate = 60
+
+    const visualizerSpy = vi
+      .spyOn(audioBridge.plugin, 'setVisualizerEnabled')
+      .mockResolvedValue(undefined)
+
+    const wrapper = mount(OrbitalStatsConstellation, {
+      props: {
+        musicCount: 6,
+        favoriteCount: 3,
+        recentCount: 6,
+        playlistCount: 1,
+        collageCovers: [],
+        isPlaying: true,
+        isActive: true,
+        softPause: false,
+        isLight: false,
+        isRtl: false,
+      },
+      global: {
+        plugins: [pinia, i18n],
+      },
+    })
+
+    await nextTick()
+    flushFrame(100)
+    const localCtx = ctxMap.get(wrapper.find('.eq-local').element as HTMLCanvasElement)!
+    const clearBeforePause = localCtx.calls.clearRect ?? 0
+    expect(clearBeforePause).toBeGreaterThan(0)
+
+    await wrapper.setProps({ softPause: true })
+    await nextTick()
+
+    expect(wrapper.find('.orbital-constellation').classes()).toContain('paused-anim')
+    expect(rafQueue.size).toBe(0)
+    // Soft-pause must preserve drawn rings (no extra clearRect wipe) and avoid IPC churn
+    expect(localCtx.calls.clearRect).toBe(clearBeforePause)
+    expect(visualizerSpy).toHaveBeenLastCalledWith({ enabled: true, fps: 60 })
+
+    await wrapper.setProps({ softPause: false })
+    await nextTick()
+    expect(wrapper.find('.orbital-constellation').classes()).not.toContain('paused-anim')
+    expect(rafQueue.size).toBeGreaterThan(0)
+
+    wrapper.unmount()
+  })
+
+  it('enforces [9px, 18px] local bar bounds, seamless wrap, multi-peak undulations, and beat bounce', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const settingsStore = useSettingsStore()
+    settingsStore.visualizerEnabled = true
+    settingsStore.visualizationFrameRate = 60
+
+    vi.spyOn(audioBridge.plugin, 'setVisualizerEnabled').mockResolvedValue(undefined)
+
+    latestVisualizerFrame.frequency = Array.from({ length: 64 }, (_, i) =>
+      Math.round(120 + 28 * Math.sin(i * 0.42)),
+    )
+    latestVisualizerFrame.waveform = Array.from({ length: 64 }, () => 128)
+    latestVisualizerFrame.updatedAt = Date.now()
+
+    const wrapper = mount(OrbitalStatsConstellation, {
+      props: {
+        musicCount: 12,
+        favoriteCount: 4,
+        recentCount: 8,
+        playlistCount: 2,
+        collageCovers: [],
+        isPlaying: true,
+        isActive: true,
+        isLight: false,
+        isRtl: false,
+      },
+      global: {
+        plugins: [pinia, i18n],
+      },
+    })
+
+    await nextTick()
+
+    // Drive enough frames at 30ms intervals for ringPresence to settle near 1.0
+    let ts = 100
+    for (let step = 0; step < 22; step++) {
+      ts += 30
+      latestVisualizerFrame.updatedAt = Date.now()
+      flushFrame(ts)
+    }
+
+    const localCtx = ctxMap.get(wrapper.find('.eq-local').element as HTMLCanvasElement)!
+    const settledBars = localCtx.segments.slice(-48)
+    expect(settledBars).toHaveLength(48)
+
+    const settledLens = settledBars.map((s) => s.len)
+    const settledMin = Math.min(...settledLens)
+    const settledMax = Math.max(...settledLens)
+    const settledAvg = settledLens.reduce((sum, v) => sum + v, 0) / settledLens.length
+
+    expect(settledMin).toBeGreaterThanOrEqual(8.9)
+    expect(settledMax).toBeLessThanOrEqual(18.01)
+    expect(Math.abs((settledLens[0] ?? 0) - (settledLens[47] ?? 0))).toBeLessThanOrEqual(3.0)
+    expect(settledMax - settledMin).toBeGreaterThanOrEqual(4.0)
+
+    // Strong beat transient drives clear upward bar expansion without exceeding 18px cap
+    latestVisualizerFrame.frequency = Array.from({ length: 64 }, (_, i) =>
+      i < 24 ? 245 : Math.round(190 + 45 * Math.cos(i * 0.35)),
+    )
+    for (let step = 0; step < 2; step++) {
+      ts += 30
+      latestVisualizerFrame.updatedAt = Date.now()
+      flushFrame(ts)
+    }
+
+    const beatBars = localCtx.segments.slice(-48).map((s) => s.len)
+    const beatMax = Math.max(...beatBars)
+    const beatAvg = beatBars.reduce((sum, v) => sum + v, 0) / beatBars.length
+    expect(beatMax).toBeLessThanOrEqual(18.01)
+    expect(beatMax - settledAvg).toBeGreaterThanOrEqual(2.0)
+
+    // Dropping into a quiet passage releases briskly downward
+    latestVisualizerFrame.frequency = Array.from({ length: 64 }, () => 45)
+    for (let step = 0; step < 6; step++) {
+      ts += 30
+      latestVisualizerFrame.updatedAt = Date.now()
+      flushFrame(ts)
+    }
+
+    const quietBars = localCtx.segments.slice(-48).map((s) => s.len)
+    const quietAvg = quietBars.reduce((sum, v) => sum + v, 0) / quietBars.length
+    expect(quietAvg).toBeLessThanOrEqual(beatAvg - 1.5)
+
+    wrapper.unmount()
   })
 })

@@ -6,7 +6,7 @@
   >
     <!-- 动态主题感知可视化 Canvas -->
     <canvas
-      v-show="playerStore.isPlaying && settingsStore.visualizerEnabled"
+      v-show="playerStore.isPlaying && settingsStore.visualizerEnabled && !isLowMemoryMode"
       ref="canvasRef"
       class="visualizer-canvas"
     ></canvas>
@@ -27,7 +27,6 @@
               <el-icon><Headset /></el-icon>
             </div>
           </div>
-          <span class="spindle-dot"></span>
           <div class="cover-overlay">
             <el-icon><Expand /></el-icon>
           </div>
@@ -187,9 +186,11 @@
 import { VolumeHigh, VolumeLow, VolumeMedium, VolumeMute } from '@/components/Icons/VolumeIcons'
 import { useAudio } from '@/hooks/useAudio'
 import { paletteVersion } from '@/hooks/useDynamicTheme'
+import { isLowMemoryMode } from '@/hooks/useMemoryOptimization'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
+import { rgbToHsl } from '@/utils/cover-color'
 import { formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
 import {
   CaretLeft,
@@ -348,6 +349,7 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 let animationId = 0
 let cachedPrimaryRgb = '139, 92, 246'
 let cachedAccentRgb = '236, 72, 153'
+let cachedPrimaryHueDeg = 260
 let phaseOffset = 0
 
 const refreshThemeRgb = () => {
@@ -355,20 +357,48 @@ const refreshThemeRgb = () => {
   const styles = getComputedStyle(document.documentElement)
   const p = styles.getPropertyValue('--primary-color-rgb').trim()
   const a = styles.getPropertyValue('--accent-color-rgb').trim()
-  if (p) cachedPrimaryRgb = p
+  if (p) {
+    cachedPrimaryRgb = p
+    const parts = p.split(',').map((v) => Number(v.trim()))
+    if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+      const [h] = rgbToHsl(parts[0], parts[1], parts[2])
+      cachedPrimaryHueDeg = Math.round(h * 360)
+    }
+  }
   if (a) cachedAccentRgb = a
 }
 
 const syncCanvasSize = () => {
   if (!canvasRef.value) return
-  canvasRef.value.width = canvasRef.value.offsetWidth || 800
-  canvasRef.value.height = canvasRef.value.offsetHeight || 82
+  const nextWidth = canvasRef.value.offsetWidth || footerRef.value?.clientWidth || 800
+  const nextHeight = canvasRef.value.offsetHeight || footerRef.value?.clientHeight || 82
+  if (canvasRef.value.width !== nextWidth) {
+    canvasRef.value.width = nextWidth
+  }
+  if (canvasRef.value.height !== nextHeight) {
+    canvasRef.value.height = nextHeight
+  }
 }
 
 const rgba = (rgb: string, alpha: number) => `rgba(${rgb}, ${alpha})`
 
+const stopVisualizer = () => {
+  cancelAnimationFrame(animationId)
+  animationId = 0
+  if (canvasRef.value) {
+    const ctx = canvasRef.value.getContext('2d')
+    ctx?.clearRect(0, 0, canvasRef.value.width, canvasRef.value.height)
+  }
+}
+
 const drawVisualizer = () => {
-  if (!canvasRef.value || !analyser.value || !playerStore.isPlaying || !settingsStore.visualizerEnabled) {
+  if (
+    !canvasRef.value ||
+    !analyser.value ||
+    !playerStore.isPlaying ||
+    !settingsStore.visualizerEnabled ||
+    isLowMemoryMode.value
+  ) {
     return
   }
 
@@ -386,7 +416,7 @@ const drawVisualizer = () => {
   let lastTime = 0
 
   const draw = (timestamp: number) => {
-    if (!playerStore.isPlaying || !settingsStore.visualizerEnabled) {
+    if (!playerStore.isPlaying || !settingsStore.visualizerEnabled || isLowMemoryMode.value) {
       animationId = 0
       return
     }
@@ -457,7 +487,7 @@ const drawVisualizer = () => {
       for (let i = 0; i < barsToDraw; i++) {
         const val = dataArray[i] / 255
         const barHeight = val * height
-        const hue = (i / barsToDraw) * 280 + 190
+        const hue = (cachedPrimaryHueDeg + (i / barsToDraw) * 240) % 360
         const lightness = 52 + val * 18
 
         ctx.fillStyle = `hsla(${hue}, 82%, ${lightness}%, 0.65)`
@@ -594,22 +624,24 @@ const drawVisualizer = () => {
 }
 
 watch(
-  [() => playerStore.isPlaying, () => settingsStore.visualizerEnabled, () => settingsStore.dockStyle],
-  ([playing, enabled]) => {
-    if (playing && enabled) {
+  [
+    () => playerStore.isPlaying,
+    () => settingsStore.visualizerEnabled,
+    () => settingsStore.dockStyle,
+    analyser,
+    isLowMemoryMode
+  ],
+  ([playing, enabled, , currentAnalyser, lowMem]) => {
+    if (playing && enabled && Boolean(currentAnalyser) && !lowMem) {
       nextTick(() => {
         syncCanvasSize()
         drawVisualizer()
       })
     } else {
-      cancelAnimationFrame(animationId)
-      animationId = 0
-      if (canvasRef.value) {
-        const ctx = canvasRef.value.getContext('2d')
-        ctx?.clearRect(0, 0, canvasRef.value.width, canvasRef.value.height)
-      }
+      stopVisualizer()
     }
-  }
+  },
+  { immediate: true, flush: 'post' }
 )
 
 watch([paletteVersion, () => settingsStore.theme, () => settingsStore.accentPalette], () => {
@@ -617,7 +649,7 @@ watch([paletteVersion, () => settingsStore.theme, () => settingsStore.accentPale
 })
 
 const handleMiniPlayerModeChange = (isMini: boolean) => {
-  if (!isMini && playerStore.isPlaying && settingsStore.visualizerEnabled) {
+  if (!isMini && playerStore.isPlaying && settingsStore.visualizerEnabled && !isLowMemoryMode.value) {
     nextTick(() => {
       setTimeout(() => {
         syncCanvasSize()
@@ -626,8 +658,6 @@ const handleMiniPlayerModeChange = (isMini: boolean) => {
     })
   }
 }
-
-window.electron?.on('window:miniPlayerMode', handleMiniPlayerModeChange as (...args: unknown[]) => void)
 
 const handleResize = () => {
   syncCanvasSize()
@@ -638,17 +668,12 @@ let visualizerWasActive = false
 const handlePauseVisualization = () => {
   console.log('[FooterPlayer] Memory optimization: pausing visualizer')
   visualizerWasActive = playerStore.isPlaying && settingsStore.visualizerEnabled
-  cancelAnimationFrame(animationId)
-  animationId = 0
-  if (canvasRef.value) {
-    const ctx = canvasRef.value.getContext('2d')
-    ctx?.clearRect(0, 0, canvasRef.value.width, canvasRef.value.height)
-  }
+  stopVisualizer()
 }
 
 const handleResumeVisualization = () => {
   console.log('[FooterPlayer] Memory optimization: resuming visualizer')
-  if (visualizerWasActive && playerStore.isPlaying && settingsStore.visualizerEnabled) {
+  if (visualizerWasActive && playerStore.isPlaying && settingsStore.visualizerEnabled && !isLowMemoryMode.value) {
     nextTick(() => {
       syncCanvasSize()
       drawVisualizer()
@@ -670,6 +695,7 @@ onMounted(() => {
   window.addEventListener('memory-optimization:pause-visualization', handlePauseVisualization)
   window.addEventListener('memory-optimization:resume-visualization', handleResumeVisualization)
   window.addEventListener('memory-optimization:restore-ui', handleRestoreUI)
+  window.electron?.on('window:miniPlayerMode', handleMiniPlayerModeChange as (...args: unknown[]) => void)
 
   if (footerRef.value && typeof ResizeObserver !== 'undefined') {
     footerObserver = new ResizeObserver(syncCanvasSize)
@@ -678,13 +704,14 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  cancelAnimationFrame(animationId)
+  stopVisualizer()
   footerObserver?.disconnect()
   footerObserver = null
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('memory-optimization:pause-visualization', handlePauseVisualization)
   window.removeEventListener('memory-optimization:resume-visualization', handleResumeVisualization)
   window.removeEventListener('memory-optimization:restore-ui', handleRestoreUI)
+  window.electron?.off('window:miniPlayerMode', handleMiniPlayerModeChange as (...args: unknown[]) => void)
 })
 </script>
 
@@ -764,6 +791,8 @@ onUnmounted(() => {
   }
 
   .thumb-core {
+    position: relative;
+    z-index: 1;
     width: 38px;
     height: 38px;
     border-radius: 50%;
@@ -792,19 +821,10 @@ onUnmounted(() => {
     animation-play-state: running;
   }
 
-  .spindle-dot {
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--bg-primary);
-    border: 1.5px solid rgba(255, 255, 255, 0.55);
-    pointer-events: none;
-  }
-
   .cover-overlay {
     position: absolute;
     inset: 0;
+    z-index: 2;
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.56);
     display: flex;

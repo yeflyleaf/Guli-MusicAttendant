@@ -315,7 +315,14 @@ html[data-surface='glass'] {
   --surface-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.55);
 }
 
-html.light[data-surface='glass'],
+html.light[data-surface='glass'] {
+  --surface-bg: rgba(var(--bg-secondary-rgb), 0.78);
+  --surface-bg-elevated: rgba(var(--bg-secondary-rgb), 0.94);
+  --surface-border: var(--border-color);
+  --surface-blur: 16px;
+  --surface-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.12);
+}
+
 html.sugarland[data-surface='glass'] {
   --surface-bg: rgba(255, 255, 255, 0.78);
   --surface-bg-elevated: rgba(255, 255, 255, 0.94);
@@ -334,7 +341,13 @@ html[data-surface='silk'] {
   --surface-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.45);
 }
 
-html.light[data-surface='silk'],
+html.light[data-surface='silk'] {
+  --surface-bg: rgba(var(--bg-secondary-rgb), 0.88);
+  --surface-bg-elevated: rgba(var(--bg-secondary-rgb), 0.97);
+  --surface-border: rgba(var(--primary-color-rgb), 0.2);
+  --surface-shadow: 0 14px 30px -14px rgba(15, 23, 42, 0.1);
+}
+
 html.sugarland[data-surface='silk'] {
   --surface-bg: rgba(255, 255, 255, 0.88);
   --surface-bg-elevated: rgba(255, 255, 255, 0.97);
@@ -352,7 +365,13 @@ html[data-surface='minimal'] {
   --surface-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.32);
 }
 
-html.light[data-surface='minimal'],
+html.light[data-surface='minimal'] {
+  --surface-bg: rgba(var(--bg-secondary-rgb), 0.64);
+  --surface-bg-elevated: rgba(var(--bg-secondary-rgb), 0.9);
+  --surface-border: var(--border-color-light);
+  --surface-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.08);
+}
+
 html.sugarland[data-surface='minimal'] {
   --surface-bg: rgba(255, 255, 255, 0.62);
   --surface-bg-elevated: rgba(255, 255, 255, 0.9);
@@ -702,6 +721,7 @@ body {
   font-size: var(--font-size-base);
   color: var(--text-primary);
   background: var(--bg-primary);
+  transition: background-color 0.55s ease, color 0.35s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

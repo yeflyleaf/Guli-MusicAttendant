@@ -5,6 +5,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.database.sqlite.SQLiteStatement;
 import android.text.TextUtils;
 import androidx.annotation.Nullable;
 import com.getcapacitor.JSArray;
@@ -27,7 +28,14 @@ import org.json.JSONArray;
 public class MusicDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "guli_music.db";
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 3;
+
+    private static final String SYNC_KEY_COMPLETED = "_sync_completed_once";
+    private static final String SYNC_KEY_VERSION = "_sync_volume_version";
+    private static final String SYNC_KEY_GENERATION = "_sync_volume_generation";
+    private static final String SYNC_KEY_SIGNATURE = "_sync_audio_signature";
+    private static final String SYNC_KEY_FILTER = "_sync_filter_key";
+
     private static volatile MusicDatabaseHelper instance;
 
     public static MusicDatabaseHelper getInstance(Context context) {
@@ -76,6 +84,8 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
                 "favorited_at TEXT," +
                 "hidden_from_local INTEGER DEFAULT 0," +
                 "last_played_at TEXT," +
+                "date_modified INTEGER DEFAULT 0," +
+                "cover_checked INTEGER DEFAULT 0," +
                 "created_at TEXT DEFAULT (datetime('now', 'localtime'))," +
                 "updated_at TEXT DEFAULT (datetime('now', 'localtime'))" +
                 ")"
@@ -128,7 +138,12 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_album ON music(album)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_folder ON music(folder_path)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_created_at ON music(created_at)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_hidden_created ON music(hidden_from_local, created_at DESC)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_favorite ON music(is_favorite, favorited_at DESC, id DESC)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_last_played ON music(last_played_at DESC)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_content_uri ON music(content_uri)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_playlist_music_pid ON playlist_music(playlist_id)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_playlist_music_pid_order ON playlist_music(playlist_id, sort_order, added_at)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_play_history_mid ON play_history(music_id)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_play_history_at ON play_history(played_at)");
 
@@ -148,6 +163,20 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
                 "UPDATE music SET favorited_at = updated_at WHERE is_favorite = 1 AND favorited_at IS NULL"
             );
             insertDefaultSettings(db);
+        }
+        if (oldVersion < 3) {
+            if (!hasColumn(db, "music", "date_modified")) {
+                db.execSQL("ALTER TABLE music ADD COLUMN date_modified INTEGER DEFAULT 0");
+            }
+            if (!hasColumn(db, "music", "cover_checked")) {
+                db.execSQL("ALTER TABLE music ADD COLUMN cover_checked INTEGER DEFAULT 0");
+                db.execSQL("UPDATE music SET cover_checked = 1");
+            }
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_hidden_created ON music(hidden_from_local, created_at DESC)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_favorite ON music(is_favorite, favorited_at DESC, id DESC)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_last_played ON music(last_played_at DESC)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_music_content_uri ON music(content_uri)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_playlist_music_pid_order ON playlist_music(playlist_id, sort_order, added_at)");
         }
     }
 
@@ -265,8 +294,9 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
         JSArray result = new JSArray();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor cursor = db.rawQuery(sql.toString(), args.toArray(new String[0]))) {
+            MusicColumnIndices idx = new MusicColumnIndices(cursor);
             while (cursor.moveToNext()) {
-                result.put(cursorToMusicObject(cursor));
+                result.put(cursorToMusicObject(cursor, idx));
             }
         }
         return result;
@@ -291,7 +321,7 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor cursor = db.rawQuery("SELECT * FROM music WHERE id = ?", new String[] { String.valueOf(id) })) {
             if (cursor.moveToFirst()) {
-                return cursorToMusicObject(cursor);
+                return cursorToMusicObject(cursor, new MusicColumnIndices(cursor));
             }
         }
         return null;
@@ -596,8 +626,9 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
                 null
             )
         ) {
+            MusicColumnIndices idx = new MusicColumnIndices(c);
             while (c.moveToNext()) {
-                result.put(cursorToMusicObject(c));
+                result.put(cursorToMusicObject(c, idx));
             }
         }
         return result;
@@ -608,14 +639,15 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         String sql =
             "SELECT m.* FROM music m " +
+            "LEFT JOIN (SELECT music_id, MAX(id) AS max_ph_id FROM play_history GROUP BY music_id) ph " +
+            "ON ph.music_id = m.id " +
             "WHERE m.last_played_at IS NOT NULL " +
-            "ORDER BY m.last_played_at DESC, " +
-            "(SELECT COALESCE(MAX(ph.id), 0) FROM play_history ph WHERE ph.music_id = m.id) DESC, " +
-            "m.id DESC " +
+            "ORDER BY m.last_played_at DESC, COALESCE(ph.max_ph_id, 0) DESC, m.id DESC " +
             "LIMIT ?";
         try (Cursor c = db.rawQuery(sql, new String[] { String.valueOf(limit) })) {
+            MusicColumnIndices idx = new MusicColumnIndices(c);
             while (c.moveToNext()) {
-                result.put(cursorToMusicObject(c));
+                result.put(cursorToMusicObject(c, idx));
             }
         }
         return result;
@@ -722,8 +754,9 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
             "WHERE pm.playlist_id = ? " +
             "ORDER BY pm.sort_order ASC, pm.added_at ASC";
         try (Cursor c = db.rawQuery(sql, new String[] { String.valueOf(playlistId) })) {
+            MusicColumnIndices idx = new MusicColumnIndices(c);
             while (c.moveToNext()) {
-                result.put(cursorToMusicObject(c));
+                result.put(cursorToMusicObject(c, idx));
             }
         }
         return result;
@@ -923,7 +956,10 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery("SELECT key, value FROM settings", null)) {
             while (c.moveToNext()) {
-                raw.put(c.getString(0), c.getString(1));
+                String key = c.getString(0);
+                if (key != null && !key.startsWith("_sync_")) {
+                    raw.put(key, c.getString(1));
+                }
             }
         }
 
@@ -1035,31 +1071,426 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
+    // ==================== Incremental Sync & Enrichment Operations ====================
+
+    public int getTotalMusicCount() {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM music", null)) {
+            if (c.moveToFirst()) {
+                return c.getInt(0);
+            }
+        }
+        return 0;
+    }
+
+    public SyncCheckpoint getSyncCheckpoint() {
+        boolean completedOnce = false;
+        String version = "";
+        long generation = -1L;
+        String signature = "";
+        String filterKey = "";
+
+        SQLiteDatabase db = getReadableDatabase();
+        String sql = "SELECT key, value FROM settings WHERE key IN (?, ?, ?, ?, ?)";
+        String[] args = new String[] {
+            SYNC_KEY_COMPLETED,
+            SYNC_KEY_VERSION,
+            SYNC_KEY_GENERATION,
+            SYNC_KEY_SIGNATURE,
+            SYNC_KEY_FILTER,
+        };
+        try (Cursor c = db.rawQuery(sql, args)) {
+            while (c.moveToNext()) {
+                String k = c.getString(0);
+                String v = c.getString(1);
+                if (k == null || v == null) continue;
+                switch (k) {
+                    case SYNC_KEY_COMPLETED:
+                        completedOnce = "true".equalsIgnoreCase(v) || "1".equals(v);
+                        break;
+                    case SYNC_KEY_VERSION:
+                        version = v;
+                        break;
+                    case SYNC_KEY_GENERATION:
+                        try {
+                            generation = Long.parseLong(v);
+                        } catch (NumberFormatException ignored) {
+                            generation = -1L;
+                        }
+                        break;
+                    case SYNC_KEY_SIGNATURE:
+                        signature = v;
+                        break;
+                    case SYNC_KEY_FILTER:
+                        filterKey = v;
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }
+        return new SyncCheckpoint(completedOnce, version, generation, signature, filterKey);
+    }
+
+    public void saveSyncCheckpoint(SyncCheckpoint cp) {
+        if (cp == null) return;
+        SQLiteDatabase db = getWritableDatabase();
+        String sql =
+            "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now', 'localtime')) " +
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at";
+        db.beginTransaction();
+        try {
+            SQLiteStatement stmt = db.compileStatement(sql);
+            try {
+                upsertSettingStmt(stmt, SYNC_KEY_COMPLETED, cp.completedOnce ? "true" : "false");
+                upsertSettingStmt(stmt, SYNC_KEY_VERSION, cp.volumeVersion != null ? cp.volumeVersion : "");
+                upsertSettingStmt(stmt, SYNC_KEY_GENERATION, String.valueOf(cp.volumeGeneration));
+                upsertSettingStmt(stmt, SYNC_KEY_SIGNATURE, cp.audioSignature != null ? cp.audioSignature : "");
+                upsertSettingStmt(stmt, SYNC_KEY_FILTER, cp.filterKey != null ? cp.filterKey : "");
+            } finally {
+                stmt.close();
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private void upsertSettingStmt(SQLiteStatement stmt, String key, String value) {
+        stmt.clearBindings();
+        stmt.bindString(1, key);
+        stmt.bindString(2, value);
+        stmt.executeInsert();
+    }
+
+    public Map<String, ExistingTrackMeta> getExistingTrackMetaByPath() {
+        Map<String, ExistingTrackMeta> map = new HashMap<>();
+        SQLiteDatabase db = getReadableDatabase();
+        String sql =
+            "SELECT id, file_path, content_uri, COALESCE(date_modified, 0), COALESCE(file_size, 0), cover_path, lyrics_path " +
+            "FROM music";
+        try (Cursor c = db.rawQuery(sql, null)) {
+            while (c.moveToNext()) {
+                long id = c.getLong(0);
+                String filePath = c.getString(1);
+                String contentUri = c.getString(2);
+                long dateModified = c.getLong(3);
+                long fileSize = c.getLong(4);
+                String coverPath = c.getString(5);
+                String lyricsPath = c.getString(6);
+                ExistingTrackMeta meta = new ExistingTrackMeta(id, dateModified, fileSize, coverPath, lyricsPath);
+                if (filePath != null && !filePath.isEmpty()) {
+                    map.put(filePath, meta);
+                }
+                if (contentUri != null && !contentUri.isEmpty()) {
+                    map.put(contentUri, meta);
+                }
+            }
+        }
+        return map;
+    }
+
+    public int updateTracksMetadataBatch(List<TrackMetadataPatch> patches) {
+        if (patches == null || patches.isEmpty()) {
+            return 0;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        int updatedFull = 0;
+        SQLiteStatement dateOnlyStmt = null;
+        SQLiteStatement fullStmt = null;
+        db.beginTransaction();
+        try {
+            for (TrackMetadataPatch p : patches) {
+                if (p == null || p.id <= 0) continue;
+                if (p.onlyDateModified) {
+                    if (dateOnlyStmt == null) {
+                        dateOnlyStmt = db.compileStatement("UPDATE music SET date_modified = ? WHERE id = ?");
+                    }
+                    dateOnlyStmt.clearBindings();
+                    dateOnlyStmt.bindLong(1, p.dateModified);
+                    dateOnlyStmt.bindLong(2, p.id);
+                    dateOnlyStmt.executeUpdateDelete();
+                } else {
+                    if (fullStmt == null) {
+                        fullStmt = db.compileStatement(
+                            "UPDATE music SET duration = ?, file_size = ?, folder_path = ?, " +
+                            "bitrate = COALESCE(?, bitrate), date_modified = ?, cover_checked = 0, " +
+                            "updated_at = datetime('now', 'localtime') WHERE id = ?"
+                        );
+                    }
+                    fullStmt.clearBindings();
+                    fullStmt.bindDouble(1, p.duration);
+                    fullStmt.bindLong(2, p.fileSize);
+                    if (p.folderPath != null) {
+                        fullStmt.bindString(3, p.folderPath);
+                    } else {
+                        fullStmt.bindNull(3);
+                    }
+                    if (p.bitrate != null && p.bitrate > 0) {
+                        fullStmt.bindLong(4, p.bitrate);
+                    } else {
+                        fullStmt.bindNull(4);
+                    }
+                    fullStmt.bindLong(5, p.dateModified);
+                    fullStmt.bindLong(6, p.id);
+                    updatedFull += fullStmt.executeUpdateDelete();
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            if (dateOnlyStmt != null) dateOnlyStmt.close();
+            if (fullStmt != null) fullStmt.close();
+            db.endTransaction();
+        }
+        return updatedFull;
+    }
+
+    public int updateLyricsPathBatch(Map<Long, String> lyricsByTrackId) {
+        if (lyricsByTrackId == null || lyricsByTrackId.isEmpty()) {
+            return 0;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        int updated = 0;
+        db.beginTransaction();
+        try {
+            SQLiteStatement stmt = db.compileStatement(
+                "UPDATE music SET lyrics_path = ?, updated_at = datetime('now', 'localtime') WHERE id = ?"
+            );
+            try {
+                for (Map.Entry<Long, String> entry : lyricsByTrackId.entrySet()) {
+                    Long id = entry.getKey();
+                    String path = entry.getValue();
+                    if (id == null || id <= 0 || path == null || path.isEmpty()) continue;
+                    stmt.clearBindings();
+                    stmt.bindString(1, path);
+                    stmt.bindLong(2, id);
+                    updated += stmt.executeUpdateDelete();
+                }
+            } finally {
+                stmt.close();
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return updated;
+    }
+
+    public List<TrackExistenceStub> getAllTracksForExistenceCheck() {
+        List<TrackExistenceStub> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT id, file_path, content_uri FROM music ORDER BY id ASC", null)) {
+            while (c.moveToNext()) {
+                list.add(new TrackExistenceStub(c.getLong(0), c.getString(1), c.getString(2)));
+            }
+        }
+        return list;
+    }
+
+    public boolean hasTracksPendingCover() {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT 1 FROM music WHERE COALESCE(cover_checked, 0) = 0 LIMIT 1", null)) {
+            return c.moveToFirst();
+        }
+    }
+
+    public int countTracksPendingCover() {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM music WHERE COALESCE(cover_checked, 0) = 0", null)) {
+            if (c.moveToFirst()) {
+                return c.getInt(0);
+            }
+        }
+        return 0;
+    }
+
+    public List<TrackCoverStub> getTracksPendingCover(int limit) {
+        List<TrackCoverStub> list = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        String sql =
+            "SELECT id, file_path, content_uri, bitrate, sample_rate, cover_path, COALESCE(cover_checked, 0) " +
+            "FROM music WHERE COALESCE(cover_checked, 0) = 0 ORDER BY created_at DESC, id DESC LIMIT ?";
+        try (Cursor c = db.rawQuery(sql, new String[] { String.valueOf(Math.max(1, limit)) })) {
+            while (c.moveToNext()) {
+                list.add(
+                    new TrackCoverStub(
+                        c.getLong(0),
+                        c.getString(1),
+                        c.getString(2),
+                        c.isNull(3) ? null : c.getInt(3),
+                        c.isNull(4) ? null : c.getInt(4),
+                        c.getString(5),
+                        c.getInt(6)
+                    )
+                );
+            }
+        }
+        return list;
+    }
+
+    @Nullable
+    public TrackCoverStub getTrackForCover(long id) {
+        SQLiteDatabase db = getReadableDatabase();
+        String sql =
+            "SELECT id, file_path, content_uri, bitrate, sample_rate, cover_path, COALESCE(cover_checked, 0) " +
+            "FROM music WHERE id = ? LIMIT 1";
+        try (Cursor c = db.rawQuery(sql, new String[] { String.valueOf(id) })) {
+            if (c.moveToFirst()) {
+                return new TrackCoverStub(
+                    c.getLong(0),
+                    c.getString(1),
+                    c.getString(2),
+                    c.isNull(3) ? null : c.getInt(3),
+                    c.isNull(4) ? null : c.getInt(4),
+                    c.getString(5),
+                    c.getInt(6)
+                );
+            }
+        }
+        return null;
+    }
+
+    public void updateTrackCoversBatch(List<CoverEnrichmentPatch> patches) {
+        if (patches == null || patches.isEmpty()) {
+            return;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        String sql =
+            "UPDATE music SET cover_checked = 1, cover_path = COALESCE(?, cover_path), " +
+            "bitrate = COALESCE(?, bitrate), sample_rate = COALESCE(?, sample_rate) WHERE id = ?";
+        db.beginTransaction();
+        try {
+            SQLiteStatement stmt = db.compileStatement(sql);
+            try {
+                for (CoverEnrichmentPatch p : patches) {
+                    if (p == null || p.id <= 0) continue;
+                    stmt.clearBindings();
+                    if (p.coverPath != null && !p.coverPath.isEmpty()) {
+                        stmt.bindString(1, p.coverPath);
+                    } else {
+                        stmt.bindNull(1);
+                    }
+                    if (p.bitrate != null && p.bitrate > 0) {
+                        stmt.bindLong(2, p.bitrate);
+                    } else {
+                        stmt.bindNull(2);
+                    }
+                    if (p.sampleRate != null && p.sampleRate > 0) {
+                        stmt.bindLong(3, p.sampleRate);
+                    } else {
+                        stmt.bindNull(3);
+                    }
+                    stmt.bindLong(4, p.id);
+                    stmt.executeUpdateDelete();
+                }
+            } finally {
+                stmt.close();
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void resetCachedCovers(String coverDirPrefix, int targetCheckedState) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (coverDirPrefix != null && !coverDirPrefix.isEmpty()) {
+                String prefix = coverDirPrefix.endsWith("/") ? coverDirPrefix : coverDirPrefix + "/";
+                db.execSQL(
+                    "UPDATE music SET cover_path = NULL, cover_checked = ? WHERE substr(cover_path, 1, ?) = ?",
+                    new Object[] { targetCheckedState, prefix.length(), prefix }
+                );
+            }
+            db.execSQL(
+                "UPDATE music SET cover_checked = ? WHERE cover_path IS NULL OR TRIM(cover_path) = ''",
+                new Object[] { targetCheckedState }
+            );
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void requeueClearedCovers() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.execSQL("UPDATE music SET cover_checked = 0 WHERE cover_checked = 2");
+    }
+
     // ==================== Cursor Mappers ====================
 
-    private JSObject cursorToMusicObject(Cursor c) {
+    private static final class MusicColumnIndices {
+        final int id;
+        final int title;
+        final int artist;
+        final int album;
+        final int duration;
+        final int filePath;
+        final int contentUri;
+        final int folderPath;
+        final int fileSize;
+        final int format;
+        final int bitrate;
+        final int sampleRate;
+        final int coverPath;
+        final int lyricsPath;
+        final int lyricsOffsetMs;
+        final int playCount;
+        final int isFavorite;
+        final int favoritedAt;
+        final int lastPlayedAt;
+        final int createdAt;
+        final int updatedAt;
+
+        MusicColumnIndices(Cursor c) {
+            this.id = c.getColumnIndexOrThrow("id");
+            this.title = c.getColumnIndexOrThrow("title");
+            this.artist = c.getColumnIndexOrThrow("artist");
+            this.album = c.getColumnIndexOrThrow("album");
+            this.duration = c.getColumnIndexOrThrow("duration");
+            this.filePath = c.getColumnIndexOrThrow("file_path");
+            this.contentUri = c.getColumnIndex("content_uri");
+            this.folderPath = c.getColumnIndex("folder_path");
+            this.fileSize = c.getColumnIndexOrThrow("file_size");
+            this.format = c.getColumnIndex("format");
+            this.bitrate = c.getColumnIndex("bitrate");
+            this.sampleRate = c.getColumnIndex("sample_rate");
+            this.coverPath = c.getColumnIndex("cover_path");
+            this.lyricsPath = c.getColumnIndex("lyrics_path");
+            this.lyricsOffsetMs = c.getColumnIndex("lyrics_offset_ms");
+            this.playCount = c.getColumnIndexOrThrow("play_count");
+            this.isFavorite = c.getColumnIndexOrThrow("is_favorite");
+            this.favoritedAt = c.getColumnIndex("favorited_at");
+            this.lastPlayedAt = c.getColumnIndex("last_played_at");
+            this.createdAt = c.getColumnIndexOrThrow("created_at");
+            this.updatedAt = c.getColumnIndexOrThrow("updated_at");
+        }
+    }
+
+    private JSObject cursorToMusicObject(Cursor c, MusicColumnIndices idx) {
         JSObject obj = new JSObject();
-        obj.put("id", c.getLong(c.getColumnIndexOrThrow("id")));
-        obj.put("title", c.getString(c.getColumnIndexOrThrow("title")));
-        obj.put("artist", c.getString(c.getColumnIndexOrThrow("artist")));
-        obj.put("album", c.getString(c.getColumnIndexOrThrow("album")));
-        obj.put("duration", c.getDouble(c.getColumnIndexOrThrow("duration")));
-        obj.put("file_path", c.getString(c.getColumnIndexOrThrow("file_path")));
-        obj.put("content_uri", getNullableString(c, "content_uri"));
-        obj.put("folder_path", getNullableString(c, "folder_path"));
-        obj.put("file_size", c.getLong(c.getColumnIndexOrThrow("file_size")));
-        obj.put("format", getNullableString(c, "format"));
-        obj.put("bitrate", getNullableInt(c, "bitrate"));
-        obj.put("sample_rate", getNullableInt(c, "sample_rate"));
-        obj.put("cover_path", getNullableString(c, "cover_path"));
-        obj.put("lyrics_path", getNullableString(c, "lyrics_path"));
-        obj.put("lyrics_offset_ms", getNullableIntOrZero(c, "lyrics_offset_ms"));
-        obj.put("play_count", c.getInt(c.getColumnIndexOrThrow("play_count")));
-        obj.put("is_favorite", c.getInt(c.getColumnIndexOrThrow("is_favorite")));
-        obj.put("favorited_at", getNullableString(c, "favorited_at"));
-        obj.put("last_played_at", getNullableString(c, "last_played_at"));
-        obj.put("created_at", c.getString(c.getColumnIndexOrThrow("created_at")));
-        obj.put("updated_at", c.getString(c.getColumnIndexOrThrow("updated_at")));
+        obj.put("id", c.getLong(idx.id));
+        obj.put("title", c.getString(idx.title));
+        obj.put("artist", c.getString(idx.artist));
+        obj.put("album", c.getString(idx.album));
+        obj.put("duration", c.getDouble(idx.duration));
+        obj.put("file_path", c.getString(idx.filePath));
+        obj.put("content_uri", getNullableString(c, idx.contentUri));
+        obj.put("folder_path", getNullableString(c, idx.folderPath));
+        obj.put("file_size", c.getLong(idx.fileSize));
+        obj.put("format", getNullableString(c, idx.format));
+        obj.put("bitrate", getNullableInt(c, idx.bitrate));
+        obj.put("sample_rate", getNullableInt(c, idx.sampleRate));
+        obj.put("cover_path", getNullableString(c, idx.coverPath));
+        obj.put("lyrics_path", getNullableString(c, idx.lyricsPath));
+        obj.put("lyrics_offset_ms", getNullableIntOrZero(c, idx.lyricsOffsetMs));
+        obj.put("play_count", c.getInt(idx.playCount));
+        obj.put("is_favorite", c.getInt(idx.isFavorite));
+        obj.put("favorited_at", getNullableString(c, idx.favoritedAt));
+        obj.put("last_played_at", getNullableString(c, idx.lastPlayedAt));
+        obj.put("created_at", c.getString(idx.createdAt));
+        obj.put("updated_at", c.getString(idx.updatedAt));
         return obj;
     }
 
@@ -1076,22 +1507,144 @@ public class MusicDatabaseHelper extends SQLiteOpenHelper {
         return obj;
     }
 
-    private String getNullableString(Cursor c, String col) {
-        int idx = c.getColumnIndex(col);
+    private String getNullableString(Cursor c, int idx) {
         if (idx == -1 || c.isNull(idx)) return null;
         return c.getString(idx);
     }
 
-    private Object getNullableInt(Cursor c, String col) {
-        int idx = c.getColumnIndex(col);
+    private Object getNullableInt(Cursor c, int idx) {
         if (idx == -1 || c.isNull(idx)) return null;
         return c.getInt(idx);
     }
 
-    private int getNullableIntOrZero(Cursor c, String col) {
-        int idx = c.getColumnIndex(col);
+    private int getNullableIntOrZero(Cursor c, int idx) {
         if (idx == -1 || c.isNull(idx)) return 0;
         return c.getInt(idx);
+    }
+
+    private String getNullableString(Cursor c, String col) {
+        int idx = c.getColumnIndex(col);
+        return getNullableString(c, idx);
+    }
+
+    public static final class SyncCheckpoint {
+        public final boolean completedOnce;
+        public final String volumeVersion;
+        public final long volumeGeneration;
+        public final String audioSignature;
+        public final String filterKey;
+
+        public SyncCheckpoint(
+            boolean completedOnce,
+            String volumeVersion,
+            long volumeGeneration,
+            String audioSignature,
+            String filterKey
+        ) {
+            this.completedOnce = completedOnce;
+            this.volumeVersion = volumeVersion;
+            this.volumeGeneration = volumeGeneration;
+            this.audioSignature = audioSignature;
+            this.filterKey = filterKey;
+        }
+    }
+
+    public static final class ExistingTrackMeta {
+        public final long id;
+        public final long dateModified;
+        public final long fileSize;
+        public final String coverPath;
+        public final String lyricsPath;
+
+        public ExistingTrackMeta(long id, long dateModified, long fileSize, String coverPath, String lyricsPath) {
+            this.id = id;
+            this.dateModified = dateModified;
+            this.fileSize = fileSize;
+            this.coverPath = coverPath;
+            this.lyricsPath = lyricsPath;
+        }
+    }
+
+    public static final class TrackMetadataPatch {
+        public final long id;
+        public final boolean onlyDateModified;
+        public final double duration;
+        public final long fileSize;
+        public final String folderPath;
+        public final Integer bitrate;
+        public final long dateModified;
+
+        public TrackMetadataPatch(
+            long id,
+            boolean onlyDateModified,
+            double duration,
+            long fileSize,
+            String folderPath,
+            Integer bitrate,
+            long dateModified
+        ) {
+            this.id = id;
+            this.onlyDateModified = onlyDateModified;
+            this.duration = duration;
+            this.fileSize = fileSize;
+            this.folderPath = folderPath;
+            this.bitrate = bitrate;
+            this.dateModified = dateModified;
+        }
+    }
+
+    public static final class TrackExistenceStub {
+        public final long id;
+        public final String filePath;
+        public final String contentUri;
+
+        public TrackExistenceStub(long id, String filePath, String contentUri) {
+            this.id = id;
+            this.filePath = filePath;
+            this.contentUri = contentUri;
+        }
+    }
+
+    public static final class TrackCoverStub {
+        public final long id;
+        public final String filePath;
+        public final String contentUri;
+        public final Integer bitrate;
+        public final Integer sampleRate;
+        public final String coverPath;
+        public final int coverChecked;
+
+        public TrackCoverStub(
+            long id,
+            String filePath,
+            String contentUri,
+            Integer bitrate,
+            Integer sampleRate,
+            String coverPath,
+            int coverChecked
+        ) {
+            this.id = id;
+            this.filePath = filePath;
+            this.contentUri = contentUri;
+            this.bitrate = bitrate;
+            this.sampleRate = sampleRate;
+            this.coverPath = coverPath;
+            this.coverChecked = coverChecked;
+        }
+    }
+
+    public static final class CoverEnrichmentPatch {
+        public final long id;
+        public final String coverPath;
+        public final Integer bitrate;
+        public final Integer sampleRate;
+
+        public CoverEnrichmentPatch(long id, String coverPath, Integer bitrate, Integer sampleRate) {
+            this.id = id;
+            this.coverPath = coverPath;
+            this.bitrate = bitrate;
+            this.sampleRate = sampleRate;
+        }
     }
 
     public static final class TrackLyricsStub {

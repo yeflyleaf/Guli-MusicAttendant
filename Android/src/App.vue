@@ -1,6 +1,6 @@
 <template>
   <div class="app-shell">
-    <AmbientAuraBackground />
+    <AmbientAuraBackground :class="{ 'occluded-by-player': isOccludedByFullPlayer }" />
 
     <SplashOverlay
       v-if="showSplash && settingsStore.isLoaded"
@@ -15,6 +15,7 @@
       :class="{
         'has-mini-player': Boolean(playerStore.currentSong && !playerStore.showFullPlayer),
         'startup-hidden': showSplash && isStartup && !settingsStore.disableSplashScreen,
+        'occluded-by-player': isOccludedByFullPlayer,
       }"
     >
       <router-view v-slot="{ Component }">
@@ -33,13 +34,17 @@
       :class="{ 'startup-hidden': showSplash && isStartup && !settingsStore.disableSplashScreen }"
     />
     <BottomNav
-      :class="{ 'startup-hidden': showSplash && isStartup && !settingsStore.disableSplashScreen }"
+      :class="{
+        'startup-hidden': showSplash && isStartup && !settingsStore.disableSplashScreen,
+        'occluded-by-player': isOccludedByFullPlayer,
+      }"
     />
 
     <FullPlayerOverlay
       @open-sleep-timer="openSleepTimer()"
       @open-song-actions="handleOpenCurrentActions"
       @open-add-to-playlist="handleOpenCurrentPlaylistAdd"
+      @fully-covered-change="isFullPlayerCovered = $event"
     />
 
     <PlayQueueSheet />
@@ -107,7 +112,7 @@
 <script setup lang="ts">
 import { App } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AddToPlaylistSheet from '@/components/Base/AddToPlaylistSheet.vue'
@@ -134,6 +139,7 @@ import { triggerLightHaptic } from '@/composables/useHaptics'
 import { useMemoryOptimization } from '@/composables/useMemoryOptimization'
 import { useOverlaySheets } from '@/composables/useOverlaySheets'
 import { usePlaybackGuard } from '@/composables/usePlaybackGuard'
+import { bindMainScrollContainer } from '@/composables/useScrollState'
 import { showToast } from '@/composables/useToast'
 import { isNativeAndroid } from '@/services/bridge'
 import { useLibraryStore } from '@/stores/library.store'
@@ -174,6 +180,18 @@ useBackButton(closeTopSheet)
 
 const showSplash = ref(true)
 const isStartup = ref(true)
+const isFullPlayerCovered = ref(false)
+const isOccludedByFullPlayer = computed(
+  () => isFullPlayerCovered.value && playerStore.showFullPlayer && Boolean(playerStore.currentSong),
+)
+watch(
+  () => playerStore.showFullPlayer,
+  (open) => {
+    if (!open) {
+      isFullPlayerCovered.value = false
+    }
+  },
+)
 const mainScrollRef = ref<HTMLElement | null>(null)
 const routeScrollPositions = new Map<string, number>()
 
@@ -352,6 +370,8 @@ watch(
 )
 
 let appStateHandle: PluginListenerHandle | null = null
+let deferredStartupSyncTimer: ReturnType<typeof setTimeout> | null = null
+let unbindMainScroll: (() => void) | null = null
 
 const handleBeforeUnload = () => {
   if (settingsStore.rememberPlaybackStatus && playerStore.currentSong) {
@@ -360,18 +380,14 @@ const handleBeforeUnload = () => {
 }
 
 onMounted(async () => {
+  unbindMainScroll = bindMainScrollContainer(mainScrollRef.value)
   window.addEventListener('show-splash-screen', onShowSplash)
   window.addEventListener('beforeunload', handleBeforeUnload)
 
-  await initAudioEngine()
-
-  if (window.__preloadPromise) {
-    try {
-      await window.__preloadPromise
-    } catch {
-      // Fall through to explicit checks below
-    }
-  }
+  await Promise.all([
+    initAudioEngine(),
+    window.__preloadPromise ? window.__preloadPromise.catch(() => undefined) : Promise.resolve(),
+  ])
 
   if (!settingsStore.isLoaded) {
     await settingsStore.loadSettings()
@@ -384,9 +400,14 @@ onMounted(async () => {
     await playerStore.restorePlaybackStatus()
   }
 
-  if (isNativeAndroid() && settingsStore.autoScan && libraryStore.permissionStatus.granted) {
-    void libraryStore.scanDevice()
-  }
+  deferredStartupSyncTimer = setTimeout(() => {
+    deferredStartupSyncTimer = null
+    if (isNativeAndroid() && settingsStore.autoScan && libraryStore.permissionStatus.granted) {
+      void libraryStore.syncLibraryIncremental()
+    } else if (libraryStore.allMusic.length > 0) {
+      void libraryStore.validateTracks()
+    }
+  }, 350)
 
   if (Capacitor.isNativePlatform()) {
     appStateHandle = await App.addListener('appStateChange', ({ isActive }) => {
@@ -401,8 +422,16 @@ onMounted(async () => {
 
 onUnmounted(() => {
   removeScrollGuard()
+  if (unbindMainScroll) {
+    unbindMainScroll()
+    unbindMainScroll = null
+  }
   window.removeEventListener('show-splash-screen', onShowSplash)
   window.removeEventListener('beforeunload', handleBeforeUnload)
+  if (deferredStartupSyncTimer) {
+    clearTimeout(deferredStartupSyncTimer)
+    deferredStartupSyncTimer = null
+  }
   if (progressInterval) clearInterval(progressInterval)
   if (appStateHandle) void appStateHandle.remove()
 })
@@ -425,6 +454,10 @@ onUnmounted(() => {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  isolation: isolate;
+  contain: layout style;
   padding: calc(var(--safe-top) + 14px) 16px var(--main-bottom-pad);
 
   &.has-mini-player {
@@ -436,5 +469,10 @@ onUnmounted(() => {
   opacity: 0 !important;
   pointer-events: none !important;
   transition: opacity 0.25s ease;
+}
+
+.occluded-by-player {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 </style>

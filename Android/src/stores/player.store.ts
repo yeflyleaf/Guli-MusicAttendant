@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import i18n from '@/locales'
-import { audioBridge } from '@/services/bridge'
+import { audioBridge, isNativeAndroid } from '@/services/bridge'
 import type { TrackChangedPayload } from '@/services/native-plugins'
-import type { Music, MusicUpdateDTO } from '@/types/music'
+import type { CoverUpdateItem, Music, MusicUpdateDTO } from '@/types/music'
 import type { PlayMode } from '@/types/settings'
 import { formatAlbum, formatArtist } from '@/utils/format'
 
@@ -137,7 +137,7 @@ export const usePlayerStore = defineStore('player', {
 
       if (queueChanged || this.queue.length === 1) {
         await audioBridge.plugin.setQueue({
-          tracks: JSON.parse(JSON.stringify(this.queue.map(localizeTrackForNative))) as Music[],
+          tracks: this.queue.map(localizeTrackForNative),
           startIndex: Math.max(0, this.currentIndex),
           autoPlay: true,
         })
@@ -146,6 +146,7 @@ export const usePlayerStore = defineStore('player', {
         await audioBridge.plugin.playTrackAt({ index: this.currentIndex, autoPlay: true })
       }
 
+      this._ensureTrackCover(song)
       this._recordPlay(song.id)
     },
 
@@ -175,11 +176,12 @@ export const usePlayerStore = defineStore('player', {
       this.isPlaying = true
 
       await audioBridge.plugin.setQueue({
-        tracks: JSON.parse(JSON.stringify(this.queue.map(localizeTrackForNative))) as Music[],
+        tracks: this.queue.map(localizeTrackForNative),
         startIndex: this.currentIndex,
         autoPlay: true,
       })
       await audioBridge.plugin.setPlayMode({ mode: this.playMode })
+      this._ensureTrackCover(startSong)
       this._recordPlay(startSong.id)
     },
 
@@ -244,6 +246,7 @@ export const usePlayerStore = defineStore('player', {
       this.isPlaying = true
 
       await audioBridge.plugin.playTrackAt({ index: this.currentIndex, autoPlay: true })
+      this._ensureTrackCover(target)
       this._recordPlay(target.id)
     },
 
@@ -276,6 +279,7 @@ export const usePlayerStore = defineStore('player', {
       this.isPlaying = true
 
       await audioBridge.plugin.playTrackAt({ index: this.currentIndex, autoPlay: true })
+      this._ensureTrackCover(target)
       this._recordPlay(target.id)
     },
 
@@ -294,7 +298,7 @@ export const usePlayerStore = defineStore('player', {
           await this._syncQueueWithNative(false)
         } else {
           await audioBridge.plugin.addQueueItem({
-            track: JSON.parse(JSON.stringify(localizeTrackForNative(song))) as Music,
+            track: localizeTrackForNative(song),
           })
         }
       }
@@ -326,7 +330,7 @@ export const usePlayerStore = defineStore('player', {
       } else {
         for (const song of added) {
           await audioBridge.plugin.addQueueItem({
-            track: JSON.parse(JSON.stringify(localizeTrackForNative(song))) as Music,
+            track: localizeTrackForNative(song),
           })
         }
       }
@@ -371,7 +375,7 @@ export const usePlayerStore = defineStore('player', {
       this.originalQueue.splice(targetOrigIndex, 0, song)
 
       await audioBridge.plugin.addQueueItem({
-        track: JSON.parse(JSON.stringify(localizeTrackForNative(song))) as Music,
+        track: localizeTrackForNative(song),
         index: targetIndex,
       })
     },
@@ -493,10 +497,21 @@ export const usePlayerStore = defineStore('player', {
         }
       }
 
-      if (queueReordered) {
-        await this._syncQueueWithNative(this.isPlaying)
-      }
       await audioBridge.plugin.setPlayMode({ mode })
+
+      if (queueReordered) {
+        if (this.currentSong) {
+          await audioBridge.plugin.replaceQueuePreservingCurrent({
+            tracks: this.queue.map(localizeTrackForNative),
+            currentIndex: Math.max(0, this.currentIndex),
+            currentTrackId: this.currentSong.id,
+            autoPlay: this.isPlaying,
+            startPositionSec: this.currentTime,
+          })
+        } else {
+          await this._syncQueueWithNative(false)
+        }
+      }
 
       const { useSettingsStore } = await import('./settings.store')
       void useSettingsStore().setPlayMode(mode)
@@ -572,6 +587,58 @@ export const usePlayerStore = defineStore('player', {
       this.originalQueue = this.originalQueue.map((s) => (s.id === musicId ? applyPatch(s) : s))
     },
 
+    patchSongCoversBatch(updatesById: Map<number, CoverUpdateItem>) {
+      if (updatesById.size === 0) return
+      const applyCover = (song: Music): Music => {
+        const upd = updatesById.get(song.id)
+        if (!upd) return song
+        const nextCover = upd.cover_path ?? song.cover_path
+        const nextBitrate = upd.bitrate ?? song.bitrate
+        const nextSampleRate = upd.sample_rate ?? song.sample_rate
+        if (
+          nextCover === song.cover_path &&
+          nextBitrate === song.bitrate &&
+          nextSampleRate === song.sample_rate
+        ) {
+          return song
+        }
+        return {
+          ...song,
+          cover_path: nextCover,
+          bitrate: nextBitrate,
+          sample_rate: nextSampleRate,
+        }
+      }
+      if (this.currentSong && updatesById.has(this.currentSong.id)) {
+        this.currentSong = applyCover(this.currentSong)
+      }
+      let queueChanged = false
+      const nextQueue = this.queue.map((s) => {
+        const patched = applyCover(s)
+        if (patched !== s) queueChanged = true
+        return patched
+      })
+      if (queueChanged) {
+        this.queue = nextQueue
+      }
+      let origChanged = false
+      const nextOrig = this.originalQueue.map((s) => {
+        const patched = applyCover(s)
+        if (patched !== s) origChanged = true
+        return patched
+      })
+      if (origChanged) {
+        this.originalQueue = nextOrig
+      }
+    },
+
+    _ensureTrackCover(song: Music | null | undefined) {
+      if (!song || song.cover_path || !isNativeAndroid()) return
+      void import('./library.store')
+        .then(({ useLibraryStore }) => useLibraryStore().prioritizeCover(song.id))
+        .catch(() => {})
+    },
+
     patchSongStats(musicId: number, playCount: number | undefined, lastPlayedAt: string | null) {
       const applyStats = (song: Music): Music => ({
         ...song,
@@ -597,13 +664,22 @@ export const usePlayerStore = defineStore('player', {
       this.isBuffering = payload.isBuffering
       if (payload.duration > 0) this.duration = payload.duration
       if (payload.currentTime >= 0) this.currentTime = payload.currentTime
+      let resolvedIndex = payload.currentIndex
+      if (payload.currentTrackId !== null) {
+        const byId = this.queue.findIndex((s) => s.id === payload.currentTrackId)
+        if (byId !== -1) {
+          resolvedIndex = byId
+        } else if (this.currentSong?.id === payload.currentTrackId) {
+          resolvedIndex = this.currentIndex
+        }
+      }
       if (
-        payload.currentIndex >= 0 &&
-        payload.currentIndex < this.queue.length &&
-        payload.currentIndex !== this.currentIndex
+        resolvedIndex >= 0 &&
+        resolvedIndex < this.queue.length &&
+        resolvedIndex !== this.currentIndex
       ) {
-        this.currentIndex = payload.currentIndex
-        this.currentSong = this.queue[payload.currentIndex] ?? this.currentSong
+        this.currentIndex = resolvedIndex
+        this.currentSong = this.queue[resolvedIndex] ?? this.currentSong
       }
     },
 
@@ -622,6 +698,7 @@ export const usePlayerStore = defineStore('player', {
           this.currentSong = nextSong
           this.currentTime = 0
           this.duration = payload.duration > 0 ? payload.duration : nextSong.duration || 0
+          this._ensureTrackCover(nextSong)
           if (payload.playWhenReady === false) {
             this.hasRecordedCurrentPlay = false
           } else {
@@ -670,7 +747,7 @@ export const usePlayerStore = defineStore('player', {
 
     async _syncQueueWithNative(autoPlay: boolean) {
       await audioBridge.plugin.setQueue({
-        tracks: JSON.parse(JSON.stringify(this.queue.map(localizeTrackForNative))) as Music[],
+        tracks: this.queue.map(localizeTrackForNative),
         startIndex: Math.max(0, this.currentIndex),
         autoPlay,
         startPositionSec: this.currentTime,
@@ -711,11 +788,12 @@ export const usePlayerStore = defineStore('player', {
             this.duration = recent.duration || 0
             this.hasRecordedCurrentPlay = false
             await audioBridge.plugin.setQueue({
-              tracks: JSON.parse(JSON.stringify(this.queue.map(localizeTrackForNative))) as Music[],
+              tracks: this.queue.map(localizeTrackForNative),
               startIndex: 0,
               autoPlay: false,
               startPositionSec: 0,
             })
+            this._ensureTrackCover(recent)
           }
           return
         }
@@ -765,7 +843,7 @@ export const usePlayerStore = defineStore('player', {
         this.hasRecordedCurrentPlay = false
 
         await audioBridge.plugin.setQueue({
-          tracks: JSON.parse(JSON.stringify(this.queue.map(localizeTrackForNative))) as Music[],
+          tracks: this.queue.map(localizeTrackForNative),
           startIndex: this.currentIndex,
           autoPlay: false,
           startPositionSec: this.currentTime,
@@ -773,6 +851,7 @@ export const usePlayerStore = defineStore('player', {
         await audioBridge.plugin.setPlayMode({ mode: this.playMode })
         await audioBridge.plugin.setVolume({ volume: this.volume })
         await audioBridge.plugin.setMuted({ muted: this.isMuted })
+        this._ensureTrackCover(this.currentSong)
       } catch (error) {
         console.error('[Player] restorePlaybackStatus failed:', error)
       }

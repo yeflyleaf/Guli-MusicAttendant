@@ -54,6 +54,7 @@
               v-if="heroCoverUrl"
               :src="heroCoverUrl"
               :alt="playlist.name"
+              decoding="async"
             />
             <ListMusic v-else :size="40" />
           </div>
@@ -258,6 +259,7 @@
                   :src="resolveCoverUrl(item.cover_path) ?? ''"
                   :alt="item.title"
                   loading="lazy"
+                  decoding="async"
                 />
                 <Music2 v-else :size="16" class="cover-fallback" />
               </div>

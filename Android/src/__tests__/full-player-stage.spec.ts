@@ -93,6 +93,46 @@ describe('FullPlayerOverlay stage without audio visualizer', () => {
     wrapper.unmount()
   })
 
+  it('removes vinyl center circle and keeps fixed-height caption/lyric slots to prevent track-switch vertical jitter', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+
+    const playerStore = usePlayerStore()
+    const settingsStore = useSettingsStore()
+
+    const trackWithMeta = { ...makeTrack(1), cover_path: '/covers/1.jpg', format: 'FLAC', bitrate: 960000 }
+    const trackWithoutMeta = { ...makeTrack(2), cover_path: '/covers/2.jpg', format: null, bitrate: null }
+
+    playerStore.currentSong = trackWithMeta
+    playerStore.showFullPlayer = true
+    playerStore.playerTab = 'artwork'
+    settingsStore.playerStageStyle = 'vinyl'
+
+    const wrapper = mount(FullPlayerOverlay, {
+      global: {
+        plugins: [pinia, i18n],
+      },
+    })
+    await nextTick()
+
+    expect(wrapper.find('.vinyl-label img').exists()).toBe(true)
+    expect(wrapper.find('.vinyl-center-pin').exists()).toBe(false)
+    expect(wrapper.find('.live-lyric-slot').exists()).toBe(true)
+    expect(wrapper.find('.live-lyric-pill').exists()).toBe(false)
+    expect(wrapper.find('.caption-tags').exists()).toBe(true)
+    expect(wrapper.find('.caption-tags').classes()).not.toContain('is-empty')
+
+    // Switch to track without format metadata: caption-tags & live-lyric-slot remain in DOM flow
+    playerStore.currentSong = trackWithoutMeta
+    await nextTick()
+
+    expect(wrapper.find('.live-lyric-slot').exists()).toBe(true)
+    expect(wrapper.find('.caption-tags').exists()).toBe(true)
+    expect(wrapper.find('.caption-tags').classes()).toContain('is-empty')
+
+    wrapper.unmount()
+  })
+
   it('removes visualizer style selector from SettingsView while keeping toggle and frame rate options', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
@@ -114,6 +154,42 @@ describe('FullPlayerOverlay stage without audio visualizer', () => {
     expect(wrapper.find('.fps-segmented').exists()).toBe(true)
     expect(wrapper.findAll('.fps-segmented button[role="radio"]')).toHaveLength(3)
     expect(wrapper.text()).toContain('启用可视化')
+
+    wrapper.unmount()
+  })
+
+  it('emits fullyCoveredChange around enter/leave lifecycle and promotes spinning vinyl platter', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+
+    const playerStore = usePlayerStore()
+    const settingsStore = useSettingsStore()
+
+    playerStore.currentSong = { ...makeTrack(1), cover_path: '/covers/1.jpg' }
+    playerStore.showFullPlayer = true
+    playerStore.playerTab = 'artwork'
+    playerStore.isPlaying = true
+    settingsStore.playerStageStyle = 'vinyl'
+
+    const wrapper = mount(FullPlayerOverlay, {
+      global: {
+        plugins: [pinia, i18n],
+      },
+    })
+    await nextTick()
+
+    expect(wrapper.find('.vinyl-platter').classes()).toContain('spinning')
+    expect(wrapper.find('.blurred-cover-bg').exists()).toBe(true)
+
+    const transitionComp = wrapper.findComponent({ name: 'Transition' })
+    expect(transitionComp.exists()).toBe(true)
+    transitionComp.vm.$emit('after-enter')
+    await nextTick()
+    expect(wrapper.emitted('fullyCoveredChange')?.at(-1)).toEqual([true])
+
+    playerStore.showFullPlayer = false
+    await nextTick()
+    expect(wrapper.emitted('fullyCoveredChange')?.at(-1)).toEqual([false])
 
     wrapper.unmount()
   })

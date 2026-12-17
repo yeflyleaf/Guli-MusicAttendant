@@ -45,11 +45,20 @@
 
           <div
             class="turntable-disc"
-            :class="{ spinning: isPlaying && !isLowMemoryMode }"
+            :class="{
+              spinning: isPlaying && effectiveActive && !isLowMemoryMode && !isMainScrolling,
+            }"
           >
             <div class="disc-grooves" aria-hidden="true"></div>
             <div class="disc-cover">
-              <img v-if="coverUrl" :src="coverUrl" :alt="currentSong.title" />
+              <img
+                v-if="coverUrl"
+                :src="coverUrl"
+                :alt="currentSong.title"
+                decoding="async"
+                width="64"
+                height="64"
+              />
               <Disc3 v-else :size="34" class="cover-fallback" />
             </div>
             <span class="disc-spindle" aria-hidden="true"></span>
@@ -167,7 +176,10 @@
       <div class="jukebox-wheel-wrap">
         <div
           class="jukebox-orbit-ring"
-          :class="{ 'burst-spin': isJukeboxBursting, 'paused-anim': isLowMemoryMode }"
+          :class="{
+            'burst-spin': isJukeboxBursting,
+            'paused-anim': isLowMemoryMode || isMainScrolling || !effectiveActive,
+          }"
           aria-hidden="true"
         >
           <span class="spark-dot dot-a"></span>
@@ -175,7 +187,10 @@
         </div>
         <div
           class="jukebox-wheel"
-          :class="{ 'burst-spin': isJukeboxBursting, 'paused-anim': isLowMemoryMode }"
+          :class="{
+            'burst-spin': isJukeboxBursting,
+            'paused-anim': isLowMemoryMode || isMainScrolling || !effectiveActive,
+          }"
         >
           <Disc3 :size="40" class="wheel-icon" />
         </div>
@@ -199,17 +214,22 @@
 import { Disc3, Pause, Play, Shuffle, SkipBack, SkipForward, Star } from 'lucide-vue-next'
 import { computed, onUnmounted, ref } from 'vue'
 import { isLowMemoryMode } from '@/composables/useMemoryOptimization'
+import { isMainScrolling } from '@/composables/useScrollState'
+import { usePlayerStore } from '@/stores/player.store'
 import type { Music } from '@/types/music'
 import { formatArtist } from '@/utils/format'
 
 const ARC_RADIUS = 55
 const ARC_CIRCUMFERENCE = 2 * Math.PI * ARC_RADIUS
 
+const playerStore = usePlayerStore()
+
 const props = defineProps<{
   currentSong: Music | null
   coverUrl: string | null
   isPlaying: boolean
-  progress: number
+  isActive?: boolean
+  progress?: number
   hasPrevious: boolean
   hasNext: boolean
   isFavorite: boolean
@@ -229,9 +249,19 @@ const emit = defineEmits<{
 
 const isJukeboxBursting = ref(false)
 let burstTimer: ReturnType<typeof setTimeout> | null = null
+const effectiveActive = computed(() => props.isActive ?? true)
+let frozenProgress = props.progress !== undefined ? props.progress : playerStore.progress
+
+const effectiveProgress = computed(() => {
+  if (!effectiveActive.value) return frozenProgress
+  const next = props.progress !== undefined ? props.progress : playerStore.progress
+  frozenProgress = next
+  return next
+})
 
 const arcDashOffset = computed(() => {
-  const pct = Number.isFinite(props.progress) ? Math.max(0, Math.min(100, props.progress)) : 0
+  const val = effectiveProgress.value
+  const pct = Number.isFinite(val) ? Math.max(0, Math.min(100, val)) : 0
   return ARC_CIRCUMFERENCE * (1 - pct / 100)
 })
 
@@ -254,6 +284,7 @@ onUnmounted(() => {
 .orbital-hero {
   position: relative;
   padding: 6px 2px 2px;
+  contain: layout style;
 }
 
 .orbital-stage,
@@ -266,7 +297,8 @@ onUnmounted(() => {
   inset: -24px -18px -12px;
   background-size: cover;
   background-position: center;
-  filter: blur(42px) saturate(1.45);
+  filter: blur(20px) saturate(1.35);
+  transform: translateZ(0);
   opacity: 0.28;
   mask-image: radial-gradient(ellipse at 32% 48%, black 12%, transparent 74%);
   -webkit-mask-image: radial-gradient(ellipse at 32% 48%, black 12%, transparent 74%);
@@ -275,18 +307,17 @@ onUnmounted(() => {
 
 .orbital-aura-halo {
   position: absolute;
-  top: -10px;
-  inset-inline-start: -8px;
-  width: 150px;
-  height: 150px;
+  top: -16px;
+  inset-inline-start: -14px;
+  width: 164px;
+  height: 164px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(var(--primary-color-rgb), 0.34) 0%,
-    rgba(var(--accent-color-rgb), 0.14) 52%,
-    transparent 74%
+    rgba(var(--primary-color-rgb), 0.3) 0%,
+    rgba(var(--accent-color-rgb), 0.12) 48%,
+    transparent 72%
   );
-  filter: blur(18px);
   pointer-events: none;
 }
 

@@ -21,7 +21,7 @@ describe('SettingsView about version display', () => {
     setLocale('zh-CN')
   })
 
-  it('keeps package.json, build.gradle versionName, and __APP_VERSION__ aligned to 1.1.0', () => {
+  it('keeps package.json, build.gradle versionName, and __APP_VERSION__ aligned to 1.1.1', () => {
     const pkgPath = path.resolve(process.cwd(), 'package.json')
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version: string }
 
@@ -29,12 +29,12 @@ describe('SettingsView about version display', () => {
     const gradleContent = fs.readFileSync(gradlePath, 'utf8')
     const versionNameMatch = gradleContent.match(/versionName\s+"([^"]+)"/)
 
-    expect(pkg.version).toBe('1.1.0')
-    expect(versionNameMatch?.[1]).toBe('1.1.0')
-    expect(__APP_VERSION__).toBe('1.1.0')
+    expect(pkg.version).toBe('1.1.1')
+    expect(versionNameMatch?.[1]).toBe('1.1.1')
+    expect(__APP_VERSION__).toBe('1.1.1')
   })
 
-  it('renders v1.1.0 version row only (without header badge) in SettingsView across locales with LTR direction', async () => {
+  it('renders v1.1.1 version row only (without header badge) in SettingsView across locales with LTR direction', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
 
@@ -50,7 +50,7 @@ describe('SettingsView about version display', () => {
     expect(badge.exists()).toBe(false)
 
     expect(versionRowVal.exists()).toBe(true)
-    expect(versionRowVal.text()).toBe('v1.1.0')
+    expect(versionRowVal.text()).toBe('v1.1.1')
     expect(versionRowVal.attributes('dir')).toBe('ltr')
 
     expect(wrapper.text()).toContain(zhCN.settings.about.version)
@@ -60,14 +60,14 @@ describe('SettingsView about version display', () => {
     await nextTick()
     expect(wrapper.text()).toContain(enUS.settings.about.version)
     expect(wrapper.text()).toContain(enUS.settings.about.versionDesc)
-    expect(versionRowVal.text()).toBe('v1.1.0')
+    expect(versionRowVal.text()).toBe('v1.1.1')
 
     setLocale('ar-SA')
     await nextTick()
     expect(wrapper.text()).toContain(arSA.settings.about.version)
     expect(wrapper.text()).toContain(arSA.settings.about.versionDesc)
     expect(versionRowVal.attributes('dir')).toBe('ltr')
-    expect(versionRowVal.text()).toBe('v1.1.0')
+    expect(versionRowVal.text()).toBe('v1.1.1')
 
     wrapper.unmount()
   })

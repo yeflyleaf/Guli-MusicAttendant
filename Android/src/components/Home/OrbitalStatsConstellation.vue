@@ -6,7 +6,12 @@
       'is-playing': isPlaying,
       'is-light': isLight,
       'is-rtl': isRtl,
-      'paused-anim': isLowMemoryMode,
+      'paused-anim':
+        isLowMemoryMode ||
+        !isInViewport ||
+        isMainScrolling ||
+        Boolean(softPause) ||
+        !(isActive ?? true),
     }"
   >
     <!-- Living Acoustic Astrolabe & Multi-Strand Harmonic Network -->
@@ -151,7 +156,7 @@
         <circle cx="196" cy="118" r="20" class="acoustic-ripple ripple-b" />
 
         <!-- Central living acoustic resonance chamber (phase crescents, Lissajous ribbon & 5 harmonic bars) -->
-        <g class="center-harmonic-emblem">
+        <g ref="centerEmblemRef" class="center-harmonic-emblem">
           <path
             d="M 185.5 107.8 A 14.5 14.5 0 0 0 185.5 128.2"
             fill="none"
@@ -393,7 +398,7 @@
           class="moon-disc"
           :style="{ '--moon-idx': idx }"
         >
-          <img :src="url" alt="" loading="lazy" />
+          <img :src="url" alt="" loading="lazy" decoding="async" width="22" height="22" />
         </div>
       </div>
 
@@ -476,14 +481,18 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from
 import { latestVisualizerFrame, setVisualizerDemand } from '@/composables/useAudioEngine'
 import { paletteVersion } from '@/composables/useDynamicTheme'
 import { isLowMemoryMode } from '@/composables/useMemoryOptimization'
+import { isMainScrolling } from '@/composables/useScrollState'
 import { audioBridge } from '@/services/bridge'
 import { useSettingsStore } from '@/stores/settings.store'
 import {
   sampleCircularWaveform,
   sampleFallbackCircularWaveform,
   sampleFallbackRadialBars,
+  sampleFallbackReactiveBars,
   sampleRadialSpectrumBars,
+  sampleReactiveRadialBars,
   stepEnvelope,
+  stepReactiveBarEnvelope,
   stepSignedEnvelope,
   type PlanetEqStyle,
   type RadialRingSpec,
@@ -493,6 +502,7 @@ import {
   DEFAULT_FRAME_RATE,
   getFrameIntervalThresholdMs,
   normalizeFrameRate,
+  scaleSmoothingFactor,
 } from '@/utils/frame-rate'
 
 const props = defineProps<{
@@ -503,6 +513,7 @@ const props = defineProps<{
   collageCovers: string[]
   isPlaying?: boolean
   isActive?: boolean
+  softPause?: boolean
   isLight: boolean
   isRtl: boolean
 }>()
@@ -514,24 +525,31 @@ const emit = defineEmits<{
 
 const settingsStore = useSettingsStore()
 const rootRef = ref<HTMLElement | null>(null)
+const centerEmblemRef = ref<SVGGElement | null>(null)
 const localCanvasRef = ref<HTMLCanvasElement | null>(null)
 const favCanvasRef = ref<HTMLCanvasElement | null>(null)
 const recentCanvasRef = ref<HTMLCanvasElement | null>(null)
 const playlistsCanvasRef = ref<HTMLCanvasElement | null>(null)
 
 const isPageVisible = ref(typeof document === 'undefined' ? true : !document.hidden)
+const isInViewport = ref(true)
 const prefersReducedMotion =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false
 
-const shouldAnimateBeat = computed(
+const shouldDemandBeat = computed(
   () =>
     Boolean(props.isPlaying) &&
     (props.isActive ?? true) &&
+    isInViewport.value &&
     !isLowMemoryMode.value &&
     isPageVisible.value &&
     !prefersReducedMotion,
+)
+
+const shouldAnimateBeat = computed(
+  () => shouldDemandBeat.value && !isMainScrolling.value && !props.softPause,
 )
 
 interface PlanetEqRingConfig {
@@ -551,6 +569,8 @@ interface PlanetEqRingConfig {
   smoothWave: Float32Array
   cosAngles: Float32Array
   sinAngles: Float32Array
+  subCosAngles: Float32Array
+  subSinAngles: Float32Array
   colorMixes: Float32Array
   pointsX: Float32Array
   pointsY: Float32Array
@@ -576,6 +596,8 @@ function createEqConfig(
   const count = Math.max(1, Math.floor(spec.barCount))
   const cosAngles = new Float32Array(count)
   const sinAngles = new Float32Array(count)
+  const subCosAngles = new Float32Array(count)
+  const subSinAngles = new Float32Array(count)
   const colorMixes = new Float32Array(count)
 
   for (let i = 0; i < count; i++) {
@@ -583,6 +605,9 @@ function createEqConfig(
     const angle = startAngleRad + ratio * Math.PI * 2
     cosAngles[i] = Math.cos(angle)
     sinAngles[i] = Math.sin(angle)
+    const subAngle = startAngleRad + ((i + 0.5) / count) * Math.PI * 2
+    subCosAngles[i] = Math.cos(subAngle)
+    subSinAngles[i] = Math.sin(subAngle)
     // Smooth 2-cycle 360-degree gradient blending primary <-> accent around the circumference
     colorMixes[i] = 0.5 - 0.5 * Math.cos(ratio * Math.PI * 4)
   }
@@ -604,6 +629,8 @@ function createEqConfig(
     smoothWave: new Float32Array(count),
     cosAngles,
     sinAngles,
+    subCosAngles,
+    subSinAngles,
     colorMixes,
     pointsX: new Float32Array(count),
     pointsY: new Float32Array(count),
@@ -616,13 +643,14 @@ function createEqConfig(
 }
 
 const eqConfigs: PlanetEqRingConfig[] = [
-  createEqConfig('bars', localCanvasRef, 162, 60, 2.4, 18.0, 2.6, false, -Math.PI / 2, {
+  createEqConfig('bars', localCanvasRef, 162, 60, 9.0, 18.0, 2.6, false, -Math.PI / 2, {
     barCount: 48,
-    startRatio: 0,
-    endRatio: 0.85,
-    gain: 0.96,
+    startRatio: 0.02,
+    endRatio: 0.86,
+    gain: 1.15,
     phaseOffset: 0,
     fallbackPhase: 0,
+    mirror: true,
   }),
   createEqConfig('spectrum', favCanvasRef, 136, 47, 3.2, 15.0, 2.3, true, -Math.PI / 2, {
     barCount: 48,
@@ -661,6 +689,7 @@ let cachedPrimaryTuple: [number, number, number] = [124, 108, 246]
 let cachedAccentTuple: [number, number, number] = [167, 139, 250]
 let smoothOverall = 0
 let ringPresence = 0
+let localSlowEnergy = 0
 
 function parseRgbTuple(
   raw: string,
@@ -700,7 +729,7 @@ function ensureRingContext(cfg: PlanetEqRingConfig): CanvasRenderingContext2D | 
   if (!cfg.ctxReady) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return null
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     canvas.width = Math.round(cfg.cssSize * dpr)
     canvas.height = Math.round(cfg.cssSize * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -740,22 +769,18 @@ function drawBarsRing(
   const bars = cfg.smoothBars
   const count = cfg.spec.barCount
   const maxPeakR = cfg.cssSize * 0.5 - 1.6
+  const minLen = cfg.minBarLen
+  const maxLen = cfg.maxBarLen
+  const dynamicSpan = Math.max(0, maxLen - minLen)
   ctx.lineCap = 'round'
 
   for (let i = 0; i < count; i++) {
-    const ratio = count > 1 ? i / (count - 1) : 0
-    const binIdx = count - 1 - i
-    const rawAmp = bars[binIdx] ?? 0
-    const dynamicAmp = Math.pow(rawAmp, 1.35)
-    const ascend = Math.pow(ratio, 1.08)
-    const baseLen = 2.4 + ascend * 7.8
-    const dynamicSpan = 2.2 + ascend * 6.0
-    const barLen = Math.min(cfg.maxBarLen, (baseLen + dynamicAmp * dynamicSpan) * presence)
-    const barWidth = 1.85 + ascend * 1.25
+    const dynamicAmp = Math.max(0, Math.min(1, bars[i] ?? 0))
+    const barLen = Math.min(maxLen, (minLen + dynamicAmp * dynamicSpan) * presence)
+    const barWidth = 2.15 + dynamicAmp * 0.9
 
     cfg.pointsX[i] = barLen
     cfg.pointsY[i] = dynamicAmp
-    cfg.echoX[i] = ascend
     cfg.echoY[i] = barWidth
   }
 
@@ -770,78 +795,72 @@ function drawBarsRing(
 
   // Pass 1: Recessed background depth sub-bars staggered halfway between main bars
   for (let i = 0; i < count; i++) {
-    const ratio = count > 1 ? i / (count - 1) : 0
-    const ascend = cfg.echoX[i] ?? 0
+    const colorMix = cfg.colorMixes[i] ?? 0
+    const dynamicAmp = cfg.pointsY[i] ?? 0
     const barLen = cfg.pointsX[i] ?? 0
-    const subAngle = cfg.startAngleRad + ((i + 0.5) / count) * Math.PI * 2
-    const subLen = Math.max(1.8, barLen * 0.56)
+    const nextBarLen = cfg.pointsX[(i + 1) % count] ?? barLen
+    const cosSub = cfg.subCosAngles[i] ?? 1
+    const sinSub = cfg.subSinAngles[i] ?? 0
+    const subLen = Math.max(2.0, (barLen + nextBarLen) * 0.5 * 0.56)
 
     strokeSegment(
-      Math.cos(subAngle),
-      Math.sin(subAngle),
+      cosSub,
+      sinSub,
       subLen,
-      1.15 + ascend * 0.45,
-      blendRgba(mainTuple, altTuple, ratio, (isLight ? 0.28 : 0.24) * presence),
+      1.2 + dynamicAmp * 0.45,
+      blendRgba(mainTuple, altTuple, colorMix, (isLight ? 0.26 : 0.22) * presence),
     )
   }
 
   const strokeMainPass = (isBloom: boolean) => {
     for (let i = 0; i < count; i++) {
-      const ratio = count > 1 ? i / (count - 1) : 0
+      const colorMix = cfg.colorMixes[i] ?? 0
       const cosA = cfg.cosAngles[i] ?? 1
       const sinA = cfg.sinAngles[i] ?? 0
       const barLen = cfg.pointsX[i] ?? 0
       const dynamicAmp = cfg.pointsY[i] ?? 0
-      const ascend = cfg.echoX[i] ?? 0
       const barWidth = cfg.echoY[i] ?? cfg.lineWidth
-      const baseAlpha = isLight ? 0.52 + ascend * 0.28 : 0.46 + ascend * 0.34
+      const baseAlpha = isLight ? 0.56 + dynamicAmp * 0.36 : 0.5 + dynamicAmp * 0.44
       const alpha = isBloom
-        ? Math.min(0.98, (0.14 + ascend * 0.16) * presence)
-        : Math.min(0.98, (baseAlpha + dynamicAmp * 0.18) * presence)
+        ? Math.min(0.98, (0.14 + dynamicAmp * 0.22) * presence)
+        : Math.min(0.98, baseAlpha * presence)
 
       strokeSegment(
         cosA,
         sinA,
         barLen,
         isBloom ? barWidth + 2.2 : barWidth,
-        blendRgba(mainTuple, altTuple, ratio, alpha),
+        blendRgba(mainTuple, altTuple, colorMix, alpha),
       )
     }
   }
 
-  // Pass 2 (dark mode only): Progressive luminous bloom scaling from low start to high climax
+  // Pass 2 (dark mode only): Reactive luminous bloom scaling with each bar's energy
   if (!isLight) {
     strokeMainPass(true)
   }
 
-  // Pass 3: Foreground crisp ascending ring from low start (12 o'clock) clockwise to climax
+  // Pass 3: Foreground crisp reactive bars with seamless 360-degree wrap-around
   strokeMainPass(false)
 
-  // Pass 4: Floating peak-cap highlights along the ascending arc
+  // Pass 4: Floating peak-cap highlights around the full circumference
   for (let i = 0; i < count; i++) {
-    const ratio = count > 1 ? i / (count - 1) : 0
-    const ascend = cfg.echoX[i] ?? 0
-    if (ascend <= 0.12) continue
-
-    const binIdx = count - 1 - i
     const dynamicAmp = cfg.pointsY[i] ?? 0
-    const peak = cfg.peakHold[binIdx] ?? 0
-    if (peak <= dynamicAmp + 0.05) continue
+    const peak = cfg.peakHold[i] ?? 0
+    if (peak <= dynamicAmp + 0.04) continue
 
+    const colorMix = cfg.colorMixes[i] ?? 0
     const cosA = cfg.cosAngles[i] ?? 1
     const sinA = cfg.sinAngles[i] ?? 0
-    const peakBarLen = Math.min(
-      cfg.maxBarLen,
-      (2.4 + ascend * 7.8 + peak * (2.2 + ascend * 6.0)) * presence,
-    )
-    const peakR = Math.min(maxPeakR, cfg.innerR + peakBarLen + 1.8 * presence)
+    const peakBarLen = Math.min(maxLen, (minLen + peak * dynamicSpan) * presence)
+    const peakR = Math.min(maxPeakR, cfg.innerR + peakBarLen + 1.6 * presence)
     const px = cx + cosA * peakR
     const py = cy + sinA * peakR
-    const dotAlpha = Math.min(0.96, (0.48 + ascend * 0.28 + peak * 0.2) * presence)
+    const dotAlpha = Math.min(0.98, (0.56 + peak * 0.38) * presence)
 
     ctx.beginPath()
-    ctx.arc(px, py, (0.85 + ascend * 0.45) * presence, 0, Math.PI * 2)
-    ctx.fillStyle = blendRgba(mainTuple, altTuple, ratio, dotAlpha)
+    ctx.arc(px, py, (0.95 + peak * 0.35) * presence, 0, Math.PI * 2)
+    ctx.fillStyle = blendRgba(mainTuple, altTuple, colorMix, dotAlpha)
     ctx.fill()
   }
 }
@@ -1247,12 +1266,22 @@ function drawRingEqualizer(
   return { hasEnergy: true, avg }
 }
 
+let lastEmblemTransform = ''
+
+function applyCenterEmblemScale(value: number) {
+  const nextTransform = value > 0.001 ? `scale(${(1 + value * 0.08).toFixed(4)})` : ''
+  if (nextTransform === lastEmblemTransform) return
+  lastEmblemTransform = nextTransform
+  if (centerEmblemRef.value) {
+    centerEmblemRef.value.style.transform = nextTransform
+  }
+}
+
 function resetAllEqualizers() {
   smoothOverall = 0
   ringPresence = 0
-  if (rootRef.value) {
-    rootRef.value.style.setProperty('--beat-core', '0')
-  }
+  localSlowEnergy = 0
+  applyCenterEmblemScale(0)
   for (const cfg of eqConfigs) {
     cfg.targetBars.fill(0)
     cfg.smoothBars.fill(0)
@@ -1358,6 +1387,40 @@ function runBeatLoop() {
             dtSec,
           )
         }
+      } else if (cfg.style === 'bars') {
+        let beatFlux = 0
+        if (!active) {
+          cfg.targetBars.fill(0)
+          localSlowEnergy = 0
+        } else if (freqSnapshot) {
+          const frameEnergy = sampleReactiveRadialBars(freqSnapshot, cfg.spec, cfg.targetBars)
+          localSlowEnergy =
+            localSlowEnergy === 0
+              ? frameEnergy * 0.85
+              : localSlowEnergy +
+                (frameEnergy - localSlowEnergy) * scaleSmoothingFactor(0.1, dtSec, 30)
+          beatFlux = Math.max(0, Math.min(1, (frameEnergy - localSlowEnergy) * 4.2))
+        } else {
+          sampleFallbackReactiveBars(timeSec, count, cfg.targetBars, cfg.spec.fallbackPhase ?? 0)
+        }
+
+        const hasLiveFreq = active && Boolean(freqSnapshot)
+        for (let i = 0; i < count; i++) {
+          const baseTarget = cfg.targetBars[i] ?? 0
+          const prevSmooth = cfg.smoothBars[i] ?? 0
+          const targetAmp = hasLiveFreq
+            ? Math.max(
+                0,
+                Math.min(
+                  1,
+                  baseTarget * (0.76 + beatFlux * 0.42) + Math.max(0, baseTarget - prevSmooth) * 0.28,
+                ),
+              )
+            : baseTarget
+          const smoothVal = stepReactiveBarEnvelope(prevSmooth, targetAmp, dtSec)
+          cfg.smoothBars[i] = smoothVal
+          cfg.peakHold[i] = Math.max(smoothVal, Math.max(0, (cfg.peakHold[i] ?? 0) - dtSec * 0.72))
+        }
       } else {
         if (!active) {
           cfg.targetBars.fill(0)
@@ -1375,11 +1438,6 @@ function runBeatLoop() {
               smoothVal,
               Math.max(0, (cfg.peakHold[i] ?? 0) - dtSec * 0.55),
             )
-          } else if (cfg.style === 'bars') {
-            cfg.peakHold[i] = Math.max(
-              Math.pow(smoothVal, 1.35),
-              Math.max(0, (cfg.peakHold[i] ?? 0) - dtSec * 0.52),
-            )
           }
         }
       }
@@ -1391,9 +1449,7 @@ function runBeatLoop() {
 
     const targetOverall = Math.min(1, (avgSum / eqConfigs.length) * 1.45)
     smoothOverall = stepEnvelope(smoothOverall, targetOverall, dtSec)
-    if (rootRef.value) {
-      rootRef.value.style.setProperty('--beat-core', smoothOverall.toFixed(3))
-    }
+    applyCenterEmblemScale(smoothOverall)
 
     if (active || anyEnergy || smoothOverall > 0 || ringPresence > 0) {
       rafId = requestAnimationFrame(tick)
@@ -1418,19 +1474,27 @@ watch(
   { immediate: true },
 )
 
+let viewportObserver: IntersectionObserver | null = null
+
 watch(
   () =>
     [
+      shouldDemandBeat.value,
       shouldAnimateBeat.value,
       settingsStore.visualizerEnabled,
       settingsStore.visualizationFrameRate,
     ] as const,
-  ([active, visEnabled, fps]) => {
+  ([demand, animate, visEnabled, fps]) => {
     const normalizedFps = normalizeFrameRate(fps)
-    setVisualizerDemand('home-constellation', active && visEnabled, normalizedFps)
+    setVisualizerDemand('home-constellation', demand && visEnabled, normalizedFps)
 
-    if (active) {
+    if (animate) {
       runBeatLoop()
+      return
+    }
+
+    if (demand && (isMainScrolling.value || Boolean(props.softPause))) {
+      stopBeatLoop(false)
       return
     }
 
@@ -1445,10 +1509,13 @@ watch(
 
     if (
       !props.isPlaying &&
+      isInViewport.value &&
       hasRemaining &&
       isPageVisible.value &&
       !isLowMemoryMode.value &&
-      !prefersReducedMotion
+      !prefersReducedMotion &&
+      !isMainScrolling.value &&
+      !props.softPause
     ) {
       runBeatLoop()
     } else {
@@ -1462,13 +1529,30 @@ onMounted(() => {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibilityChange)
   }
+  if (typeof IntersectionObserver !== 'undefined' && rootRef.value) {
+    viewportObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (entry) {
+          isInViewport.value = entry.isIntersecting
+        }
+      },
+      { threshold: 0.01 },
+    )
+    viewportObserver.observe(rootRef.value)
+  }
 })
 
 onUnmounted(() => {
   if (typeof document !== 'undefined') {
     document.removeEventListener('visibilitychange', onVisibilityChange)
   }
+  if (viewportObserver) {
+    viewportObserver.disconnect()
+    viewportObserver = null
+  }
   stopBeatLoop(true)
+  lastEmblemTransform = ''
   setVisualizerDemand('home-constellation', false, DEFAULT_FRAME_RATE)
 })
 
@@ -1538,6 +1622,7 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
   max-width: 400px;
   height: 236px;
   margin: 10px auto;
+  contain: layout style;
 }
 
 .constellation-svg {
@@ -1620,7 +1705,6 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
 
 .center-harmonic-emblem {
   transform-origin: 196px 118px;
-  transform: scale(calc(1 + var(--beat-core, 0) * 0.08));
 }
 
 .center-phase-arc {
@@ -1811,8 +1895,6 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
   justify-content: center;
   gap: 2px;
   text-align: center;
-  backdrop-filter: blur(22px) saturate(1.38);
-  -webkit-backdrop-filter: blur(22px) saturate(1.38);
   border: 1px solid var(--border-color);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
@@ -1913,7 +1995,7 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
   background:
     radial-gradient(circle at 30% 25%, rgba(var(--primary-color-rgb), 0.34), transparent 68%),
     var(--glass-sheen),
-    var(--bg-card);
+    var(--surface-elevated);
   border-color: rgba(var(--primary-color-rgb), 0.36);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
@@ -1939,7 +2021,7 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
   background:
     radial-gradient(circle at 35% 25%, rgba(var(--accent-color-rgb), 0.32), transparent 70%),
     var(--glass-sheen),
-    var(--bg-card);
+    var(--surface-elevated);
   border-color: rgba(var(--accent-color-rgb), 0.34);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
@@ -1951,7 +2033,7 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
   background:
     radial-gradient(circle at 30% 25%, rgba(var(--primary-color-rgb), 0.18), transparent 72%),
     var(--glass-sheen),
-    var(--bg-card);
+    var(--surface-elevated);
 }
 
 .planet-icon-badge {
@@ -2034,8 +2116,7 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
   align-items: center;
   padding: 2px;
   border-radius: 999px;
-  background: rgba(var(--bg-primary-rgb), 0.48);
-  backdrop-filter: blur(8px);
+  background: rgba(var(--bg-primary-rgb), 0.82);
   border: 1px solid rgba(var(--primary-color-rgb), 0.24);
   pointer-events: none;
 }

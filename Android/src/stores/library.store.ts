@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
-import { musicBridge } from '@/services/bridge'
+import { isNativeAndroid, musicBridge } from '@/services/bridge'
 import type {
   AudioFolderInfo,
+  CoverUpdateItem,
   LyricsMatchResult,
   Music,
   MusicQueryParams,
@@ -35,8 +36,22 @@ interface LibraryState {
 }
 
 let scanListenerRegistered = false
+let coverListenerRegistered = false
 let activeLoadPromise: Promise<void> | null = null
+let activeIncrementalSyncPromise: Promise<ScanResult | null> | null = null
+let deferredCoverEnrichTimer: ReturnType<typeof setTimeout> | null = null
 const pendingFavoriteOps = new Map<number, Promise<void>>()
+
+export function resetLibraryStateForTest(): void {
+  scanListenerRegistered = false
+  coverListenerRegistered = false
+  activeLoadPromise = null
+  activeIncrementalSyncPromise = null
+  if (deferredCoverEnrichTimer !== null) {
+    clearTimeout(deferredCoverEnrichTimer)
+    deferredCoverEnrichTimer = null
+  }
+}
 
 function runSerializedFavoriteOp<T>(musicId: number, fn: () => Promise<T>): Promise<T> {
   const prev = pendingFavoriteOps.get(musicId) ?? Promise.resolve()
@@ -101,11 +116,26 @@ export const useLibraryStore = defineStore('library', {
 
   actions: {
     async ensureScanListener() {
-      if (scanListenerRegistered) return
-      scanListenerRegistered = true
-      await musicBridge.plugin.addListener('scanProgress', (progress) => {
-        this.scanProgress = progress
-      })
+      const tasks: Array<Promise<unknown>> = []
+      if (!scanListenerRegistered) {
+        scanListenerRegistered = true
+        tasks.push(
+          musicBridge.plugin.addListener('scanProgress', (progress) => {
+            useLibraryStore().scanProgress = progress
+          }),
+        )
+      }
+      if (!coverListenerRegistered) {
+        coverListenerRegistered = true
+        tasks.push(
+          musicBridge.plugin.addListener('coversUpdated', (payload) => {
+            useLibraryStore()._applyCoverUpdates(payload?.updates ?? [])
+          }),
+        )
+      }
+      if (tasks.length > 0) {
+        await Promise.all(tasks)
+      }
     },
 
     async loadAll() {
@@ -114,25 +144,28 @@ export const useLibraryStore = defineStore('library', {
       activeLoadPromise = (async () => {
         try {
           await this.ensureScanListener()
-          const settingsStore = useSettingsStore()
-          const [musicRes, playlistRes, favRes, recentRes, permRes, folderRes] = await Promise.all([
+          const [musicRes, playlistRes, favRes, recentRes, permRes] = await Promise.all([
             musicBridge.plugin.getAllMusic(),
             musicBridge.plugin.getAllPlaylists(),
             musicBridge.plugin.getFavorites(),
             musicBridge.plugin.getRecentlyPlayed({ limit: 200 }),
             musicBridge.plugin.checkStoragePermission(),
-            musicBridge.plugin.getDeviceAudioFolders({
-              minDurationSec: settingsStore.minScanDuration,
-            }),
           ])
           this.allMusic = musicRes.tracks
           this.playlists = playlistRes.playlists
           this.favorites = favRes.tracks
           this.recentlyPlayed = recentRes.tracks
           this.permissionStatus = permRes
-          this.deviceFolders = folderRes.folders
           this.isLoaded = true
-          void this.validateTracks()
+          if (isNativeAndroid() && this.allMusic.length > 0) {
+            if (deferredCoverEnrichTimer !== null) {
+              clearTimeout(deferredCoverEnrichTimer)
+            }
+            deferredCoverEnrichTimer = setTimeout(() => {
+              deferredCoverEnrichTimer = null
+              void musicBridge.plugin.startCoverEnrichment().catch(() => {})
+            }, 1200)
+          }
         } catch (error) {
           console.error('[Library] loadAll failed:', error)
         } finally {
@@ -150,12 +183,67 @@ export const useLibraryStore = defineStore('library', {
     },
 
     async requestPermission(): Promise<PermissionStatus> {
+      const wasGranted = this.permissionStatus.granted
       const status = await musicBridge.plugin.requestStoragePermission()
       this.permissionStatus = status
-      if (status.granted) {
+      if (status.granted && !wasGranted) {
         await this.refreshFolders()
       }
       return status
+    },
+
+    async syncLibraryIncremental(): Promise<ScanResult | null> {
+      if (this.isScanning) return null
+      if (activeIncrementalSyncPromise) return activeIncrementalSyncPromise
+
+      activeIncrementalSyncPromise = (async () => {
+        await this.ensureScanListener()
+        const settingsStore = useSettingsStore()
+        const showUiProgress = this.allMusic.length === 0
+        if (showUiProgress) {
+          this.isScanning = true
+          this.scanProgress = { current: 0, total: 0, currentFile: '' }
+        }
+        try {
+          const result = await musicBridge.plugin.scanDeviceMusic({
+            includedFolders: settingsStore.includedFolders,
+            minDurationSec: settingsStore.minScanDuration,
+            mode: 'incremental',
+          })
+
+          if (result.unchanged) {
+            this._recomputeInvalidTracks()
+            return result
+          }
+
+          const hasChanges = result.added > 0 || (result.updated ?? 0) > 0
+          if (hasChanges || !this.isLoaded) {
+            const refreshes: Array<Promise<unknown>> = [this.refreshMusic()]
+            if (this.playlists.length > 0) refreshes.push(this.refreshPlaylists())
+            if (this.recentlyPlayed.length > 0) refreshes.push(this.refreshRecentlyPlayed())
+            await Promise.all(refreshes)
+            this.musicMutationVersion++
+            this.lyricsMutationVersion++
+          }
+
+          if (Array.isArray(result.missingIds)) {
+            this._applyMissingTrackIds(result.missingIds)
+          } else {
+            void this.validateTracks()
+          }
+          return result
+        } catch (error) {
+          console.error('[Library] syncLibraryIncremental failed:', error)
+          return null
+        } finally {
+          if (showUiProgress) {
+            this.isScanning = false
+            this.scanProgress = null
+          }
+          activeIncrementalSyncPromise = null
+        }
+      })()
+      return activeIncrementalSyncPromise
     },
 
     async scanDevice(): Promise<ScanResult | null> {
@@ -173,16 +261,29 @@ export const useLibraryStore = defineStore('library', {
         const result = await musicBridge.plugin.scanDeviceMusic({
           includedFolders: settingsStore.includedFolders,
           minDurationSec: settingsStore.minScanDuration,
+          mode: 'full',
         })
-        await Promise.all([
-          this.refreshMusic(),
-          this.refreshFolders(),
-          this.refreshPlaylists(),
-          this.refreshRecentlyPlayed(),
-        ])
-        this.musicMutationVersion++
+        const hasTrackChanges = result.added > 0 || (result.updated ?? 0) > 0
+        const refreshes: Array<Promise<unknown>> = [this.refreshMusic()]
+        if (hasTrackChanges && this.playlists.length > 0) {
+          refreshes.push(this.refreshPlaylists())
+        }
+        if (hasTrackChanges && this.recentlyPlayed.length > 0) {
+          refreshes.push(this.refreshRecentlyPlayed())
+        }
+        if (this.deviceFolders.length > 0) {
+          refreshes.push(this.refreshFolders())
+        }
+        await Promise.all(refreshes)
+        if (hasTrackChanges) {
+          this.musicMutationVersion++
+        }
         this.lyricsMutationVersion++
-        void this.validateTracks()
+        if (Array.isArray(result.missingIds)) {
+          this._applyMissingTrackIds(result.missingIds)
+        } else {
+          void this.validateTracks()
+        }
         return result
       } catch (error) {
         console.error('[Library] scanDevice failed:', error)
@@ -818,24 +919,155 @@ export const useLibraryStore = defineStore('library', {
         .catch(() => {})
     },
 
+    _applyCoverUpdates(updates: CoverUpdateItem[]) {
+      if (!updates || updates.length === 0) return
+      const byId = new Map<number, CoverUpdateItem>()
+      for (const u of updates) {
+        if (u && typeof u.id === 'number') {
+          byId.set(u.id, u)
+        }
+      }
+      if (byId.size === 0) return
+
+      let changed = false
+      const patchList = (list: Music[]) => {
+        for (const item of list) {
+          const upd = byId.get(item.id)
+          if (!upd) continue
+          if (upd.cover_path && item.cover_path !== upd.cover_path) {
+            item.cover_path = upd.cover_path
+            changed = true
+          }
+          if (upd.bitrate !== undefined && upd.bitrate !== null && item.bitrate !== upd.bitrate) {
+            item.bitrate = upd.bitrate
+            changed = true
+          }
+          if (
+            upd.sample_rate !== undefined &&
+            upd.sample_rate !== null &&
+            item.sample_rate !== upd.sample_rate
+          ) {
+            item.sample_rate = upd.sample_rate
+            changed = true
+          }
+        }
+      }
+
+      patchList(this.allMusic)
+      patchList(this.favorites)
+      patchList(this.recentlyPlayed)
+      patchList(this.filteredMusic)
+
+      void import('./player.store')
+        .then(({ usePlayerStore }) => {
+          const playerStore = usePlayerStore()
+          playerStore.patchSongCoversBatch(byId)
+        })
+        .catch(() => {})
+
+      if (changed) {
+        this.musicMutationVersion++
+        const needsPlaylistCover = this.playlists.some((p) => !p.first_cover && p.song_count > 0)
+        if (needsPlaylistCover) {
+          void this.refreshPlaylists().catch(() => {})
+        }
+      }
+    },
+
+    async prioritizeCover(musicId: number): Promise<void> {
+      if (!isNativeAndroid() || musicId <= 0) return
+      try {
+        const { coverPath } = await musicBridge.plugin.prioritizeTrackCover({ id: musicId })
+        if (coverPath) {
+          this._applyCoverUpdates([{ id: musicId, cover_path: coverPath }])
+        }
+      } catch {
+        // Ignore on-demand cover extraction failure
+      }
+    },
+
     async clearCoverCache(): Promise<void> {
       await musicBridge.plugin.clearCoverCache()
+      const clearCover = (list: Music[]) => {
+        for (const item of list) {
+          if (item.cover_path) {
+            item.cover_path = null
+          }
+        }
+      }
+      clearCover(this.allMusic)
+      clearCover(this.favorites)
+      clearCover(this.recentlyPlayed)
+      clearCover(this.filteredMusic)
+      for (const pl of this.playlists) {
+        if (pl.first_cover) {
+          pl.first_cover = null
+        }
+      }
+      void import('./player.store')
+        .then(({ usePlayerStore }) => {
+          const playerStore = usePlayerStore()
+          if (playerStore.currentSong?.cover_path) {
+            playerStore.currentSong = { ...playerStore.currentSong, cover_path: null }
+          }
+          playerStore.queue = playerStore.queue.map((s) =>
+            s.cover_path ? { ...s, cover_path: null } : s,
+          )
+          playerStore.originalQueue = playerStore.originalQueue.map((s) =>
+            s.cover_path ? { ...s, cover_path: null } : s,
+          )
+        })
+        .catch(() => {})
+      this.musicMutationVersion++
+      this.playlistMutationVersion++
+    },
+
+    _getAllKnownUniqueTracks(): Music[] {
+      const trackMap = new Map<number, Music>()
+      for (const m of this.allMusic) trackMap.set(m.id, m)
+      for (const m of this.favorites) trackMap.set(m.id, m)
+      for (const m of this.recentlyPlayed) trackMap.set(m.id, m)
+      return Array.from(trackMap.values())
+    },
+
+    _recomputeInvalidTracks(uniqueTracks?: Music[]) {
+      const settingsStore = useSettingsStore()
+      const included = settingsStore.includedFolders.map((f) => f.toLowerCase())
+      if (included.length === 0) {
+        this.invalidMusicIds = new Set()
+        return
+      }
+      const tracks = uniqueTracks ?? this._getAllKnownUniqueTracks()
+      const invalid = new Set<number>()
+      for (const m of tracks) {
+        if (this.missingFileIds.has(m.id) || !m.folder_path) continue
+        const folderLower = m.folder_path.toLowerCase()
+        const matched = included.some(
+          (f) => folderLower === f || folderLower.startsWith(`${f}/`),
+        )
+        if (!matched) invalid.add(m.id)
+      }
+      this.invalidMusicIds = invalid
+    },
+
+    _applyMissingTrackIds(missingIds: number[]) {
+      this.missingFileIds = new Set(missingIds)
+      this._recomputeInvalidTracks()
     },
 
     async validateTracks() {
       try {
-        const settingsStore = useSettingsStore()
-        const included = settingsStore.includedFolders.map((f) => f.toLowerCase())
-
-        const trackMap = new Map<number, Music>()
-        for (const m of this.allMusic) trackMap.set(m.id, m)
-        for (const m of this.favorites) trackMap.set(m.id, m)
-        for (const m of this.recentlyPlayed) trackMap.set(m.id, m)
-
-        const uniqueTracks = Array.from(trackMap.values())
+        const uniqueTracks = this._getAllKnownUniqueTracks()
         if (uniqueTracks.length === 0) {
           this.invalidMusicIds = new Set()
           this.missingFileIds = new Set()
+          return
+        }
+
+        if (isNativeAndroid()) {
+          const { missingIds } = await musicBridge.plugin.getMissingTrackIds()
+          this.missingFileIds = new Set(missingIds)
+          this._recomputeInvalidTracks(uniqueTracks)
           return
         }
 
@@ -847,23 +1079,15 @@ export const useLibraryStore = defineStore('library', {
 
         const { existsMap } = await musicBridge.plugin.checkTracksExist({ tracks: checkInput })
         const missing = new Set<number>()
-        const invalid = new Set<number>()
-
         for (const m of uniqueTracks) {
           const exists = existsMap[String(m.id)] ?? true
           if (!exists) {
             missing.add(m.id)
-          } else if (included.length > 0 && m.folder_path) {
-            const folderLower = m.folder_path.toLowerCase()
-            const matched = included.some(
-              (f) => folderLower === f || folderLower.startsWith(`${f}/`),
-            )
-            if (!matched) invalid.add(m.id)
           }
         }
 
         this.missingFileIds = missing
-        this.invalidMusicIds = invalid
+        this._recomputeInvalidTracks(uniqueTracks)
       } catch {
         // Ignore validation error
       }

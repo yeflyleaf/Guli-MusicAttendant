@@ -12,7 +12,7 @@
               class="fan-cover"
               :class="`fan-${idx}`"
             >
-              <img :src="url" alt="" loading="lazy" />
+              <img :src="url" alt="" loading="lazy" decoding="async" />
             </div>
           </template>
           <div v-else class="spotlight-fallback">
@@ -246,6 +246,7 @@
                   :src="resolveCoverUrl(item.cover_path) ?? ''"
                   :alt="item.title"
                   loading="lazy"
+                  decoding="async"
                 />
                 <Music2 v-else :size="16" class="cover-fallback" />
               </div>
@@ -420,7 +421,7 @@ watch(keyword, () => {
 })
 
 watch(
-  () => libraryStore.favorites.map((s) => s.id).join(','),
+  () => [libraryStore.musicMutationVersion, libraryStore.favorites.length] as const,
   () => {
     if (libraryStore.favorites.length === 0 && isEditMode.value) {
       isEditMode.value = false

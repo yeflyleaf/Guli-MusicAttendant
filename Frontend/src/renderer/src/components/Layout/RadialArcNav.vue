@@ -367,6 +367,7 @@ onUnmounted(() => {
     stroke: var(--surface-bg-elevated);
     opacity: 0.92;
     filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.44));
+    transition: stroke 0.45s ease;
   }
 
   .arc-inner-hairline {
@@ -559,18 +560,18 @@ onUnmounted(() => {
 
 .radial-arc-nav.is-light {
   .arc-fan-svg .arc-ribbon-bg {
-    stroke: rgba(255, 255, 255, 0.92);
+    stroke: rgba(var(--bg-secondary-rgb), 0.92);
     filter: drop-shadow(0 14px 28px rgba(15, 23, 42, 0.16));
   }
 
   .arc-nav-item {
-    background: rgba(255, 255, 255, 0.85);
-    border-color: rgba(15, 23, 42, 0.08);
+    background: rgba(var(--bg-secondary-rgb), 0.86);
+    border-color: var(--surface-border);
   }
 
   .arc-compass-orb {
-    background: rgba(255, 255, 255, 0.94);
-    border-color: rgba(15, 23, 42, 0.12);
+    background: rgba(var(--bg-secondary-rgb), 0.94);
+    border-color: var(--surface-border);
     box-shadow:
       0 12px 28px -10px rgba(15, 23, 42, 0.22),
       0 0 0 1px rgba(var(--primary-color-rgb), 0.18);

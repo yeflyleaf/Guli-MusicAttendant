@@ -90,7 +90,6 @@
                     <el-icon><Headset /></el-icon>
                   </div>
                 </div>
-                <div class="vinyl-spindle"></div>
               </div>
             </div>
 
@@ -797,8 +796,8 @@ onUnmounted(() => {
     .lyrics-bg-scrim {
       background: radial-gradient(
         circle at 30% 45%,
-        rgba(244, 246, 251, 0.58) 0%,
-        rgba(244, 246, 251, 0.86) 100%
+        rgba(var(--bg-primary-rgb), 0.56) 0%,
+        rgba(var(--bg-primary-rgb), 0.86) 100%
       );
     }
 
@@ -830,7 +829,8 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: radial-gradient(circle at 30% 45%, transparent 0%, rgba(8, 10, 18, 0.55) 100%);
+  background: radial-gradient(circle at 30% 45%, transparent 0%, rgba(var(--bg-primary-rgb), 0.58) 100%);
+  transition: background 0.6s ease;
 }
 
 // ==================== 顶部控制栏 ====================
@@ -1048,6 +1048,8 @@ onUnmounted(() => {
   }
 
   .vinyl-label {
+    position: relative;
+    z-index: 1;
     width: 52%;
     height: 52%;
     border-radius: 50%;
@@ -1069,16 +1071,6 @@ onUnmounted(() => {
       font-size: 46px;
       color: $text-muted;
     }
-  }
-
-  .vinyl-spindle {
-    position: absolute;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: radial-gradient(circle, #f8fafc 0%, #94a3b8 70%, #334155 100%);
-    border: 3px solid rgba(10, 12, 18, 0.85);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   }
 }
 

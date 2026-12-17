@@ -3,11 +3,14 @@ export type RgbTuple = [number, number, number]
 export interface CoverPalette {
   primary: RgbTuple
   secondary: RgbTuple
+  atmosphere: RgbTuple
   primaryHex: string
   secondaryHex: string
+  atmosphereHex: string
 }
 
-const SAMPLE_SIZE = 24
+const SAMPLE_SIZE = 36
+const BUCKET_COUNT = 24
 const MAX_CACHE_SIZE = 120
 const paletteCache = new Map<string, CoverPalette | null>()
 
@@ -114,7 +117,7 @@ interface HueBucket {
 }
 
 function createEmptyBuckets(): HueBucket[] {
-  return Array.from({ length: 12 }, () => ({
+  return Array.from({ length: BUCKET_COUNT }, () => ({
     weight: 0,
     rSum: 0,
     gSum: 0,
@@ -124,7 +127,7 @@ function createEmptyBuckets(): HueBucket[] {
 
 function circularBucketDistance(a: number, b: number): number {
   const diff = Math.abs(a - b)
-  return Math.min(diff, 12 - diff)
+  return Math.min(diff, BUCKET_COUNT - diff)
 }
 
 function bucketAverageRgb(bucket: HueBucket): RgbTuple {
@@ -137,14 +140,16 @@ function bucketAverageRgb(bucket: HueBucket): RgbTuple {
 }
 
 /**
- * Extract primary and harmonizing secondary accent colors from raw RGBA pixel data.
+ * Extract primary, harmonizing secondary, and dominant atmospheric colors from raw RGBA pixel data.
  */
 export function extractPaletteFromPixels(
   data: Uint8ClampedArray,
   isLight: boolean
 ): CoverPalette | null {
   const buckets = createEmptyBuckets()
+  const atmosphereBuckets = createEmptyBuckets()
   let totalVibrantWeight = 0
+  let totalAtmosphereWeight = 0
   let fallbackRSum = 0
   let fallbackGSum = 0
   let fallbackBSum = 0
@@ -166,10 +171,23 @@ export function extractPaletteFromPixels(
       fallbackCount++
     }
 
+    const bucketIdx = Math.min(BUCKET_COUNT - 1, Math.max(0, Math.floor(h * BUCKET_COUNT) % BUCKET_COUNT))
+
+    if (s >= 0.08 && l >= 0.06 && l <= 0.9) {
+      const atmosWeight = (0.55 + Math.min(0.85, s) * 0.65) * (0.45 + (1 - Math.abs(l - 0.48)) * 0.55)
+      const atmosBucket = atmosphereBuckets[bucketIdx]
+      if (atmosBucket) {
+        atmosBucket.weight += atmosWeight
+        atmosBucket.rSum += r * atmosWeight
+        atmosBucket.gSum += g * atmosWeight
+        atmosBucket.bSum += b * atmosWeight
+        totalAtmosphereWeight += atmosWeight
+      }
+    }
+
     if (s < 0.14 || l < 0.08 || l > 0.92) continue
 
     const weight = (0.35 + s * 1.45) * Math.max(0.2, 1 - Math.abs(l - 0.52) * 1.15)
-    const bucketIdx = Math.min(11, Math.max(0, Math.floor(h * 12) % 12))
     const bucket = buckets[bucketIdx]
     if (!bucket) continue
 
@@ -178,6 +196,16 @@ export function extractPaletteFromPixels(
     bucket.gSum += g * weight
     bucket.bSum += b * weight
     totalVibrantWeight += weight
+  }
+
+  let atmosBucketIdx = -1
+  let atmosMaxWeight = 0
+  for (let idx = 0; idx < atmosphereBuckets.length; idx++) {
+    const bucket = atmosphereBuckets[idx]
+    if (bucket && bucket.weight > atmosMaxWeight) {
+      atmosMaxWeight = bucket.weight
+      atmosBucketIdx = idx
+    }
   }
 
   if (totalVibrantWeight < 2.2) {
@@ -191,11 +219,17 @@ export function extractPaletteFromPixels(
     const baseHue = fs < 0.05 ? 0.68 : fh
     const primary = hslToRgb(baseHue, Math.max(0.28, Math.min(0.45, fs + 0.24)), isLight ? 0.42 : 0.62)
     const secondary = hslToRgb((baseHue + 36 / 360) % 1, 0.42, isLight ? 0.44 : 0.64)
+    const atmosphere =
+      atmosBucketIdx !== -1 && totalAtmosphereWeight > 0
+        ? bucketAverageRgb(atmosphereBuckets[atmosBucketIdx]!)
+        : avgRgb
     return {
       primary,
       secondary,
+      atmosphere,
       primaryHex: rgbToHex(primary),
-      secondaryHex: rgbToHex(secondary)
+      secondaryHex: rgbToHex(secondary),
+      atmosphereHex: rgbToHex(atmosphere)
     }
   }
 
@@ -221,7 +255,7 @@ export function extractPaletteFromPixels(
   let secondaryBucketIdx = -1
   let secondaryMaxWeight = 0
   for (let idx = 0; idx < buckets.length; idx++) {
-    if (circularBucketDistance(idx, primaryBucketIdx) < 2) continue
+    if (circularBucketDistance(idx, primaryBucketIdx) < 3) continue
     const bucket = buckets[idx]
     if (bucket && bucket.weight > secondaryMaxWeight) {
       secondaryMaxWeight = bucket.weight
@@ -239,12 +273,18 @@ export function extractPaletteFromPixels(
   }
 
   const secondary = adjustColorForTheme(rawSecondary, isLight)
+  const atmosphere =
+    atmosBucketIdx !== -1 && totalAtmosphereWeight > 0
+      ? bucketAverageRgb(atmosphereBuckets[atmosBucketIdx]!)
+      : rawPrimary
 
   return {
     primary,
     secondary,
+    atmosphere,
     primaryHex: rgbToHex(primary),
-    secondaryHex: rgbToHex(secondary)
+    secondaryHex: rgbToHex(secondary),
+    atmosphereHex: rgbToHex(atmosphere)
   }
 }
 
@@ -260,9 +300,12 @@ function setCachedPalette(key: string, value: CoverPalette | null): void {
   paletteCache.set(key, value)
 }
 
-function loadImage(url: string): Promise<HTMLImageElement | null> {
+function loadImage(url: string, anonymousCrossOrigin = false): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image()
+    if (anonymousCrossOrigin) {
+      img.crossOrigin = 'anonymous'
+    }
     img.decoding = 'async'
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
@@ -271,7 +314,7 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
 }
 
 /**
- * Sample a local album artwork file via Electron IPC data URL (falling back to local-image://)
+ * Sample a local or remote album artwork file via Electron IPC data URL (falling back to local-image://)
  * so the offscreen sampling canvas stays untainted and theme-safe colors can be extracted.
  */
 export async function extractCoverPaletteFromPath(
@@ -282,27 +325,32 @@ export async function extractCoverPaletteFromPath(
     return null
   }
 
-  const cacheKey = `${isLight ? 'L' : 'D'}:${coverPath}`
+  const cacheKey = `v2:${isLight ? 'L' : 'D'}:${coverPath}`
   if (paletteCache.has(cacheKey)) {
     const cached = paletteCache.get(cacheKey) ?? null
     setCachedPalette(cacheKey, cached)
     return cached
   }
 
+  const isRemoteUrl = /^https?:\/\//i.test(coverPath)
   let imageSource: string | null = null
-  try {
-    if (window.electron?.media?.getCoverDataUrl) {
-      imageSource = await window.electron.media.getCoverDataUrl(coverPath)
+  if (isRemoteUrl) {
+    imageSource = coverPath
+  } else {
+    try {
+      if (window.electron?.media?.getCoverDataUrl) {
+        imageSource = await window.electron.media.getCoverDataUrl(coverPath)
+      }
+    } catch {
+      imageSource = null
     }
-  } catch {
-    imageSource = null
+
+    if (!imageSource) {
+      imageSource = `local-image://${coverPath.replace(/\\/g, '/')}`
+    }
   }
 
-  if (!imageSource) {
-    imageSource = `local-image://${coverPath.replace(/\\/g, '/')}`
-  }
-
-  const img = await loadImage(imageSource)
+  const img = await loadImage(imageSource, isRemoteUrl)
   if (!img) {
     setCachedPalette(cacheKey, null)
     return null

@@ -39,6 +39,9 @@
               v-if="coverUrl"
               :src="coverUrl"
               :alt="playerStore.currentSong.title"
+              decoding="async"
+              width="40"
+              height="40"
             />
             <Music2 v-else :size="18" />
             <span class="mini-spindle" aria-hidden="true"></span>

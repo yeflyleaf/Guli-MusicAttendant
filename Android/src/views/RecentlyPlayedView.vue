@@ -63,6 +63,7 @@
           v-if="resolveCoverUrl(topPlayedSong.cover_path)"
           :src="resolveCoverUrl(topPlayedSong.cover_path) ?? ''"
           :alt="topPlayedSong.title"
+          decoding="async"
         />
         <Flame v-else :size="22" />
       </div>
@@ -288,7 +289,7 @@ watch([keyword, sortMode], () => {
 })
 
 watch(
-  () => libraryStore.recentlyPlayed.map((s) => s.id).join(','),
+  () => [libraryStore.musicMutationVersion, libraryStore.recentlyPlayed.length] as const,
   () => {
     if (selectedIds.value.size === 0) return
     const valid = new Set(libraryStore.recentlyPlayed.map((s) => s.id))
