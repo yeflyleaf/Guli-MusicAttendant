@@ -19,9 +19,27 @@ export type LocaleCode = (typeof supportedLocales)[number]['code']
 
 const LOCALE_CODES = new Set<string>(supportedLocales.map((l) => l.code))
 
+const LOCALE_PREFIX_MAP: ReadonlyArray<readonly [string, LocaleCode]> = [
+  ['zh', 'zh-CN'],
+  ['en', 'en-US'],
+  ['ar', 'ar-SA'],
+  ['fr', 'fr-FR'],
+  ['ru', 'ru-RU'],
+  ['es', 'es-ES'],
+]
+
 export function normalizeLocale(value: unknown): LocaleCode {
-  if (typeof value === 'string' && LOCALE_CODES.has(value)) {
-    return value as LocaleCode
+  if (typeof value !== 'string') return 'zh-CN'
+  const trimmed = value.trim()
+  if (!trimmed) return 'zh-CN'
+  if (LOCALE_CODES.has(trimmed)) {
+    return trimmed as LocaleCode
+  }
+  const normalized = trimmed.replace(/_/g, '-').toLowerCase()
+  for (const [prefix, code] of LOCALE_PREFIX_MAP) {
+    if (normalized === prefix || normalized.startsWith(`${prefix}-`)) {
+      return code
+    }
   }
   return 'zh-CN'
 }

@@ -104,24 +104,26 @@
               <Pause v-if="isPlaying" :size="18" />
               <Play v-else :size="18" class="play-nudge" />
             </button>
-            <button
-              type="button"
-              class="ctrl-orb glass-orb"
-              :disabled="!hasPrevious"
-              :aria-label="$t('player.previous')"
-              @click="emit('previous')"
-            >
-              <SkipBack :size="15" />
-            </button>
-            <button
-              type="button"
-              class="ctrl-orb glass-orb"
-              :disabled="!hasNext"
-              :aria-label="$t('player.next')"
-              @click="emit('next')"
-            >
-              <SkipForward :size="15" />
-            </button>
+            <div class="skip-pair" dir="ltr">
+              <button
+                type="button"
+                class="ctrl-orb glass-orb"
+                :disabled="!hasPrevious"
+                :aria-label="$t('player.previous')"
+                @click="emit('previous')"
+              >
+                <SkipBack :size="15" />
+              </button>
+              <button
+                type="button"
+                class="ctrl-orb glass-orb"
+                :disabled="!hasNext"
+                :aria-label="$t('player.next')"
+                @click="emit('next')"
+              >
+                <SkipForward :size="15" />
+              </button>
+            </div>
             <button
               type="button"
               class="ctrl-orb glass-orb fav-orb"
@@ -504,6 +506,12 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   margin-top: 6px;
+}
+
+.skip-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .ctrl-orb {

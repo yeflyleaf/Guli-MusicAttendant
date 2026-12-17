@@ -7,6 +7,7 @@ export default {
     confirm: 'Confirm',
     cancel: 'Cancel',
     save: 'Save',
+    create: 'Create',
     delete: 'Delete',
     edit: 'Edit',
     done: 'Done',
@@ -25,7 +26,21 @@ export default {
     total: 'Total',
     songs: 'songs',
     playlists: 'playlists',
-    favorites: 'favorites'
+    favorites: 'favorites',
+    unknownTrack: 'Unknown Track',
+    unknownArtist: 'Unknown Artist',
+    unknownAlbum: 'Unknown Album'
+  },
+
+  // Relative Time
+  time: {
+    justNow: 'Just now',
+    minutesAgo: '{count}m ago',
+    hoursAgo: '{count}h ago',
+    daysAgo: '{count}d ago',
+    weeksAgo: '{count}w ago',
+    monthsAgo: '{count}mo ago',
+    yearsAgo: '{count}y ago'
   },
 
   // Navigation
@@ -36,7 +51,10 @@ export default {
     recentlyPlayed: 'Recently Played',
     playlists: 'Playlists',
     lyrics: 'Lyrics Stage',
-    settings: 'Settings'
+    settings: 'Settings',
+    primaryNavigation: 'Primary Navigation',
+    discoverMusic: 'Discover Music',
+    myMusic: 'My Music'
   },
 
   // Header
@@ -176,6 +194,8 @@ export default {
     behavior: {
       title: 'Behavior',
       sectionTitle: 'Behavior Settings',
+      playbackAndStartup: 'Playback & Startup',
+      splashStudio: 'Splash Screen',
       rememberPlaybackStatus: 'Playback Status',
       rememberPlaybackStatusDesc: 'Remember playback status after restart (queue, progress, play mode, volume)',
       gaplessPlayback: 'Gapless Playback',
@@ -214,6 +234,8 @@ export default {
     library: {
       title: 'Library',
       sectionTitle: 'Music Folders',
+      openFolder: 'Open Folder',
+      scanProgress: 'Scanning ({current}/{total})',
       addFolder: 'Add Folder',
       scanAll: 'Scan All Folders',
       emptyFolders: 'No music folders added yet',
@@ -231,6 +253,7 @@ export default {
       sectionTitle: 'About',
       appName: 'Guli Music Assistant',
       version: 'Version',
+      versionDesc: 'Current application version',
       description: 'Local music management system, built with Electron + Vue 3 + TypeScript',
       // Contact Us
       contactUs: 'Contact Us',
@@ -346,6 +369,7 @@ export default {
   // Playlist
   playlist: {
     title: 'My Playlists',
+    detailTitle: 'Playlist Details',
     searchPlaceholder: 'Search playlists...',
     createNew: 'Create Playlist',
     noPlaylists: 'No playlists yet',
@@ -356,6 +380,7 @@ export default {
     confirmDelete: 'Are you sure you want to delete playlist "{name}"?',
     deleteSuccess: 'Playlist deleted',
     createSuccess: 'Playlist created',
+    createFailed: 'Failed to create playlist',
     renameSuccess: 'Playlist renamed',
     addToPlaylist: 'Add to Playlist',
     addToPlaylistTitle: 'Add to Playlist',
@@ -444,6 +469,106 @@ export default {
     close: 'Close Lyrics Stage',
     doubleClickFavorite: 'Double-click cover to favorite',
     clickLineToSeek: 'Click to seek'
+  },
+
+  // Custom Sources & Online Search
+  source: {
+    managerTitle: 'Custom Source Manager',
+    emptySources: 'No music sources installed yet',
+    emptySourcesHint: 'Click a button below to import a custom source',
+    allowUpdatePopup: 'Allow update notification popups',
+    securityWarning: 'Note: Although the script runtime environment is isolated as much as possible, importing malicious scripts may still affect your system. Please import with caution.',
+    onlineImport: 'Import from URL',
+    localImport: 'Import Local File',
+    sourceUrl: 'Source URL',
+    sourceUrlPlaceholder: 'Enter the URL of the source script',
+    importBtn: 'Import',
+    urlRequired: 'Please enter a source URL',
+    importing: 'Importing source...',
+    loadFailed: 'Failed to load sources',
+    importFailed: 'Import failed',
+    noFileSelected: 'No file selected',
+    readFileFailed: 'Failed to read file content',
+    fetchUrlFailed: 'Failed to fetch content from URL',
+    keywordRequired: 'Please enter a search keyword',
+    noAvailableSources: 'No available music sources; please import a source script first',
+    selectSourceRequired: 'Please select a music source',
+    searchFailed: 'Search failed',
+    playUrlFailed: 'Unable to retrieve playback URL',
+    downloadFailed: 'Download failed'
+  },
+
+  // Splash Screens
+  splash: {
+    cosmic: {
+      step1: 'Initializing engine...',
+      step2: 'Connecting to starlink network...',
+      step3: 'Loading music library...',
+      step4: 'Preparing for launch...'
+    },
+    abyss: {
+      step1: 'Initializing abyssal engine...',
+      step2: 'Connecting bioluminescent grid...',
+      step3: 'Loading audio sonar...',
+      step4: 'Preparing deep dive...'
+    },
+    brass: {
+      step1: 'Starting difference engine...',
+      step2: 'Calibrating chronometer...',
+      step3: 'Injecting steam pressure...',
+      step4: 'Gear train ready...'
+    },
+    chronos: {
+      step1: 'Fragmenting time...',
+      step2: 'Bending reality...',
+      step3: 'Crossing the rift...',
+      step4: 'Emerging...'
+    },
+    cyber: {
+      loading: 'INITIALIZING NEURAL LINK',
+      accessGranted: 'ACCESS GRANTED',
+      systemBreach: 'SYSTEM BREACH'
+    },
+    emerald: {
+      step1: 'Awakening the forest...',
+      step2: 'Listening to nature...',
+      step3: 'Connecting lifelines...',
+      step4: 'Preparing to depart...'
+    },
+    ethereal: {
+      step1: 'Initializing dimensions...',
+      step2: 'Calculating fractals...',
+      step3: 'Rendering geometry...',
+      step4: 'Ready'
+    },
+    molten: {
+      step1: 'Forging core engine...',
+      step2: 'Smelting audio modules...',
+      step3: 'Releasing magma energy...',
+      step4: 'Preparing rebirth...'
+    },
+    sanctum: {
+      step1: 'Deciphering ancient runes...',
+      step2: 'Awakening dormant lore...',
+      step3: 'Linking arcane network...',
+      step4: 'Sealing the pact...'
+    },
+    silicon: {
+      step1: 'Initializing core...',
+      step2: 'Loading modules...',
+      step3: 'Compiling assets...',
+      step4: 'Build succeeded',
+      loginSuccess: 'login successful'
+    },
+    prism: {
+      step1: 'Initializing aurora engine...',
+      step2: 'Calibrating crystal resonance...',
+      step3: 'Connecting boreal network...',
+      step4: 'Preparing warp transit...'
+    },
+    sakura: {
+      preparing: 'Preparing'
+    }
   },
 
   // Language Names

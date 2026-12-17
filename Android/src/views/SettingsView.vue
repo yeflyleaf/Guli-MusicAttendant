@@ -330,7 +330,7 @@
     <section class="settings-group glass">
       <div class="group-header">
         <AudioWaveform :size="16" class="group-icon" />
-        <h2 class="group-title">{{ $t('settings.appearance.visualization') }}</h2>
+        <h2 class="group-title">{{ $t('settings.appearance.languageAndAudioTitle') }}</h2>
       </div>
 
       <!-- Language Pills -->
@@ -356,8 +356,8 @@
       <!-- Font Size -->
       <div class="setting-block">
         <div class="row-label-inline">
-          <span>{{ $t('settings.appearance.fontSizeDisplay', { size: fontSize }) }}</span>
-          <span class="val-pill">{{ fontSize }}px</span>
+          <span>{{ $t('settings.appearance.fontSize') }}</span>
+          <span class="val-pill">{{ $t('settings.appearance.pxValue', { size: fontSize }) }}</span>
         </div>
         <span class="row-desc">{{ $t('settings.appearance.fontSizeDesc') }}</span>
         <input
@@ -371,7 +371,7 @@
         />
       </div>
 
-      <!-- Visualizer Enable & 6 Styles -->
+      <!-- Visualizer Enable -->
       <div class="setting-row">
         <div class="row-label">
           <span>{{ $t('settings.appearance.visualizerEnabled') }}</span>
@@ -383,25 +383,6 @@
           :checked="settingsStore.visualizerEnabled"
           @change="toggleSetting('visualizerEnabled', ($event.target as HTMLInputElement).checked)"
         />
-      </div>
-
-      <div v-if="settingsStore.visualizerEnabled" class="setting-block">
-        <div class="row-label">
-          <span>{{ $t('settings.appearance.visualizerStyle') }}</span>
-          <span class="row-desc">{{ $t('settings.appearance.visualizerStyleDesc') }}</span>
-        </div>
-        <div class="pill-wrap">
-          <button
-            v-for="vs in visStyleItems"
-            :key="vs.value"
-            type="button"
-            class="choice-pill"
-            :class="{ active: visStyle === vs.value }"
-            @click="selectVisStyle(vs.value)"
-          >
-            {{ $t(vs.labelKey) }}
-          </button>
-        </div>
       </div>
 
       <!-- Frame Rate -->
@@ -723,6 +704,14 @@
 
       <div class="setting-row">
         <div class="row-label">
+          <span>{{ $t('settings.about.version') }}</span>
+          <span class="row-desc">{{ $t('settings.about.versionDesc') }}</span>
+        </div>
+        <span class="meta-val version-pill" dir="ltr">{{ appVersion }}</span>
+      </div>
+
+      <div class="setting-row">
+        <div class="row-label">
           <span>{{ $t('settings.about.author') }}</span>
           <span class="row-desc">{{ $t('settings.about.authorDesc') }}</span>
         </div>
@@ -805,7 +794,6 @@ import {
   type SplashTheme,
   type SurfaceStyle,
   type Theme,
-  type VisualizerStyle,
 } from '@/types/settings'
 import { formatDuration } from '@/utils/format'
 
@@ -819,6 +807,7 @@ const { t } = useI18n()
 const isNative = computed(() => isNativeAndroid())
 const isMatchingLyrics = ref(false)
 const brandIconUrl = `${import.meta.env.BASE_URL}app-icon.png`
+const appVersion = __APP_VERSION__.startsWith('v') ? __APP_VERSION__ : `v${__APP_VERSION__}`
 
 interface PalettePreviewItem {
   value: AccentPalette
@@ -919,15 +908,6 @@ const surfaceItems: ReadonlyArray<{ value: SurfaceStyle; labelKey: string }> = [
   { value: 'editorial', labelKey: 'settings.appearance.surfaceEditorial' },
 ]
 
-const visStyleItems: ReadonlyArray<{ value: VisualizerStyle; labelKey: string }> = [
-  { value: 'bars', labelKey: 'settings.appearance.styleBars' },
-  { value: 'wave', labelKey: 'settings.appearance.styleWave' },
-  { value: 'spectrum', labelKey: 'settings.appearance.styleSpectrum' },
-  { value: 'mirror', labelKey: 'settings.appearance.styleMirror' },
-  { value: 'mountain', labelKey: 'settings.appearance.styleMountain' },
-  { value: 'orbit', labelKey: 'settings.appearance.styleOrbit' },
-]
-
 const splashOptions: ReadonlyArray<{ value: SplashTheme; labelKey: string }> = [
   { value: 'cosmic', labelKey: 'settings.behavior.splashThemeCosmic' },
   { value: 'emerald', labelKey: 'settings.behavior.splashThemeEmerald' },
@@ -957,7 +937,6 @@ const frameRateOptions: ReadonlyArray<{ value: FrameRateOption; tierKey: string 
 const selectedLang = ref<string>(settingsStore.language)
 const fontSize = ref<number>(settingsStore.fontSize)
 const ambientIntensity = ref<number>(settingsStore.ambientIntensity)
-const visStyle = ref<VisualizerStyle>(settingsStore.visualizationStyle)
 const frameRate = ref<FrameRateOption>(settingsStore.visualizationFrameRate)
 const splashTheme = ref<SplashTheme>(settingsStore.splashTheme)
 const minDuration = ref<number>(settingsStore.minScanDuration)
@@ -973,7 +952,6 @@ watch(
     selectedLang.value = settingsStore.language
     fontSize.value = settingsStore.fontSize
     ambientIntensity.value = settingsStore.ambientIntensity
-    visStyle.value = settingsStore.visualizationStyle
     frameRate.value = settingsStore.visualizationFrameRate
     splashTheme.value = settingsStore.splashTheme
     minDuration.value = settingsStore.minScanDuration
@@ -1081,12 +1059,6 @@ const selectLanguage = (code: LocaleCode) => {
 }
 
 const onFontSizeChange = () => settingsStore.saveSettings({ fontSize: fontSize.value })
-
-const selectVisStyle = (style: VisualizerStyle) => {
-  visStyle.value = style
-  void triggerLightHaptic()
-  void settingsStore.saveSettings({ visualizationStyle: style })
-}
 
 const selectFrameRate = (fps: FrameRateOption) => {
   frameRate.value = fps
@@ -1910,6 +1882,19 @@ onMounted(() => {
 .meta-val {
   font-size: $font-size-sm;
   color: $text-secondary;
+
+  &.version-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+    letter-spacing: 0.02em;
+    background: rgba(var(--primary-color-rgb), 0.14);
+    border: 1px solid rgba(var(--primary-color-rgb), 0.28);
+    color: $primary-color;
+    flex-shrink: 0;
+  }
 }
 
 .lyrics-folders-block {

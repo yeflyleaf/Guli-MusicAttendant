@@ -142,13 +142,13 @@
 
           <!-- 曲目元信息与快捷控制 -->
           <div class="track-meta">
-            <h2 class="track-title" :title="playerStore.currentSong.title">
-              {{ playerStore.currentSong.title }}
+            <h2 class="track-title" :title="formatTrackTitle(playerStore.currentSong.title)">
+              {{ formatTrackTitle(playerStore.currentSong.title) }}
             </h2>
             <div class="track-sub">
-              <span class="artist-name">{{ playerStore.currentSong.artist }}</span>
+              <span class="artist-name">{{ formatArtist(playerStore.currentSong.artist) }}</span>
               <span v-if="playerStore.currentSong.album" class="album-pill">
-                {{ playerStore.currentSong.album }}
+                {{ formatAlbum(playerStore.currentSong.album) }}
               </span>
             </div>
 
@@ -184,8 +184,8 @@
         <!-- 右侧同步歌词流 -->
         <section class="lyrics-stage">
           <div v-if="stageStyle === 'minimal'" class="minimal-header">
-            <h2 class="track-title">{{ playerStore.currentSong.title }}</h2>
-            <p class="track-artist">{{ playerStore.currentSong.artist }}</p>
+            <h2 class="track-title">{{ formatTrackTitle(playerStore.currentSong.title) }}</h2>
+            <p class="track-artist">{{ formatArtist(playerStore.currentSong.artist) }}</p>
           </div>
 
           <div
@@ -250,7 +250,7 @@ import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import type { LyricsStageStyle } from '@/types/settings'
-import { formatDuration } from '@/utils/format'
+import { formatAlbum, formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
 import { parseLrc, type LyricLine } from '@/utils/lrc-parser'
 import {
   ArrowDown,
@@ -785,7 +785,7 @@ onUnmounted(() => {
   }
 
   &.dock-orbital {
-    padding-bottom: 136px;
+    padding-bottom: 45px;
   }
 
   &.is-light {

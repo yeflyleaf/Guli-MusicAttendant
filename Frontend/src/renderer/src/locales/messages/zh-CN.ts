@@ -7,6 +7,7 @@ export default {
     confirm: '确定',
     cancel: '取消',
     save: '保存',
+    create: '创建',
     delete: '删除',
     edit: '编辑',
     done: '完成',
@@ -25,7 +26,21 @@ export default {
     total: '共',
     songs: '首歌曲',
     playlists: '个歌单',
-    favorites: '首收藏'
+    favorites: '首收藏',
+    unknownTrack: '未知曲目',
+    unknownArtist: '未知歌手',
+    unknownAlbum: '未知专辑'
+  },
+
+  // 相对时间
+  time: {
+    justNow: '刚刚',
+    minutesAgo: '{count}分钟前',
+    hoursAgo: '{count}小时前',
+    daysAgo: '{count}天前',
+    weeksAgo: '{count}周前',
+    monthsAgo: '{count}个月前',
+    yearsAgo: '{count}年前'
   },
 
   // 导航菜单
@@ -36,7 +51,10 @@ export default {
     recentlyPlayed: '最近播放',
     playlists: '我的歌单',
     lyrics: '歌词舞台',
-    settings: '设置'
+    settings: '设置',
+    primaryNavigation: '主导航',
+    discoverMusic: '发现音乐',
+    myMusic: '我的音乐'
   },
 
   // 标题栏
@@ -176,6 +194,8 @@ export default {
     behavior: {
       title: '行为',
       sectionTitle: '行为设置',
+      playbackAndStartup: '播放与启动',
+      splashStudio: '开屏过场动画',
       rememberPlaybackStatus: '播放状态',
       rememberPlaybackStatusDesc: '重启后记住上一次的播放状态（队列、进度、播放模式、音量）',
       gaplessPlayback: '无缝播放',
@@ -214,6 +234,8 @@ export default {
     library: {
       title: '音乐库',
       sectionTitle: '音乐文件夹',
+      openFolder: '打开文件夹',
+      scanProgress: '正在扫描 ({current}/{total})',
       addFolder: '添加文件夹',
       scanAll: '扫描所有文件夹',
       emptyFolders: '暂未添加音乐文件夹',
@@ -231,6 +253,7 @@ export default {
       sectionTitle: '关于',
       appName: '故里音乐助手',
       version: '版本',
+      versionDesc: '当前应用程序版本',
       description: '本地音乐管理系统，基于 Electron + Vue 3 + TypeScript 构建',
       // 联系我们
       contactUs: '联系我们',
@@ -346,6 +369,7 @@ export default {
   // 歌单
   playlist: {
     title: '我的歌单',
+    detailTitle: '歌单详情',
     searchPlaceholder: '搜索歌单...',
     createNew: '新建歌单',
     noPlaylists: '暂无歌单',
@@ -356,6 +380,7 @@ export default {
     confirmDelete: '确定要删除歌单 "{name}" 吗？',
     deleteSuccess: '歌单已删除',
     createSuccess: '歌单创建成功',
+    createFailed: '创建歌单失败',
     renameSuccess: '歌单已重命名',
     addToPlaylist: '添加到歌单',
     addToPlaylistTitle: '添加到歌单',
@@ -444,6 +469,106 @@ export default {
     close: '收起歌词舞台',
     doubleClickFavorite: '双击封面收藏当前曲目',
     clickLineToSeek: '点击跳转至此句'
+  },
+
+  // 自定义源与在线搜索
+  source: {
+    managerTitle: '自定义源管理',
+    emptySources: '暂无已安装的音乐源',
+    emptySourcesHint: '点击下方按钮导入自定义源',
+    allowUpdatePopup: '允许显示更新弹窗',
+    securityWarning: '提示：虽然已经尽可能地隔离了脚本的运行环境，但导入包含恶意行为的脚本仍可能会影响你的系统，请谨慎导入。',
+    onlineImport: '在线导入',
+    localImport: '本地导入',
+    sourceUrl: '源地址',
+    sourceUrlPlaceholder: '请输入源脚本的 URL 地址',
+    importBtn: '导入',
+    urlRequired: '请输入源地址',
+    importing: '正在导入源...',
+    loadFailed: '加载源失败',
+    importFailed: '导入失败',
+    noFileSelected: '未选择文件',
+    readFileFailed: '无法读取文件内容',
+    fetchUrlFailed: '无法从 URL 获取内容',
+    keywordRequired: '请输入搜索关键词',
+    noAvailableSources: '没有可用的音乐源，请先导入源脚本',
+    selectSourceRequired: '请选择一个音乐源',
+    searchFailed: '搜索失败',
+    playUrlFailed: '无法获取播放链接',
+    downloadFailed: '下载失败'
+  },
+
+  // 开屏动画
+  splash: {
+    cosmic: {
+      step1: '正在初始化引擎...',
+      step2: '连接星际网络...',
+      step3: '加载音乐库...',
+      step4: '准备启航...'
+    },
+    abyss: {
+      step1: '初始化深海引擎...',
+      step2: '连接生物光网络...',
+      step3: '加载音频声呐...',
+      step4: '准备深渊潜航...'
+    },
+    brass: {
+      step1: '启动差分机引擎...',
+      step2: '校准计时装置...',
+      step3: '注入蒸汽动力...',
+      step4: '齿轮组准备就绪...'
+    },
+    chronos: {
+      step1: '解析时间碎片...',
+      step2: '折叠时空维度...',
+      step3: '穿越裂隙边界...',
+      step4: '正在浮现...'
+    },
+    cyber: {
+      loading: '正在初始化神经连接',
+      accessGranted: '访问已授权',
+      systemBreach: '系统突破'
+    },
+    emerald: {
+      step1: '正在唤醒森林...',
+      step2: '聆听自然之声...',
+      step3: '连接生命之脉...',
+      step4: '准备启程...'
+    },
+    ethereal: {
+      step1: '初始化维度空间...',
+      step2: '计算分形结构...',
+      step3: '渲染几何矩阵...',
+      step4: '准备就绪'
+    },
+    molten: {
+      step1: '锻造核心引擎...',
+      step2: '熔炼音频模块...',
+      step3: '释放熔岩能量...',
+      step4: '准备毁灭重生...'
+    },
+    sanctum: {
+      step1: '解读古老符文...',
+      step2: '唤醒沉睡的知识...',
+      step3: '连接魔法网络...',
+      step4: '准备签订契约...'
+    },
+    silicon: {
+      step1: '初始化核心...',
+      step2: '加载系统模块...',
+      step3: '编译运行资源...',
+      step4: '构建完成',
+      loginSuccess: '登录成功'
+    },
+    prism: {
+      step1: '初始化极光引擎...',
+      step2: '校准冰晶频率...',
+      step3: '连接北极光网络...',
+      step4: '准备跃迁传送...'
+    },
+    sakura: {
+      preparing: '准备中'
+    }
   },
 
   // 语言名称

@@ -93,26 +93,17 @@
 
       <!-- Center Stage -->
       <div class="player-stage">
-        <!-- Artwork & Visualizer -->
+        <!-- Artwork Stage -->
         <div
           v-show="playerStore.playerTab === 'artwork'"
           class="artwork-stage"
         >
           <div
-            ref="stageRef"
             class="stage-visual-wrap"
             :class="[`stage-${settingsStore.playerStageStyle}`, { 'is-swiping': isSwipeDragging }]"
             :style="artworkSwipeStyle"
             @click="onArtworkTap"
           >
-            <!-- Orbit Visualizer Ring behind Vinyl/Halo -->
-            <canvas
-              v-if="showOrbitOnCenter"
-              ref="visualizerCanvas"
-              class="visualizer-canvas is-orbit-center"
-              @click.stop="handleCycleVisualizer"
-            ></canvas>
-
             <!-- Morphology 1: Vinyl Turntable -->
             <div v-if="settingsStore.playerStageStyle === 'vinyl'" class="vinyl-turntable">
               <div class="vinyl-aura-glow" aria-hidden="true"></div>
@@ -236,19 +227,6 @@
             <span class="live-dot" aria-hidden="true"></span>
             <span class="live-text truncate">{{ activeLyricText }}</span>
           </button>
-
-          <!-- Linear / Poster-slot Visualizer -->
-          <div
-            v-if="settingsStore.visualizerEnabled && !showOrbitOnCenter"
-            class="visualizer-tap-wrap"
-            @click.stop="handleCycleVisualizer"
-          >
-            <canvas
-              ref="visualizerCanvas"
-              class="visualizer-canvas"
-              :class="{ 'is-orbit-slot': settingsStore.visualizationStyle === 'orbit' }"
-            ></canvas>
-          </div>
         </div>
 
         <!-- Synced / Local Lyrics -->
@@ -273,16 +251,17 @@
                 <button
                   type="button"
                   class="offset-btn"
-                  :aria-label="$t('lyrics.offsetLabel')"
+                  :aria-label="$t('lyrics.offsetDecrease')"
                   @click="adjustLyricsOffset(-500)"
                 >
-                  -0.5s
+                  {{ $t('lyrics.offsetSeconds', { value: '-0.5' }) }}
                 </button>
                 <button
                   type="button"
                   class="offset-val"
                   :class="{ modified: lyricsOffsetMs !== 0 }"
-                  :title="$t('lyrics.offsetReset')"
+                  :title="$t('lyrics.offsetResetHint')"
+                  :aria-label="$t('lyrics.offsetResetHint')"
                   @click="resetLyricsOffset"
                 >
                   {{ formattedOffset }}
@@ -290,10 +269,10 @@
                 <button
                   type="button"
                   class="offset-btn"
-                  :aria-label="$t('lyrics.offsetLabel')"
+                  :aria-label="$t('lyrics.offsetIncrease')"
                   @click="adjustLyricsOffset(500)"
                 >
-                  +0.5s
+                  {{ $t('lyrics.offsetSeconds', { value: '+0.5' }) }}
                 </button>
               </div>
               <button
@@ -431,7 +410,7 @@
           <span class="time-label">{{ formatDuration(playerStore.duration) }}</span>
         </div>
 
-        <div class="primary-controls">
+        <div class="primary-controls" dir="ltr">
           <button
             type="button"
             class="icon-btn"
@@ -608,28 +587,18 @@ import { useI18n } from 'vue-i18n'
 import CassetteStage from '@/components/Player/CassetteStage.vue'
 import LiquidOrbStage from '@/components/Player/LiquidOrbStage.vue'
 import WaveformScrubber from '@/components/Player/WaveformScrubber.vue'
-import { latestVisualizerFrame, setVisualizerDemand } from '@/composables/useAudioEngine'
 import { showConfirm } from '@/composables/useConfirm'
-import { paletteVersion } from '@/composables/useDynamicTheme'
 import { triggerLightHaptic, triggerMediumHaptic } from '@/composables/useHaptics'
-import { isLowMemoryMode } from '@/composables/useMemoryOptimization'
 import { useOverlaySheets } from '@/composables/useOverlaySheets'
 import { showToast } from '@/composables/useToast'
-import { audioBridge, isNativeAndroid, musicBridge } from '@/services/bridge'
+import { isNativeAndroid, musicBridge } from '@/services/bridge'
 import { resolveCoverUrl } from '@/services/media-url'
 import { useLibraryStore } from '@/stores/library.store'
 import { usePlayerStore } from '@/stores/player.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import type { LyricSource } from '@/types/music'
-import type { PlayerStageStyle, VisualizerStyle } from '@/types/settings'
+import type { PlayerStageStyle } from '@/types/settings'
 import { formatAlbum, formatArtist, formatBitrate, formatDuration } from '@/utils/format'
-import {
-  computeDeltaSeconds,
-  DEFAULT_FRAME_RATE,
-  getFrameIntervalThresholdMs,
-  normalizeFrameRate,
-  scaleSmoothingFactor,
-} from '@/utils/frame-rate'
 import { getCurrentLineIndex, parseLyricsWithMeta, type LyricLine } from '@/utils/lrc-parser'
 
 const emit = defineEmits<{
@@ -645,7 +614,6 @@ const { registerTransientCloser, openLyricsEditor } = useOverlaySheets()
 const { t } = useI18n()
 const isNative = computed(() => isNativeAndroid())
 
-const stageRef = ref<HTMLElement | null>(null)
 const showStarBurst = ref(false)
 let starBurstTimer: ReturnType<typeof setTimeout> | null = null
 let singleTapTimer: ReturnType<typeof setTimeout> | null = null
@@ -721,40 +689,6 @@ const handleCycleStageStyle = async () => {
   void triggerLightHaptic()
   const next = await settingsStore.cyclePlayerStageStyle()
   showToast(t('player.stageSwitched', { style: t(stageLabelKey(next)) }), 'info', 1800)
-}
-
-const showOrbitOnCenter = computed(
-  () =>
-    settingsStore.visualizerEnabled &&
-    settingsStore.visualizationStyle === 'orbit' &&
-    settingsStore.playerStageStyle !== 'poster' &&
-    settingsStore.playerStageStyle !== 'cassette',
-)
-
-const VIS_STYLE_ORDER: readonly VisualizerStyle[] = [
-  'bars',
-  'wave',
-  'spectrum',
-  'mirror',
-  'mountain',
-  'orbit',
-]
-
-const VIS_STYLE_KEYS: Record<VisualizerStyle, string> = {
-  bars: 'settings.appearance.styleBars',
-  wave: 'settings.appearance.styleWave',
-  spectrum: 'settings.appearance.styleSpectrum',
-  mirror: 'settings.appearance.styleMirror',
-  mountain: 'settings.appearance.styleMountain',
-  orbit: 'settings.appearance.styleOrbit',
-}
-
-const handleCycleVisualizer = async () => {
-  void triggerLightHaptic()
-  const idx = VIS_STYLE_ORDER.indexOf(settingsStore.visualizationStyle)
-  const next = VIS_STYLE_ORDER[(idx + 1) % VIS_STYLE_ORDER.length] ?? 'bars'
-  await settingsStore.saveSettings({ visualizationStyle: next })
-  showToast(t('player.visualizerSwitched', { style: t(VIS_STYLE_KEYS[next]) }), 'info', 1600)
 }
 
 const playModeIcon = computed(() => {
@@ -1083,8 +1017,8 @@ const lyricSourceLabel = computed(() => {
 
 const formattedOffset = computed(() => {
   const sec = lyricsOffsetMs.value / 1000
-  if (sec === 0) return '0.0s'
-  return `${sec > 0 ? '+' : ''}${sec.toFixed(1)}s`
+  const value = sec === 0 ? '0.0' : `${sec > 0 ? '+' : ''}${sec.toFixed(1)}`
+  return t('lyrics.offsetSeconds', { value })
 })
 
 const setLyricRef = (el: Element | ComponentPublicInstance | null, idx: number) => {
@@ -1316,429 +1250,8 @@ watch(
   },
 )
 
-// ==================== Canvas Audio Visualizer ====================
-const visualizerCanvas = ref<HTMLCanvasElement | null>(null)
-let visRafId: number | null = null
-
-const VIS_BIN_COUNT = 64
-const VIS_BAR_COUNT = 48
-const ORBIT_BAR_COUNT = 60
-const freqValues = new Float32Array(VIS_BIN_COUNT)
-const waveValues = new Float32Array(VIS_BIN_COUNT).fill(128)
-const peakCaps = new Float32Array(VIS_BAR_COUNT)
-let webFreqBuf: Uint8Array<ArrayBuffer> | null = null
-let webWaveBuf: Uint8Array<ArrayBuffer> | null = null
-let cachedPrimaryRgb = '139, 92, 246'
-let cachedSecondaryRgb = '236, 72, 153'
-let smoothEnergy = 0
-
-function resolveVisualizerPalette() {
-  if (typeof document === 'undefined') return
-  const rootStyles = getComputedStyle(document.documentElement)
-  cachedPrimaryRgb = rootStyles.getPropertyValue('--primary-color-rgb').trim() || '139, 92, 246'
-  cachedSecondaryRgb =
-    rootStyles.getPropertyValue('--accent-color-rgb').trim() ||
-    rootStyles.getPropertyValue('--secondary-color-rgb').trim() ||
-    '236, 72, 153'
-}
-
-function stopVisualizer() {
-  if (visRafId !== null) {
-    cancelAnimationFrame(visRafId)
-    visRafId = null
-  }
-  if (stageRef.value) {
-    stageRef.value.style.setProperty('--audio-energy', '0')
-  }
-}
-
-function drawRoundedTopBar(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  const rad = Math.min(r, w / 2, h / 2)
-  ctx.beginPath()
-  ctx.moveTo(x, y + h)
-  ctx.lineTo(x, y + rad)
-  ctx.quadraticCurveTo(x, y, x + rad, y)
-  ctx.lineTo(x + w - rad, y)
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rad)
-  ctx.lineTo(x + w, y + h)
-  ctx.closePath()
-  ctx.fill()
-}
-
-function sampleVisualizerFrame(dtSec: number): boolean {
-  const analyser = audioBridge.getWebAnalyser()
-  if (playerStore.isPlaying && analyser) {
-    if (!webFreqBuf || webFreqBuf.length !== analyser.frequencyBinCount) {
-      webFreqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
-      webWaveBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
-    }
-    analyser.getByteFrequencyData(webFreqBuf)
-    if (webWaveBuf) {
-      analyser.getByteTimeDomainData(webWaveBuf)
-    }
-
-    const srcLen = webFreqBuf.length
-    for (let i = 0; i < VIS_BIN_COUNT; i++) {
-      const idx = Math.min(srcLen - 1, Math.floor((i / VIS_BIN_COUNT) * srcLen))
-      freqValues[i] = webFreqBuf[idx] ?? 0
-      waveValues[i] = webWaveBuf ? (webWaveBuf[idx] ?? 128) : 128
-    }
-    return true
-  }
-
-  if (
-    playerStore.isPlaying &&
-    latestVisualizerFrame.frequency.length > 0 &&
-    Date.now() - latestVisualizerFrame.updatedAt < 600
-  ) {
-    const fArr = latestVisualizerFrame.frequency
-    const wArr = latestVisualizerFrame.waveform
-    const interpAlpha = scaleSmoothingFactor(0.65, dtSec, 30)
-    for (let i = 0; i < VIS_BIN_COUNT; i++) {
-      const targetFreq = fArr[i] ?? 0
-      const prevFreq = freqValues[i] ?? 0
-      freqValues[i] = prevFreq + (targetFreq - prevFreq) * interpAlpha
-      const targetWave = wArr[i] ?? 128
-      const prevWave = waveValues[i] ?? 128
-      waveValues[i] = prevWave + (targetWave - prevWave) * interpAlpha
-    }
-    return true
-  }
-
-  let hasRemainingEnergy = false
-  const freqDecay = Math.pow(0.86, dtSec * 30)
-  const waveReturnAlpha = scaleSmoothingFactor(0.22, dtSec, 30)
-  for (let i = 0; i < VIS_BIN_COUNT; i++) {
-    const f = (freqValues[i] ?? 0) * freqDecay
-    freqValues[i] = f < 0.5 ? 0 : f
-    const w = waveValues[i] ?? 128
-    waveValues[i] = w + (128 - w) * waveReturnAlpha
-    if (f >= 0.5 || Math.abs((waveValues[i] ?? 128) - 128) > 0.6) {
-      hasRemainingEnergy = true
-    }
-  }
-  return hasRemainingEnergy || playerStore.isPlaying
-}
-
-function drawVisualizer() {
-  stopVisualizer()
-  const canvas = visualizerCanvas.value
-  if (
-    !canvas ||
-    !playerStore.showFullPlayer ||
-    playerStore.playerTab !== 'artwork' ||
-    !settingsStore.visualizerEnabled ||
-    isLowMemoryMode.value
-  ) {
-    return
-  }
-
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-
-  resolveVisualizerPalette()
-
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const rect = canvas.getBoundingClientRect()
-  const isOrbit = settingsStore.visualizationStyle === 'orbit'
-  const fallbackW = isOrbit ? (showOrbitOnCenter.value ? 310 : 88) : 320
-  const fallbackH = isOrbit ? (showOrbitOnCenter.value ? 310 : 88) : 54
-  const cssW = Math.max(76, Math.floor(rect.width || fallbackW))
-  const cssH = Math.max(48, Math.floor(rect.height || fallbackH))
-  canvas.width = Math.floor(cssW * dpr)
-  canvas.height = Math.floor(cssH * dpr)
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-  let lastDraw = 0
-
-  const render = (ts: number) => {
-    if (
-      !playerStore.showFullPlayer ||
-      playerStore.playerTab !== 'artwork' ||
-      !settingsStore.visualizerEnabled ||
-      isLowMemoryMode.value
-    ) {
-      stopVisualizer()
-      return
-    }
-
-    const fps = normalizeFrameRate(settingsStore.visualizationFrameRate)
-    const minInterval = getFrameIntervalThresholdMs(fps)
-    if (lastDraw > 0 && ts - lastDraw < minInterval) {
-      visRafId = requestAnimationFrame(render)
-      return
-    }
-    const dtSec = computeDeltaSeconds(ts, lastDraw, fps)
-    lastDraw = ts
-
-    const keepRunning = sampleVisualizerFrame(dtSec)
-    const w = cssW
-    const h = cssH
-    ctx.clearRect(0, 0, w, h)
-
-    // Update low-frequency energy CSS var for Halo/Vinyl pulse without Vue reactivity churn
-    let bassSum = 0
-    for (let b = 0; b < 8; b++) {
-      bassSum += freqValues[b] ?? 0
-    }
-    const rawEnergy = Math.min(1, bassSum / (8 * 210))
-    const energyAlpha = scaleSmoothingFactor(0.42, dtSec, 30)
-    smoothEnergy += (rawEnergy - smoothEnergy) * energyAlpha
-    if (stageRef.value) {
-      stageRef.value.style.setProperty('--audio-energy', smoothEnergy.toFixed(3))
-    }
-
-    const primaryRgb = cachedPrimaryRgb
-    const secondaryRgb = cachedSecondaryRgb
-    const style = settingsStore.visualizationStyle
-
-    if (style === 'orbit') {
-      const cx = w / 2
-      const cy = h / 2
-      const maxR = Math.min(w, h) * 0.48
-      const innerR = showOrbitOnCenter.value ? maxR * 0.72 : maxR * 0.44
-      const ringThickness = Math.max(8, maxR - innerR)
-
-      ctx.beginPath()
-      ctx.arc(cx, cy, innerR - 2, 0, Math.PI * 2)
-      ctx.strokeStyle = `rgba(${primaryRgb}, ${(0.22 + smoothEnergy * 0.35).toFixed(2)})`
-      ctx.lineWidth = 1.5
-      ctx.stroke()
-
-      ctx.lineCap = 'round'
-      ctx.lineWidth = showOrbitOnCenter.value ? 3 : 2
-      for (let i = 0; i < ORBIT_BAR_COUNT; i++) {
-        const binIdx = Math.min(
-          VIS_BIN_COUNT - 1,
-          Math.floor((i / ORBIT_BAR_COUNT) * VIS_BIN_COUNT),
-        )
-        const amp = (freqValues[binIdx] ?? 0) / 255
-        const len = Math.max(2.5, amp * ringThickness)
-        const angle = (i / ORBIT_BAR_COUNT) * Math.PI * 2 - Math.PI / 2
-        const cosA = Math.cos(angle)
-        const sinA = Math.sin(angle)
-        const x1 = cx + cosA * innerR
-        const y1 = cy + sinA * innerR
-        const x2 = cx + cosA * (innerR + len)
-        const y2 = cy + sinA * (innerR + len)
-
-        const mixT = Math.abs(Math.sin((i / ORBIT_BAR_COUNT) * Math.PI))
-        ctx.strokeStyle =
-          mixT > 0.5
-            ? `rgba(${secondaryRgb}, ${(0.55 + amp * 0.45).toFixed(2)})`
-            : `rgba(${primaryRgb}, ${(0.55 + amp * 0.45).toFixed(2)})`
-        ctx.beginPath()
-        ctx.moveTo(x1, y1)
-        ctx.lineTo(x2, y2)
-        ctx.stroke()
-      }
-    } else if (style === 'wave') {
-      const grad = ctx.createLinearGradient(0, 0, w, 0)
-      grad.addColorStop(0, `rgba(${primaryRgb}, 0.9)`)
-      grad.addColorStop(0.5, `rgba(${secondaryRgb}, 0.95)`)
-      grad.addColorStop(1, `rgba(${primaryRgb}, 0.9)`)
-      ctx.strokeStyle = grad
-      ctx.lineWidth = 2.2
-      ctx.lineJoin = 'round'
-      ctx.lineCap = 'round'
-
-      ctx.beginPath()
-      const pts = VIS_BAR_COUNT
-      for (let i = 0; i < pts; i++) {
-        const binIdx = Math.min(VIS_BIN_COUNT - 1, Math.floor((i / (pts - 1)) * (VIS_BIN_COUNT - 1)))
-        const norm = ((waveValues[binIdx] ?? 128) - 128) / 128
-        const x = (i / (pts - 1)) * w
-        const y = h / 2 + norm * (h * 0.44)
-        if (i === 0) {
-          ctx.moveTo(x, y)
-        } else {
-          const prevBin = Math.min(
-            VIS_BIN_COUNT - 1,
-            Math.floor(((i - 1) / (pts - 1)) * (VIS_BIN_COUNT - 1)),
-          )
-          const prevNorm = ((waveValues[prevBin] ?? 128) - 128) / 128
-          const prevX = ((i - 1) / (pts - 1)) * w
-          const prevY = h / 2 + prevNorm * (h * 0.44)
-          const midX = (prevX + x) / 2
-          const midY = (prevY + y) / 2
-          ctx.quadraticCurveTo(prevX, prevY, midX, midY)
-        }
-      }
-      ctx.stroke()
-    } else if (style === 'spectrum') {
-      const gap = 2
-      const barW = Math.max(2, (w - gap * (VIS_BAR_COUNT - 1)) / VIS_BAR_COUNT)
-      for (let i = 0; i < VIS_BAR_COUNT; i++) {
-        const binIdx = Math.min(VIS_BIN_COUNT - 1, Math.floor((i / VIS_BAR_COUNT) * VIS_BIN_COUNT))
-        const amp = (freqValues[binIdx] ?? 0) / 255
-        const barH = Math.max(2, amp * (h - 6))
-        const hue = Math.round((i / VIS_BAR_COUNT) * 280 + 185) % 360
-        const grad = ctx.createLinearGradient(0, h, 0, h - barH)
-        grad.addColorStop(0, `hsla(${hue}, 82%, 48%, 0.55)`)
-        grad.addColorStop(1, `hsl(${hue}, 92%, 64%)`)
-        ctx.fillStyle = grad
-        const x = i * (barW + gap)
-        drawRoundedTopBar(ctx, x, h - barH, barW, barH, 2)
-
-        const prevCap = peakCaps[i] ?? 0
-        const nextCap = Math.max(barH, prevCap - 48 * dtSec)
-        peakCaps[i] = nextCap
-        if (nextCap > 3) {
-          ctx.fillStyle = `hsla(${hue}, 95%, 78%, 0.92)`
-          ctx.fillRect(x, Math.max(0, h - nextCap - 3), barW, 2)
-        }
-      }
-    } else if (style === 'mirror') {
-      const gap = 2.5
-      const barW = Math.max(2, (w - gap * (VIS_BAR_COUNT - 1)) / VIS_BAR_COUNT)
-      const cy = h / 2
-      ctx.fillStyle = `rgba(${primaryRgb}, 0.3)`
-      ctx.fillRect(0, cy - 0.5, w, 1)
-
-      const upperGrad = ctx.createLinearGradient(0, cy, 0, 0)
-      upperGrad.addColorStop(0, `rgba(${primaryRgb}, 0.65)`)
-      upperGrad.addColorStop(1, `rgba(${secondaryRgb}, 0.98)`)
-
-      const lowerGrad = ctx.createLinearGradient(0, cy, 0, h)
-      lowerGrad.addColorStop(0, `rgba(${primaryRgb}, 0.55)`)
-      lowerGrad.addColorStop(1, `rgba(${secondaryRgb}, 0.25)`)
-
-      for (let i = 0; i < VIS_BAR_COUNT; i++) {
-        const binIdx = Math.min(VIS_BIN_COUNT - 1, Math.floor((i / VIS_BAR_COUNT) * VIS_BIN_COUNT))
-        const amp = (freqValues[binIdx] ?? 0) / 255
-        const halfH = Math.max(1.5, amp * (cy - 3))
-        const x = i * (barW + gap)
-        ctx.fillStyle = upperGrad
-        ctx.fillRect(x, cy - halfH, barW, halfH)
-        ctx.fillStyle = lowerGrad
-        ctx.fillRect(x, cy + 1, barW, halfH)
-      }
-    } else if (style === 'mountain') {
-      const count = 32
-      const pts: Array<{ x: number; y: number }> = []
-      for (let i = 0; i < count; i++) {
-        const binIdx = Math.min(VIS_BIN_COUNT - 1, Math.floor((i / (count - 1)) * (VIS_BIN_COUNT - 1)))
-        const amp = (freqValues[binIdx] ?? 0) / 255
-        pts.push({
-          x: (i / (count - 1)) * w,
-          y: h - 2 - amp * (h * 0.84),
-        })
-      }
-
-      const first = pts[0]
-      const last = pts[pts.length - 1]
-      if (first && last) {
-        const areaGrad = ctx.createLinearGradient(0, 0, 0, h)
-        areaGrad.addColorStop(0, `rgba(${primaryRgb}, 0.6)`)
-        areaGrad.addColorStop(1, `rgba(${secondaryRgb}, 0.06)`)
-
-        ctx.beginPath()
-        ctx.moveTo(0, h)
-        ctx.lineTo(first.x, first.y)
-        for (let i = 1; i < pts.length; i++) {
-          const prev = pts[i - 1]
-          const curr = pts[i]
-          if (prev && curr) {
-            const midX = (prev.x + curr.x) / 2
-            const midY = (prev.y + curr.y) / 2
-            ctx.quadraticCurveTo(prev.x, prev.y, midX, midY)
-          }
-        }
-        ctx.lineTo(last.x, last.y)
-        ctx.lineTo(w, h)
-        ctx.closePath()
-        ctx.fillStyle = areaGrad
-        ctx.fill()
-
-        ctx.beginPath()
-        ctx.moveTo(first.x, first.y)
-        for (let i = 1; i < pts.length; i++) {
-          const prev = pts[i - 1]
-          const curr = pts[i]
-          if (prev && curr) {
-            const midX = (prev.x + curr.x) / 2
-            const midY = (prev.y + curr.y) / 2
-            ctx.quadraticCurveTo(prev.x, prev.y, midX, midY)
-          }
-        }
-        ctx.lineTo(last.x, last.y)
-        ctx.strokeStyle = `rgba(${primaryRgb}, 0.95)`
-        ctx.lineWidth = 2
-        ctx.stroke()
-      }
-    } else {
-      const gap = 2.5
-      const barW = Math.max(2, (w - gap * (VIS_BAR_COUNT - 1)) / VIS_BAR_COUNT)
-      const grad = ctx.createLinearGradient(0, h, 0, 0)
-      grad.addColorStop(0, `rgba(${primaryRgb}, 0.42)`)
-      grad.addColorStop(1, `rgba(${secondaryRgb}, 0.98)`)
-      ctx.fillStyle = grad
-
-      for (let i = 0; i < VIS_BAR_COUNT; i++) {
-        const binIdx = Math.min(VIS_BIN_COUNT - 1, Math.floor((i / VIS_BAR_COUNT) * VIS_BIN_COUNT))
-        const amp = (freqValues[binIdx] ?? 0) / 255
-        const barH = Math.max(2, amp * (h - 4))
-        drawRoundedTopBar(ctx, i * (barW + gap), h - barH, barW, barH, 2.5)
-      }
-    }
-
-    if (keepRunning) {
-      visRafId = requestAnimationFrame(render)
-    } else {
-      visRafId = null
-    }
-  }
-
-  visRafId = requestAnimationFrame(render)
-}
-
-watch(
-  () => [settingsStore.theme, settingsStore.accentPalette, paletteVersion.value] as const,
-  () => {
-    void nextTick(() => resolveVisualizerPalette())
-  },
-  { immediate: true },
-)
-
-watch(
-  () =>
-    [
-      playerStore.showFullPlayer,
-      playerStore.playerTab,
-      playerStore.isPlaying,
-      settingsStore.visualizerEnabled,
-      settingsStore.visualizationFrameRate,
-      settingsStore.visualizationStyle,
-      settingsStore.playerStageStyle,
-      isLowMemoryMode.value,
-    ] as const,
-  async ([show, tab, playing, enabled, fps, _style, _stage, lowMem]) => {
-    const normalizedFps = normalizeFrameRate(fps)
-    const activeNativeCapture = show && tab === 'artwork' && playing && enabled && !lowMem
-    setVisualizerDemand('full-player', activeNativeCapture, normalizedFps)
-
-    if (show && tab === 'artwork' && enabled && !lowMem) {
-      stopVisualizer()
-      await nextTick()
-      drawVisualizer()
-    } else {
-      stopVisualizer()
-    }
-  },
-  { immediate: true },
-)
-
 onUnmounted(() => {
   closeVolumePopover()
-  stopVisualizer()
-  setVisualizerDemand('full-player', false, DEFAULT_FRAME_RATE)
   if (userScrollTimer) clearTimeout(userScrollTimer)
   if (lyricCalibrateTimer) clearTimeout(lyricCalibrateTimer)
   if (starBurstTimer) clearTimeout(starBurstTimer)
@@ -1981,16 +1494,6 @@ onUnmounted(() => {
   }
 }
 
-.visualizer-canvas.is-orbit-center {
-  position: absolute;
-  inset: -12px;
-  width: calc(100% + 24px);
-  height: calc(100% + 24px);
-  max-width: none;
-  pointer-events: auto;
-  z-index: 0;
-}
-
 /* ==================== Stage 1: Vinyl Turntable ==================== */
 .vinyl-turntable {
   position: relative;
@@ -2012,8 +1515,6 @@ onUnmounted(() => {
     rgba(var(--accent-color-rgb), 0.14) 52%,
     transparent 74%
   );
-  transform: scale(calc(1 + var(--audio-energy, 0) * 0.12));
-  transition: transform 0.08s linear;
   pointer-events: none;
 }
 
@@ -2318,25 +1819,6 @@ onUnmounted(() => {
 
 .live-text {
   min-width: 0;
-}
-
-.visualizer-tap-wrap {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.visualizer-canvas {
-  width: 100%;
-  max-width: 340px;
-  height: 52px;
-
-  &.is-orbit-slot {
-    width: 88px;
-    height: 88px;
-    max-width: 88px;
-  }
 }
 
 /* ==================== Lyrics Stage ==================== */

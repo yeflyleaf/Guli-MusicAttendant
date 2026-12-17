@@ -1,6 +1,7 @@
 <template>
-  <!-- 星际巡航动态背景 -->
-  <InterstellarCruiseBackground v-if="showInterstellarBackground" />
+  <el-config-provider :locale="elementLocale">
+    <!-- 星际巡航动态背景 -->
+    <InterstellarCruiseBackground v-if="showInterstellarBackground" />
 
   <!-- 暗夜哥特动态背景 -->
   <GothicSanctuaryBackground v-if="showGothicBackground" />
@@ -135,6 +136,7 @@
       </div>
     </transition>
   </div>
+  </el-config-provider>
 </template>
 
 <script setup lang="ts">
@@ -179,12 +181,23 @@ import Lyrics from '@/views/Lyrics.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { getElementLocale } from './locales'
+import { updateDocumentTitle } from './router'
 
 const route = useRoute()
 const playerStore = usePlayerStore()
 const settingsStore = useSettingsStore()
 const libraryStore = useLibraryStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const elementLocale = computed(() => getElementLocale(locale.value))
+
+watch(
+  () => locale.value,
+  () => {
+    updateDocumentTitle(route)
+  },
+  { immediate: true }
+)
 
 // 全局初始化音频系统（确保无论完整模式还是迷你模式，音频控制都能正常工作）
 useAudio(true)
@@ -494,7 +507,7 @@ window.addEventListener('beforeunload', () => {
 
   &.dock-orbital {
     .app-content {
-      padding-bottom: 168px;
+      padding-bottom: 56px;
 
       &.queue-visible {
         margin-right: 356px;
@@ -574,7 +587,7 @@ html.sugarland .lyrics-overlay {
 }
 
 html.wasteland .lyrics-overlay {
-  background: #1a0f0f;
+  background: #120b0b;
 }
 
 .slide-up-enter-active,

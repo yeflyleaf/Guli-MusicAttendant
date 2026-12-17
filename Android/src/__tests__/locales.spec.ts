@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getLocale, normalizeLocale, setLocale } from '@/locales'
 import arSA from '@/locales/messages/ar-SA'
@@ -77,6 +79,95 @@ describe('i18n locale parity', () => {
     expect(document.documentElement.getAttribute('lang')).toBe('en-US')
     expect(document.documentElement.getAttribute('dir')).toBe('ltr')
     expect(document.title).toBe(enUS.settings.about.appName)
+  })
+
+  it('normalizes BCP-47 and underscore locale variants to supported locales', () => {
+    expect(normalizeLocale('en')).toBe('en-US')
+    expect(normalizeLocale('en-GB')).toBe('en-US')
+    expect(normalizeLocale('fr')).toBe('fr-FR')
+    expect(normalizeLocale('ar-EG')).toBe('ar-SA')
+    expect(normalizeLocale('es-MX')).toBe('es-ES')
+    expect(normalizeLocale('ru')).toBe('ru-RU')
+    expect(normalizeLocale('zh_CN')).toBe('zh-CN')
+    expect(normalizeLocale('zh-Hant')).toBe('zh-CN')
+    expect(normalizeLocale('')).toBe('zh-CN')
+    expect(normalizeLocale(null)).toBe('zh-CN')
+    expect(normalizeLocale('ja-JP')).toBe('zh-CN')
+  })
+
+  it('ensures every static $t/t call in src exists in all locale dictionaries', () => {
+    const srcDir = path.resolve(process.cwd(), 'src')
+    const walkFiles = (dir: string, acc: string[] = []): string[] => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+          if (entry.name === '__tests__') continue
+          walkFiles(fullPath, acc)
+        } else if (
+          (entry.name.endsWith('.vue') || entry.name.endsWith('.ts')) &&
+          !fullPath.includes(path.join('locales', 'messages'))
+        ) {
+          acc.push(fullPath)
+        }
+      }
+      return acc
+    }
+
+    const usedKeys = new Set<string>()
+    const callPattern = /(?:^|[^\w.$])(?:\$t|t)\(\s*(['"`])([a-zA-Z0-9_.-]+)\1/g
+    for (const file of walkFiles(srcDir)) {
+      const content = fs.readFileSync(file, 'utf8')
+      let match: RegExpExecArray | null
+      while ((match = callPattern.exec(content)) !== null) {
+        const key = match[2]
+        if (key && key.includes('.')) {
+          usedKeys.add(key)
+        }
+      }
+    }
+
+    expect(usedKeys.size).toBeGreaterThan(0)
+    for (const key of usedKeys) {
+      expect(baseMap.has(key), `Missing i18n key "${key}" in locale dictionaries`).toBe(true)
+    }
+  })
+
+  it('keeps distinct terminology for queue vs playlist in Arabic', () => {
+    expect(arSA.player.playQueue).not.toBe(arSA.playlist.title)
+    expect(arSA.player.addToQueue).not.toBe(arSA.playlist.addToPlaylist)
+  })
+
+  it('keeps Android native strings.xml and locales_config.xml complete for all 6 locales', () => {
+    const resDir = path.resolve(process.cwd(), 'android', 'app', 'src', 'main', 'res')
+    const stringDirs = [
+      'values',
+      'values-zh-rCN',
+      'values-ar',
+      'values-es',
+      'values-fr',
+      'values-ru',
+    ]
+    const requiredKeys = [
+      'app_name',
+      'title_activity_main',
+      'unknown_title',
+      'unknown_artist',
+      'unknown_album',
+    ]
+
+    for (const dir of stringDirs) {
+      const xml = fs.readFileSync(path.join(resDir, dir, 'strings.xml'), 'utf8')
+      for (const key of requiredKeys) {
+        const match = xml.match(new RegExp(`<string\\s+name="${key}"[^>]*>([^<]+)</string>`))
+        expect(match, `Missing <string name="${key}"> in ${dir}/strings.xml`).not.toBeNull()
+        expect(match?.[1]?.trim().length ?? 0).toBeGreaterThan(0)
+      }
+    }
+
+    const localesConfig = fs.readFileSync(path.join(resDir, 'xml', 'locales_config.xml'), 'utf8')
+    for (const code of Object.keys(locales)) {
+      expect(localesConfig).toContain(`android:name="${code}"`)
+    }
   })
 
   it.each([

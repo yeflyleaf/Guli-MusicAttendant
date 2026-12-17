@@ -31,7 +31,22 @@ export function setupSettingsIpc(): void {
     } else {
       strValue = String(value)
     }
-    return settingRepo.setSetting(key, strValue)
+    const result = settingRepo.setSetting(key, strValue)
+
+    if (result && key === 'language') {
+      import('../services/tray.service').then(({ updateTrayMenu }) => {
+        updateTrayMenu()
+      })
+    } else if (
+      result &&
+      (key === 'showTrayIcon' || key === 'minimizeToTray' || key === 'closeToTray')
+    ) {
+      import('../services/tray.service').then(({ updateTrayFromSettings }) => {
+        updateTrayFromSettings()
+      })
+    }
+
+    return result
   })
 
   // 批量设置
@@ -42,6 +57,11 @@ export function setupSettingsIpc(): void {
     if ('showTrayIcon' in settings || 'minimizeToTray' in settings || 'closeToTray' in settings) {
       import('../services/tray.service').then(({ updateTrayFromSettings }) => {
         updateTrayFromSettings()
+      })
+    }
+    if ('language' in settings) {
+      import('../services/tray.service').then(({ updateTrayMenu }) => {
+        updateTrayMenu()
       })
     }
 
@@ -71,6 +91,10 @@ export function setupSettingsIpc(): void {
     // 同时清空音乐库，因为音乐文件夹设置已被重置
     if (success) {
       musicRepo.deleteAllMusic()
+      import('../services/tray.service').then(({ updateTrayFromSettings, updateTrayMenu }) => {
+        updateTrayFromSettings()
+        updateTrayMenu()
+      })
       console.log('[Settings] Settings reset and music library cleared')
     }
 

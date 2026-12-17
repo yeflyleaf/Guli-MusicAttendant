@@ -148,7 +148,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -165,13 +167,20 @@ const splashContainer = ref<HTMLElement | null>(null)
 const botanicalContainer = ref<HTMLElement | null>(null)
 const crystalPanel = ref<HTMLElement | null>(null)
 
+const { t, locale } = useI18n()
+
 // 应用名称
-const appNameChars = '故里音乐助手'.split('')
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 
 // 加载文字
-const loadingTexts = ['正在唤醒森林...', '聆听自然之声...', '连接生命之脉...', '准备启程...']
+const loadingTextKeys = [
+  'splash.emerald.step1',
+  'splash.emerald.step2',
+  'splash.emerald.step3',
+  'splash.emerald.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let animationFrameId: number | null = null
@@ -437,7 +446,7 @@ onMounted(async () => {
 
   // 加载文字轮换
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 1000)
 
   // 露水效果
@@ -1416,6 +1425,10 @@ $crystal-green: rgba(20, 50, 30, 0.5);
   font-weight: 800;
   margin-bottom: 40px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   gap: 4px;
   font-family: 'Noto Serif SC', 'Merriweather', serif;
   perspective: 1000px;

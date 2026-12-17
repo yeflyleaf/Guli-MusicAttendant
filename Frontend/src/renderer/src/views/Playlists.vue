@@ -100,8 +100,8 @@
       <div class="empty-orb">
         <el-icon class="empty-icon"><Tickets /></el-icon>
       </div>
-      <h3>{{ $t('playlist.noPlaylists') }}</h3>
-      <el-button type="primary" size="large" @click="handleCreatePlaylist">
+      <h3>{{ localSearchKeyword ? $t('playlist.noSearchResult') : $t('playlist.noPlaylists') }}</h3>
+      <el-button v-if="!localSearchKeyword" type="primary" size="large" @click="handleCreatePlaylist">
         <el-icon><Plus /></el-icon>
         {{ $t('playlist.createNew') }}
       </el-button>
@@ -207,7 +207,7 @@ const confirmCreatePlaylist = async () => {
     showCreateDialog.value = false
     router.push(`/playlist/${id}`)
   } else {
-    ElMessage.error(t('common.error'))
+    ElMessage.error(t('playlist.createFailed'))
   }
 }
 

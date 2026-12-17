@@ -2,6 +2,7 @@
  * 音乐源状态管理
  * 管理自定义音乐源的加载、导入和切换
  */
+import { i18n } from '@/locales'
 import type { ImportResult, MusicSource } from '@/types/source'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -56,7 +57,7 @@ export const useSourceStore = defineStore('source', () => {
       }
     } catch (err) {
       console.error('[SourceStore] Failed to load sources:', err)
-      error.value = err instanceof Error ? err.message : '加载源失败'
+      error.value = err instanceof Error ? err.message : i18n.global.t('source.loadFailed')
     } finally {
       isLoading.value = false
     }
@@ -85,7 +86,7 @@ export const useSourceStore = defineStore('source', () => {
       return result
     } catch (err) {
       console.error('[SourceStore] Failed to import source:', err)
-      const errorMsg = err instanceof Error ? err.message : '导入失败'
+      const errorMsg = err instanceof Error ? err.message : i18n.global.t('source.importFailed')
       error.value = errorMsg
       return { success: false, error: errorMsg }
     } finally {
@@ -153,7 +154,7 @@ export const useSourceStore = defineStore('source', () => {
     try {
       const result = await window.electron.dialog.selectScriptFile()
       if (!result) {
-        return { success: false, error: '未选择文件' }
+        return { success: false, error: i18n.global.t('source.noFileSelected') }
       }
 
       if (result.error) {
@@ -161,13 +162,13 @@ export const useSourceStore = defineStore('source', () => {
       }
 
       if (!result.content) {
-        return { success: false, error: '无法读取文件内容' }
+        return { success: false, error: i18n.global.t('source.readFileFailed') }
       }
 
       return await importSource(result.content)
     } catch (err) {
       console.error('[SourceStore] Failed to import from file:', err)
-      return { success: false, error: err instanceof Error ? err.message : '导入失败' }
+      return { success: false, error: err instanceof Error ? err.message : i18n.global.t('source.importFailed') }
     }
   }
 
@@ -178,13 +179,13 @@ export const useSourceStore = defineStore('source', () => {
     try {
       const result = await window.electron.dialog.fetchUrlContent(url)
       if (!result) {
-        return { success: false, error: '无法从 URL 获取内容' }
+        return { success: false, error: i18n.global.t('source.fetchUrlFailed') }
       }
 
       return await importSource(result.content)
     } catch (err) {
       console.error('[SourceStore] Failed to import from URL:', err)
-      return { success: false, error: err instanceof Error ? err.message : '导入失败' }
+      return { success: false, error: err instanceof Error ? err.message : i18n.global.t('source.importFailed') }
     }
   }
 

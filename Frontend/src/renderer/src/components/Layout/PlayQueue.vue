@@ -47,11 +47,11 @@
           </div>
         </div>
         <div class="song-detail">
-          <div class="song-title truncate" :title="playerStore.currentSong.title">
-            {{ playerStore.currentSong.title }}
+          <div class="song-title truncate" :title="formatTrackTitle(playerStore.currentSong.title)">
+            {{ formatTrackTitle(playerStore.currentSong.title) }}
           </div>
-          <div class="song-artist truncate" :title="playerStore.currentSong.artist">
-            {{ playerStore.currentSong.artist }}
+          <div class="song-artist truncate" :title="formatArtist(playerStore.currentSong.artist)">
+            {{ formatArtist(playerStore.currentSong.artist) }}
           </div>
         </div>
       </div>
@@ -90,8 +90,12 @@
           </div>
 
           <div class="item-info">
-            <div class="item-title truncate" :title="song.title">{{ song.title }}</div>
-            <div class="item-artist truncate" :title="song.artist">{{ song.artist }}</div>
+            <div class="item-title truncate" :title="formatTrackTitle(song.title)">
+              {{ formatTrackTitle(song.title) }}
+            </div>
+            <div class="item-artist truncate" :title="formatArtist(song.artist)">
+              {{ formatArtist(song.artist) }}
+            </div>
           </div>
 
           <span class="item-duration">{{ formatDuration(song.duration) }}</span>
@@ -121,7 +125,7 @@ import { showConfirm } from '@/hooks/useConfirm'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import type { Music } from '@/types/music'
-import { formatDuration } from '@/utils/format'
+import { formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
 import {
   Close,
   Delete,

@@ -5,6 +5,8 @@
  */
 import { usePlayerStore } from '../store/player.store'
 import { useSettingsStore } from '../store/settings.store'
+import { i18n } from '../locales'
+import { formatAlbum, formatArtist, formatTrackTitle } from '../utils/format'
 import { storeToRefs } from 'pinia'
 import { ref, watch, type Ref } from 'vue'
 
@@ -152,6 +154,16 @@ function setupWatchers(
     }
   }, { immediate: true })
 
+  // 监听语言切换，同步刷新系统媒体控件元数据
+  watch(
+    () => i18n.global.locale.value,
+    () => {
+      if (currentSong.value) {
+        updateMediaSessionMetadata(currentSong.value)
+      }
+    }
+  )
+
   // 监听播放状态变化
   watch(isPlaying, (playing: boolean) => {
     if (globalAudio) {
@@ -285,9 +297,9 @@ function updateMediaSessionMetadata(song: { title: string; artist: string; album
   try {
     // 先设置不带封面的元数据（确保曲目信息立即生效）
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: song.title || '未知曲目',
-      artist: song.artist || '未知艺术家',
-      album: song.album || '未知专辑',
+      title: formatTrackTitle(song.title),
+      artist: formatArtist(song.artist),
+      album: formatAlbum(song.album),
       artwork: []
     })
 
@@ -304,9 +316,9 @@ function updateMediaSessionMetadata(song: { title: string; artist: string; album
 
           // 用 data URL 设置封面（data URL 是自包含的，SMTC 可以直接解析）
           navigator.mediaSession.metadata = new MediaMetadata({
-            title: song.title || '未知曲目',
-            artist: song.artist || '未知艺术家',
-            album: song.album || '未知专辑',
+            title: formatTrackTitle(song.title),
+            artist: formatArtist(song.artist),
+            album: formatAlbum(song.album),
             artwork: [
               { src: dataUrl, sizes: '96x96', type: 'image/png' },
               { src: dataUrl, sizes: '128x128', type: 'image/png' },

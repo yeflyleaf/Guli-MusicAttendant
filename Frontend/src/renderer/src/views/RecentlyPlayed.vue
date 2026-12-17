@@ -109,7 +109,9 @@
           </div>
           <div class="song-info">
             <div class="song-name-wrapper">
-              <span class="song-name truncate" :title="song.title">{{ song.title }}</span>
+              <span class="song-name truncate" :title="formatTrackTitle(song.title)">
+                {{ formatTrackTitle(song.title) }}
+              </span>
               <el-tooltip
                 v-if="libraryStore.missingFileIds.has(song.id)"
                 :content="$t('localMusic.missingFileTooltip')"
@@ -125,7 +127,9 @@
                 <el-icon class="invalid-icon"><WarningFilled /></el-icon>
               </el-tooltip>
             </div>
-            <div class="song-artist truncate" :title="song.artist">{{ song.artist }}</div>
+            <div class="song-artist truncate" :title="formatArtist(song.artist)">
+              {{ formatArtist(song.artist) }}
+            </div>
           </div>
         </div>
 
@@ -166,7 +170,7 @@
       <div class="empty-orb">
         <el-icon class="empty-icon"><Clock /></el-icon>
       </div>
-      <p>{{ $t('recentlyPlayed.noHistory') }}</p>
+      <p>{{ localSearchKeyword ? $t('recentlyPlayed.noSearchResult') : $t('recentlyPlayed.noHistory') }}</p>
     </div>
 
     <AddToPlaylistDialog v-model="showAddToPlaylistDialog" :song="selectedSongForPlaylist" />
@@ -188,7 +192,7 @@ import CustomConfirmDialog from '@/components/Base/CustomConfirmDialog.vue'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
-import { formatDuration, formatRelativeTime } from '@/utils/format'
+import { formatArtist, formatDuration, formatRelativeTime, formatTrackTitle } from '@/utils/format'
 import {
   Clock,
   Close,
@@ -716,7 +720,7 @@ const handleCommand = (command: string, song: Music) => {
 }
 
 .col-time {
-  width: 110px;
+  width: 126px;
   color: $text-muted;
   font-size: $font-size-xs;
 }

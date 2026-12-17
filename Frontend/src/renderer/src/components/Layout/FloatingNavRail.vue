@@ -2,7 +2,7 @@
   <aside
     class="floating-nav-rail craft-surface"
     :class="{ 'dock-floating': settingsStore.dockStyle === 'floating' }"
-    aria-label="Primary Navigation"
+    :aria-label="$t('nav.primaryNavigation')"
   >
     <nav class="rail-nav" ref="railNavRef">
       <div

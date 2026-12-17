@@ -19,7 +19,7 @@ export function usePlaybackGuard() {
     }
 
     const reason = isMissing ? t('player.fileNotFound') : t('player.notInMusicFolder')
-    const message = `${reason}\n${t('player.filePath')}: ${song.file_path}\n${t('player.pathValidationFailed')}`
+    const message = `${reason}\n${t('player.filePathLine', { path: song.file_path })}\n${t('player.pathValidationFailed')}`
 
     return showConfirm({
       title: t('player.pathValidationTitle'),

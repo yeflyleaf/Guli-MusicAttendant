@@ -8,6 +8,7 @@ import type {
     OnlineMusic,
     OnlineSearchParams
 } from '@/types/online'
+import { i18n } from '@/locales'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useSourceStore } from './source.store'
@@ -80,20 +81,20 @@ export const useOnlineStore = defineStore('online', () => {
   async function search(params?: Partial<OnlineSearchParams>) {
     const searchKeyword = params?.keyword ?? keyword.value
     if (!searchKeyword.trim()) {
-      searchError.value = '请输入搜索关键词'
+      searchError.value = i18n.global.t('source.keywordRequired')
       return
     }
 
     // 检查是否有可用源
     if (!hasAvailableSources.value) {
-      searchError.value = '没有可用的音乐源，请先导入源脚本'
+      searchError.value = i18n.global.t('source.noAvailableSources')
       return
     }
 
     // 使用传入的源或当前选中的源
     const sourceId = params?.source ?? sourceStore.currentSourceId
     if (!sourceId) {
-      searchError.value = '请选择一个音乐源'
+      searchError.value = i18n.global.t('source.selectSourceRequired')
       return
     }
 
@@ -132,7 +133,7 @@ export const useOnlineStore = defineStore('online', () => {
 
     } catch (error) {
       console.error('[OnlineStore] Search failed:', error)
-      searchError.value = error instanceof Error ? error.message : '搜索失败'
+      searchError.value = error instanceof Error ? error.message : i18n.global.t('source.searchFailed')
       searchResults.value = []
       totalResults.value = 0
     } finally {
@@ -217,7 +218,7 @@ export const useOnlineStore = defineStore('online', () => {
       if (!playUrl) {
         playUrl = (await getPlayUrl(music)) ?? undefined
         if (!playUrl) {
-          throw new Error('无法获取播放链接')
+          throw new Error(i18n.global.t('source.playUrlFailed'))
         }
       }
 
@@ -233,7 +234,7 @@ export const useOnlineStore = defineStore('online', () => {
       })
 
       if (!result.success) {
-        throw new Error(result.error || '下载失败')
+        throw new Error(result.error || i18n.global.t('source.downloadFailed'))
       }
 
       // 更新状态为完成
@@ -253,7 +254,7 @@ export const useOnlineStore = defineStore('online', () => {
         id: music.id,
         progress: 0,
         status: 'failed',
-        error: error instanceof Error ? error.message : '下载失败'
+        error: error instanceof Error ? error.message : i18n.global.t('source.downloadFailed')
       })
 
       return false

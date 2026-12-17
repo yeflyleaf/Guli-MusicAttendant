@@ -18,13 +18,13 @@
       </div>
     </div>
 
-    <!-- 中间区域：Top 模式渲染悬浮胶囊导航岛；Rail 模式显示当前位置徽章且保持空白可拖拽 -->
+    <!-- 中间区域：Top 模式渲染悬浮胶囊导航岛；Arc / Rail 模式将当前位置徽章居中于整个主界面顶部且保持空白可拖拽 -->
     <div class="header-center">
       <nav
         v-if="settingsStore.navLayout === 'top'"
         ref="navCapsuleRef"
         class="nav-capsule app-no-drag craft-surface"
-        aria-label="Primary Navigation"
+        :aria-label="$t('nav.primaryNavigation')"
       >
         <div
           v-show="indicatorReady && activeNavIndex >= 0"
@@ -317,6 +317,7 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .app-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -340,6 +341,8 @@ onUnmounted(() => {
 }
 
 .header-left {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   min-width: 170px;
@@ -480,6 +483,11 @@ onUnmounted(() => {
 }
 
 .rail-breadcrumb {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -488,8 +496,9 @@ onUnmounted(() => {
   font-size: $font-size-xs;
   color: $text-secondary;
   font-weight: $font-weight-medium;
+  white-space: nowrap;
   border: 1px solid var(--surface-border);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 
   &.clickable {
     cursor: pointer;
@@ -497,7 +506,7 @@ onUnmounted(() => {
     &:hover {
       border-color: rgba(var(--primary-color-rgb), 0.45);
       color: $text-primary;
-      transform: translateY(-1px);
+      transform: translate(-50%, calc(-50% - 1px));
     }
   }
 
@@ -511,6 +520,8 @@ onUnmounted(() => {
 }
 
 .header-right {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;

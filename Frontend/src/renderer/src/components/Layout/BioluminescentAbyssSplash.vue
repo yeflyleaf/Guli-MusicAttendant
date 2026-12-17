@@ -135,7 +135,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -153,13 +155,20 @@ const splashContainer = ref<HTMLElement | null>(null)
 const hydroPanel = ref<HTMLElement | null>(null)
 const diveLayer = ref<HTMLElement | null>(null)
 
+const { t, locale } = useI18n()
+
 // 应用名称
-const appNameChars = '故里音乐助手'.split('')
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 
 // 加载文字
-const loadingTexts = ['初始化深海引擎...', '连接生物光网络...', '加载音频声呐...', '准备深渊潜航...']
+const loadingTextKeys = [
+  'splash.abyss.step1',
+  'splash.abyss.step2',
+  'splash.abyss.step3',
+  'splash.abyss.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let animationFrameId: number | null = null
@@ -488,7 +497,7 @@ onMounted(async () => {
 
   // 加载文字轮换
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 1000)
 
   // 定期触发压强气泡效果
@@ -1189,19 +1198,24 @@ $hydro-glass: rgba(2, 16, 25, 0.7);
 
 // 应用名称
 .app-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   font-family: 'Quicksand', 'Microsoft YaHei', sans-serif;
   font-size: 32px;
   font-weight: 600;
   letter-spacing: 4px;
   margin-bottom: 24px;
-  background: linear-gradient(90deg, $electric-cyan 0%, $ghost-blue 50%, $biolum-purple 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
   text-shadow: 0 0 30px rgba($electric-cyan, 0.5);
 
   .char {
     display: inline-block;
+    background: linear-gradient(90deg, $electric-cyan 0%, $ghost-blue 50%, $biolum-purple 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
     animation: charWave 2s ease-in-out infinite;
   }
 }

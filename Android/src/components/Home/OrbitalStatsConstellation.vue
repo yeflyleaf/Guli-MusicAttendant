@@ -365,9 +365,14 @@
       </g>
     </svg>
 
-    <!-- 1. Local Music Primary Planet (Bass / Kick Radial Bar Chart) -->
+    <!-- 1. Local Music Primary Planet (Radial Bar Equalizer) -->
     <div class="planet-anchor anchor-local">
-      <canvas ref="localCanvasRef" class="planet-eq-canvas eq-local" aria-hidden="true"></canvas>
+      <canvas
+        ref="localCanvasRef"
+        class="planet-eq-canvas eq-local"
+        data-eq-style="bars"
+        aria-hidden="true"
+      ></canvas>
       <button
         type="button"
         class="orbit-planet planet-local"
@@ -403,9 +408,14 @@
       </button>
     </div>
 
-    <!-- 2. Favorites Accent Planet (Vocal / Mid-High Radial Bar Chart) -->
+    <!-- 2. Favorites Accent Planet (Rainbow Spectrum Gradient) -->
     <div class="planet-anchor anchor-fav">
-      <canvas ref="favCanvasRef" class="planet-eq-canvas eq-fav" aria-hidden="true"></canvas>
+      <canvas
+        ref="favCanvasRef"
+        class="planet-eq-canvas eq-fav"
+        data-eq-style="spectrum"
+        aria-hidden="true"
+      ></canvas>
       <button
         type="button"
         class="orbit-planet planet-fav"
@@ -418,9 +428,14 @@
       </button>
     </div>
 
-    <!-- 3. Recently Played Satellite (Snare / Low-Mid Radial Bar Chart) -->
+    <!-- 3. Recently Played Satellite (Dual Harmonic Orbit Tracks) -->
     <div class="planet-anchor anchor-recent">
-      <canvas ref="recentCanvasRef" class="planet-eq-canvas eq-recent" aria-hidden="true"></canvas>
+      <canvas
+        ref="recentCanvasRef"
+        class="planet-eq-canvas eq-recent"
+        data-eq-style="orbit"
+        aria-hidden="true"
+      ></canvas>
       <button
         type="button"
         class="orbit-planet planet-recent"
@@ -433,11 +448,12 @@
       </button>
     </div>
 
-    <!-- 4. Playlists Satellite (Treble / Sparkle Radial Bar Chart) -->
+    <!-- 4. Playlists Satellite (Circular Oscilloscope Waveform) -->
     <div class="planet-anchor anchor-playlists">
       <canvas
         ref="playlistsCanvasRef"
         class="planet-eq-canvas eq-playlists"
+        data-eq-style="wave"
         aria-hidden="true"
       ></canvas>
       <button
@@ -463,9 +479,13 @@ import { isLowMemoryMode } from '@/composables/useMemoryOptimization'
 import { audioBridge } from '@/services/bridge'
 import { useSettingsStore } from '@/stores/settings.store'
 import {
+  sampleCircularWaveform,
+  sampleFallbackCircularWaveform,
   sampleFallbackRadialBars,
   sampleRadialSpectrumBars,
   stepEnvelope,
+  stepSignedEnvelope,
+  type PlanetEqStyle,
   type RadialRingSpec,
 } from '@/utils/audio-bands'
 import {
@@ -515,6 +535,7 @@ const shouldAnimateBeat = computed(
 )
 
 interface PlanetEqRingConfig {
+  style: PlanetEqStyle
   canvasRef: Ref<HTMLCanvasElement | null>
   cssSize: number
   innerR: number
@@ -526,14 +547,22 @@ interface PlanetEqRingConfig {
   spec: RadialRingSpec
   targetBars: Float32Array
   smoothBars: Float32Array
+  targetWave: Float32Array
+  smoothWave: Float32Array
   cosAngles: Float32Array
   sinAngles: Float32Array
   colorMixes: Float32Array
+  pointsX: Float32Array
+  pointsY: Float32Array
+  echoX: Float32Array
+  echoY: Float32Array
+  peakHold: Float32Array
   ctx: CanvasRenderingContext2D | null
   ctxReady: boolean
 }
 
 function createEqConfig(
+  style: PlanetEqStyle,
   canvasRef: Ref<HTMLCanvasElement | null>,
   cssSize: number,
   innerR: number,
@@ -559,6 +588,7 @@ function createEqConfig(
   }
 
   return {
+    style,
     canvasRef,
     cssSize,
     innerR,
@@ -570,52 +600,63 @@ function createEqConfig(
     spec,
     targetBars: new Float32Array(count),
     smoothBars: new Float32Array(count),
+    targetWave: new Float32Array(count),
+    smoothWave: new Float32Array(count),
     cosAngles,
     sinAngles,
     colorMixes,
+    pointsX: new Float32Array(count),
+    pointsY: new Float32Array(count),
+    echoX: new Float32Array(count),
+    echoY: new Float32Array(count),
+    peakHold: new Float32Array(count),
     ctx: null,
     ctxReady: false,
   }
 }
 
 const eqConfigs: PlanetEqRingConfig[] = [
-  createEqConfig(localCanvasRef, 162, 60, 3.0, 15, 2.6, false, -Math.PI / 2, {
-    barCount: 56,
+  createEqConfig('bars', localCanvasRef, 162, 60, 2.4, 18.0, 2.6, false, -Math.PI / 2, {
+    barCount: 48,
     startRatio: 0,
     endRatio: 0.85,
-    gain: 1.28,
+    gain: 0.96,
     phaseOffset: 0,
     fallbackPhase: 0,
   }),
-  createEqConfig(favCanvasRef, 132, 47, 2.6, 13, 2.4, true, -Math.PI * 0.68, {
-    barCount: 46,
-    startRatio: 0.02,
+  createEqConfig('spectrum', favCanvasRef, 136, 47, 3.2, 15.0, 2.3, true, -Math.PI / 2, {
+    barCount: 48,
+    startRatio: 0.01,
     endRatio: 0.88,
     gain: 1.32,
     phaseOffset: 0,
     fallbackPhase: 1.3,
+    mirror: true,
   }),
-  createEqConfig(recentCanvasRef, 112, 40, 2.0, 10, 2.2, false, Math.PI * 0.42, {
-    barCount: 40,
+  createEqConfig('orbit', recentCanvasRef, 122, 41, 3.0, 17.0, 2.0, false, -Math.PI / 2, {
+    barCount: 64,
     startRatio: 0.01,
     endRatio: 0.8,
-    gain: 1.26,
+    gain: 1.32,
     phaseOffset: 0,
     fallbackPhase: 2.7,
+    mirror: true,
   }),
-  createEqConfig(playlistsCanvasRef, 120, 43, 2.4, 11.5, 2.3, true, Math.PI * 0.14, {
-    barCount: 42,
-    startRatio: 0.04,
-    endRatio: 0.9,
-    gain: 1.35,
+  createEqConfig('wave', playlistsCanvasRef, 128, 44, 2.4, 17.6, 2.0, true, -Math.PI / 2, {
+    barCount: 64,
+    startRatio: 0,
+    endRatio: 1,
+    gain: 1.0,
     phaseOffset: 0,
     fallbackPhase: 4.1,
+    mirror: true,
   }),
 ]
 
 let rafId: number | null = null
 let lastFrameTs = 0
 let webFreqBuf: Uint8Array<ArrayBuffer> | null = null
+let webWaveBuf: Uint8Array<ArrayBuffer> | null = null
 let cachedPrimaryTuple: [number, number, number] = [124, 108, 246]
 let cachedAccentTuple: [number, number, number] = [167, 139, 250]
 let smoothOverall = 0
@@ -674,16 +715,499 @@ function clearRingCanvas(cfg: PlanetEqRingConfig) {
   cfg.ctx.clearRect(0, 0, cfg.cssSize, cfg.cssSize)
 }
 
+function blendRgba(
+  mainTuple: [number, number, number],
+  altTuple: [number, number, number],
+  mix: number,
+  alpha: number,
+): string {
+  const r = Math.round(mainTuple[0] + (altTuple[0] - mainTuple[0]) * mix)
+  const g = Math.round(mainTuple[1] + (altTuple[1] - mainTuple[1]) * mix)
+  const b = Math.round(mainTuple[2] + (altTuple[2] - mainTuple[2]) * mix)
+  return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`
+}
+
+function drawBarsRing(
+  ctx: CanvasRenderingContext2D,
+  cfg: PlanetEqRingConfig,
+  presence: number,
+  cx: number,
+  cy: number,
+  isLight: boolean,
+  mainTuple: [number, number, number],
+  altTuple: [number, number, number],
+) {
+  const bars = cfg.smoothBars
+  const count = cfg.spec.barCount
+  const maxPeakR = cfg.cssSize * 0.5 - 1.6
+  ctx.lineCap = 'round'
+
+  for (let i = 0; i < count; i++) {
+    const ratio = count > 1 ? i / (count - 1) : 0
+    const binIdx = count - 1 - i
+    const rawAmp = bars[binIdx] ?? 0
+    const dynamicAmp = Math.pow(rawAmp, 1.35)
+    const ascend = Math.pow(ratio, 1.08)
+    const baseLen = 2.4 + ascend * 7.8
+    const dynamicSpan = 2.2 + ascend * 6.0
+    const barLen = Math.min(cfg.maxBarLen, (baseLen + dynamicAmp * dynamicSpan) * presence)
+    const barWidth = 1.85 + ascend * 1.25
+
+    cfg.pointsX[i] = barLen
+    cfg.pointsY[i] = dynamicAmp
+    cfg.echoX[i] = ascend
+    cfg.echoY[i] = barWidth
+  }
+
+  const strokeSegment = (cosA: number, sinA: number, len: number, width: number, color: string) => {
+    ctx.lineWidth = width
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    ctx.moveTo(cx + cosA * cfg.innerR, cy + sinA * cfg.innerR)
+    ctx.lineTo(cx + cosA * (cfg.innerR + len), cy + sinA * (cfg.innerR + len))
+    ctx.stroke()
+  }
+
+  // Pass 1: Recessed background depth sub-bars staggered halfway between main bars
+  for (let i = 0; i < count; i++) {
+    const ratio = count > 1 ? i / (count - 1) : 0
+    const ascend = cfg.echoX[i] ?? 0
+    const barLen = cfg.pointsX[i] ?? 0
+    const subAngle = cfg.startAngleRad + ((i + 0.5) / count) * Math.PI * 2
+    const subLen = Math.max(1.8, barLen * 0.56)
+
+    strokeSegment(
+      Math.cos(subAngle),
+      Math.sin(subAngle),
+      subLen,
+      1.15 + ascend * 0.45,
+      blendRgba(mainTuple, altTuple, ratio, (isLight ? 0.28 : 0.24) * presence),
+    )
+  }
+
+  const strokeMainPass = (isBloom: boolean) => {
+    for (let i = 0; i < count; i++) {
+      const ratio = count > 1 ? i / (count - 1) : 0
+      const cosA = cfg.cosAngles[i] ?? 1
+      const sinA = cfg.sinAngles[i] ?? 0
+      const barLen = cfg.pointsX[i] ?? 0
+      const dynamicAmp = cfg.pointsY[i] ?? 0
+      const ascend = cfg.echoX[i] ?? 0
+      const barWidth = cfg.echoY[i] ?? cfg.lineWidth
+      const baseAlpha = isLight ? 0.52 + ascend * 0.28 : 0.46 + ascend * 0.34
+      const alpha = isBloom
+        ? Math.min(0.98, (0.14 + ascend * 0.16) * presence)
+        : Math.min(0.98, (baseAlpha + dynamicAmp * 0.18) * presence)
+
+      strokeSegment(
+        cosA,
+        sinA,
+        barLen,
+        isBloom ? barWidth + 2.2 : barWidth,
+        blendRgba(mainTuple, altTuple, ratio, alpha),
+      )
+    }
+  }
+
+  // Pass 2 (dark mode only): Progressive luminous bloom scaling from low start to high climax
+  if (!isLight) {
+    strokeMainPass(true)
+  }
+
+  // Pass 3: Foreground crisp ascending ring from low start (12 o'clock) clockwise to climax
+  strokeMainPass(false)
+
+  // Pass 4: Floating peak-cap highlights along the ascending arc
+  for (let i = 0; i < count; i++) {
+    const ratio = count > 1 ? i / (count - 1) : 0
+    const ascend = cfg.echoX[i] ?? 0
+    if (ascend <= 0.12) continue
+
+    const binIdx = count - 1 - i
+    const dynamicAmp = cfg.pointsY[i] ?? 0
+    const peak = cfg.peakHold[binIdx] ?? 0
+    if (peak <= dynamicAmp + 0.05) continue
+
+    const cosA = cfg.cosAngles[i] ?? 1
+    const sinA = cfg.sinAngles[i] ?? 0
+    const peakBarLen = Math.min(
+      cfg.maxBarLen,
+      (2.4 + ascend * 7.8 + peak * (2.2 + ascend * 6.0)) * presence,
+    )
+    const peakR = Math.min(maxPeakR, cfg.innerR + peakBarLen + 1.8 * presence)
+    const px = cx + cosA * peakR
+    const py = cy + sinA * peakR
+    const dotAlpha = Math.min(0.96, (0.48 + ascend * 0.28 + peak * 0.2) * presence)
+
+    ctx.beginPath()
+    ctx.arc(px, py, (0.85 + ascend * 0.45) * presence, 0, Math.PI * 2)
+    ctx.fillStyle = blendRgba(mainTuple, altTuple, ratio, dotAlpha)
+    ctx.fill()
+  }
+}
+
+function traceClosedSmoothCurve(
+  ctx: CanvasRenderingContext2D,
+  xs: Float32Array,
+  ys: Float32Array,
+  count: number,
+) {
+  if (count < 2) return
+  const lastX = xs[count - 1] ?? 0
+  const lastY = ys[count - 1] ?? 0
+  const firstX = xs[0] ?? 0
+  const firstY = ys[0] ?? 0
+
+  ctx.beginPath()
+  ctx.moveTo((lastX + firstX) * 0.5, (lastY + firstY) * 0.5)
+  for (let i = 0; i < count; i++) {
+    const nextIdx = (i + 1) % count
+    const px = xs[i] ?? 0
+    const py = ys[i] ?? 0
+    const nx = xs[nextIdx] ?? 0
+    const ny = ys[nextIdx] ?? 0
+    ctx.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5)
+  }
+  ctx.closePath()
+}
+
+function drawSpectrumRing(
+  ctx: CanvasRenderingContext2D,
+  cfg: PlanetEqRingConfig,
+  presence: number,
+  timeSec: number,
+  cx: number,
+  cy: number,
+  isLight: boolean,
+) {
+  const bars = cfg.smoothBars
+  const count = cfg.spec.barCount
+  const lenSpan = cfg.maxBarLen - cfg.minBarLen
+  const rot = timeSec * 0.22
+  const maxPeakR = cfg.cssSize * 0.5 - 2.2
+
+  // Subtle iridescent inner hairline anchoring the spectrum ring
+  ctx.beginPath()
+  ctx.arc(cx, cy, cfg.innerR + 1.5 * presence, 0, Math.PI * 2)
+  ctx.lineWidth = 0.85
+  ctx.strokeStyle = isLight
+    ? `hsla(215, 78%, 48%, ${(0.22 * presence).toFixed(3)})`
+    : `hsla(215, 86%, 68%, ${(0.24 * presence).toFixed(3)})`
+  ctx.stroke()
+
+  ctx.lineCap = 'round'
+
+  const renderPass = (lineWidth: number, alphaScale: number, lightBase: number, lightSpan: number, sat: number) => {
+    ctx.lineWidth = lineWidth
+    for (let i = 0; i < count; i++) {
+      const amp = bars[i] ?? 0
+      const angle = cfg.startAngleRad + (i / count) * Math.PI * 2 + rot
+      const cosA = Math.cos(angle)
+      const sinA = Math.sin(angle)
+      const barLen = (cfg.minBarLen + amp * lenSpan) * presence
+      const x1 = cx + cosA * cfg.innerR
+      const y1 = cy + sinA * cfg.innerR
+      const x2 = cx + cosA * (cfg.innerR + barLen)
+      const y2 = cy + sinA * (cfg.innerR + barLen)
+      const hue = Math.round(((i / count) * 360 + 185 + timeSec * 16) % 360)
+      const light = Math.round(lightBase + amp * lightSpan)
+      const baseAlpha = isLight ? 0.64 + amp * 0.34 : 0.56 + amp * 0.42
+      const alpha = Math.min(0.98, baseAlpha * presence * alphaScale)
+
+      ctx.strokeStyle = `hsla(${hue}, ${sat}%, ${light}%, ${alpha.toFixed(3)})`
+      ctx.beginPath()
+      ctx.moveTo(x1, y1)
+      ctx.lineTo(x2, y2)
+      ctx.stroke()
+    }
+  }
+
+  if (!isLight) {
+    renderPass(cfg.lineWidth + 2.3, 0.24, 58, 14, 86)
+    renderPass(cfg.lineWidth, 1, 54, 18, 88)
+  } else {
+    renderPass(cfg.lineWidth, 1, 42, 14, 82)
+  }
+
+  // Luminous tip orbs + gravity-decayed peak-cap jewel dots
+  for (let i = 0; i < count; i++) {
+    const amp = bars[i] ?? 0
+    const angle = cfg.startAngleRad + (i / count) * Math.PI * 2 + rot
+    const cosA = Math.cos(angle)
+    const sinA = Math.sin(angle)
+    const hue = Math.round(((i / count) * 360 + 185 + timeSec * 16) % 360)
+
+    if (amp > 0.32) {
+      const tipR = Math.min(maxPeakR, cfg.innerR + (cfg.minBarLen + amp * lenSpan) * presence)
+      const tx = cx + cosA * tipR
+      const ty = cy + sinA * tipR
+      const tipLight = isLight ? 50 : 78
+      const tipAlpha = Math.min(0.96, (0.58 + amp * 0.38) * presence)
+
+      ctx.beginPath()
+      ctx.arc(tx, ty, 1.65 * presence, 0, Math.PI * 2)
+      ctx.fillStyle = `hsla(${hue}, 94%, ${tipLight}%, ${tipAlpha.toFixed(3)})`
+      ctx.fill()
+    }
+
+    const peak = cfg.peakHold[i] ?? 0
+    if (peak > amp + 0.05) {
+      const peakR = Math.min(
+        maxPeakR,
+        cfg.innerR + (cfg.minBarLen + peak * lenSpan + 2.6) * presence,
+      )
+      const px = cx + cosA * peakR
+      const py = cy + sinA * peakR
+      const peakLight = isLight ? 46 : 82
+      const peakAlpha = Math.min(0.94, (0.48 + peak * 0.44) * presence)
+
+      ctx.beginPath()
+      ctx.arc(px, py, 1.35 * presence, 0, Math.PI * 2)
+      ctx.fillStyle = `hsla(${hue}, 95%, ${peakLight}%, ${peakAlpha.toFixed(3)})`
+      ctx.fill()
+    }
+  }
+}
+
+function drawHarmonicOrbitRing(
+  ctx: CanvasRenderingContext2D,
+  cfg: PlanetEqRingConfig,
+  presence: number,
+  timeSec: number,
+  cx: number,
+  cy: number,
+  isLight: boolean,
+  mainTuple: [number, number, number],
+  altTuple: [number, number, number],
+) {
+  const bars = cfg.smoothBars
+  const count = cfg.spec.barCount
+  const phase = timeSec * 1.5
+  const minR0 = cfg.innerR + 1.6
+  const maxR0 = cfg.cssSize * 0.5 - 3.0
+  const minR1 = cfg.innerR + 2.2
+  const maxR1 = cfg.cssSize * 0.5 - 2.6
+
+  for (let i = 0; i < count; i++) {
+    const prev = bars[(i - 1 + count) % count] ?? 0
+    const curr = bars[i] ?? 0
+    const next = bars[(i + 1) % count] ?? 0
+    const energy = prev * 0.22 + curr * 0.56 + next * 0.22
+    const angle = cfg.startAngleRad + (i / count) * Math.PI * 2
+    const cosA = cfg.cosAngles[i] ?? Math.cos(angle)
+    const sinA = cfg.sinAngles[i] ?? Math.sin(angle)
+
+    const ripple0 = Math.sin(angle * 4 + phase * 1.8) * (2.4 + energy * 5.6)
+    const r0 = Math.max(minR0, Math.min(maxR0, cfg.innerR + (8.5 + ripple0) * presence))
+    cfg.pointsX[i] = cx + cosA * r0
+    cfg.pointsY[i] = cy + sinA * r0
+
+    const ripple1 = Math.sin(angle * 4 - phase * 1.4) * (2.2 + energy * 5.2)
+    const r1 = Math.max(minR1, Math.min(maxR1, cfg.innerR + (11.0 + ripple1) * presence))
+    cfg.echoX[i] = cx + cosA * r1
+    cfg.echoY[i] = cy + sinA * r1
+  }
+
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  const strokeOrbitTrack = (
+    xs: Float32Array,
+    ys: Float32Array,
+    tuple: [number, number, number],
+    width: number,
+    alpha: number,
+  ) => {
+    if (!isLight) {
+      traceClosedSmoothCurve(ctx, xs, ys, count)
+      ctx.lineWidth = width + 2.4
+      ctx.strokeStyle = blendRgba(tuple, tuple, 0, alpha * 0.25)
+      ctx.stroke()
+    }
+    traceClosedSmoothCurve(ctx, xs, ys, count)
+    ctx.lineWidth = width
+    ctx.strokeStyle = blendRgba(tuple, tuple, 0, alpha)
+    ctx.stroke()
+  }
+
+  strokeOrbitTrack(
+    cfg.pointsX,
+    cfg.pointsY,
+    mainTuple,
+    2.0,
+    Math.min(0.95, (isLight ? 0.8 : 0.74) * presence),
+  )
+  strokeOrbitTrack(
+    cfg.echoX,
+    cfg.echoY,
+    altTuple,
+    isLight ? 1.5 : 1.45,
+    Math.min(0.9, (isLight ? 0.62 : 0.54) * presence),
+  )
+
+  // 10 glowing orbital energy nodes drifting around the braided harmonic tracks
+  const nodes = 10
+  const maxNodeR = cfg.cssSize * 0.5 - 3.2
+  for (let n = 0; n < nodes; n++) {
+    const nodeAngle = (n / nodes) * Math.PI * 2 + phase * 0.8
+    const bin = Math.min(count - 1, Math.floor((n / nodes) * count))
+    const energy = bars[bin] ?? 0
+    if (energy < 0.12) continue
+
+    const rNode = Math.min(
+      maxNodeR,
+      cfg.innerR + (9.6 + energy * 6.8 + Math.sin(nodeAngle * 4 + phase * 1.8) * 1.8) * presence,
+    )
+    const nx = cx + Math.cos(nodeAngle) * rNode
+    const ny = cy + Math.sin(nodeAngle) * rNode
+    const nodeR = (1.4 + energy * 1.45) * presence
+    const nodeTuple = n % 2 === 0 ? altTuple : mainTuple
+    const nodeAlpha = Math.min(
+      0.98,
+      (isLight ? 0.72 + energy * 0.24 : 0.64 + energy * 0.34) * presence,
+    )
+
+    if (!isLight) {
+      ctx.beginPath()
+      ctx.arc(nx, ny, nodeR * 1.9, 0, Math.PI * 2)
+      ctx.fillStyle = blendRgba(nodeTuple, nodeTuple, 0, nodeAlpha * 0.24)
+      ctx.fill()
+    }
+
+    ctx.beginPath()
+    ctx.arc(nx, ny, nodeR, 0, Math.PI * 2)
+    ctx.fillStyle = blendRgba(nodeTuple, nodeTuple, 0, nodeAlpha)
+    ctx.fill()
+
+    if (energy > 0.45) {
+      ctx.beginPath()
+      ctx.arc(nx, ny, nodeR * 0.46, 0, Math.PI * 2)
+      ctx.fillStyle = isLight
+        ? blendRgba(altTuple, mainTuple, n % 2, Math.min(0.95, nodeAlpha))
+        : `rgba(255, 255, 255, ${(0.72 * presence).toFixed(3)})`
+      ctx.fill()
+    }
+  }
+}
+
+function drawWaveformRing(
+  ctx: CanvasRenderingContext2D,
+  cfg: PlanetEqRingConfig,
+  presence: number,
+  timeSec: number,
+  cx: number,
+  cy: number,
+  isLight: boolean,
+  mainTuple: [number, number, number],
+  altTuple: [number, number, number],
+) {
+  const waves = cfg.smoothWave
+  const count = cfg.spec.barCount
+  const rMid = cfg.innerR + 10.0 * presence
+  const maxSwing = 7.6
+  const minR = cfg.innerR + 1.5
+  const maxR = cfg.cssSize * 0.5 - 2.2
+
+  // Circular oscilloscope dashed zero-axis reference ring
+  ctx.beginPath()
+  if (typeof ctx.setLineDash === 'function') {
+    ctx.setLineDash([3, 4])
+  }
+  ctx.arc(cx, cy, rMid, 0, Math.PI * 2)
+  ctx.lineWidth = 0.9
+  ctx.strokeStyle = blendRgba(mainTuple, altTuple, 0, (isLight ? 0.24 : 0.28) * presence)
+  ctx.stroke()
+  if (typeof ctx.setLineDash === 'function') {
+    ctx.setLineDash([])
+  }
+
+  for (let i = 0; i < count; i++) {
+    const prev = waves[(i - 1 + count) % count] ?? 0
+    const curr = waves[i] ?? 0
+    const next = waves[(i + 1) % count] ?? 0
+    const signedAmp = prev * 0.2 + curr * 0.6 + next * 0.2
+    const cosA = cfg.cosAngles[i] ?? 1
+    const sinA = cfg.sinAngles[i] ?? 0
+
+    const rMain = Math.max(minR, Math.min(maxR, rMid + signedAmp * maxSwing * presence))
+    cfg.pointsX[i] = cx + cosA * rMain
+    cfg.pointsY[i] = cy + sinA * rMain
+
+    const rEcho = Math.max(minR, Math.min(maxR, rMid - signedAmp * maxSwing * 0.42 * presence))
+    cfg.echoX[i] = cx + cosA * rEcho
+    cfg.echoY[i] = cy + sinA * rEcho
+  }
+
+  // Translucent radial aura fill inside the live waveform contour
+  const fillGrad = ctx.createRadialGradient(cx, cy, cfg.innerR, cx, cy, rMid + maxSwing)
+  fillGrad.addColorStop(0, blendRgba(mainTuple, altTuple, 0, 0.03 * presence))
+  fillGrad.addColorStop(
+    0.55,
+    blendRgba(mainTuple, altTuple, 0, (isLight ? 0.16 : 0.22) * presence),
+  )
+  fillGrad.addColorStop(
+    1,
+    blendRgba(mainTuple, altTuple, 1, (isLight ? 0.12 : 0.16) * presence),
+  )
+
+  traceClosedSmoothCurve(ctx, cfg.pointsX, cfg.pointsY, count)
+  ctx.fillStyle = fillGrad
+  ctx.fill()
+
+  // Slowly rotating primary-accent gradient stroke
+  const gradAngle = timeSec * 0.4
+  const gradSpan = rMid + maxSwing
+  const gx = Math.cos(gradAngle) * gradSpan
+  const gy = Math.sin(gradAngle) * gradSpan
+  const strokeGrad = ctx.createLinearGradient(cx - gx, cy - gy, cx + gx, cy + gy)
+  const mainAlpha = Math.min(0.98, (isLight ? 0.86 : 0.94) * presence)
+  const altAlpha = Math.min(0.98, (isLight ? 0.8 : 0.9) * presence)
+  strokeGrad.addColorStop(0, blendRgba(mainTuple, altTuple, 0, mainAlpha))
+  strokeGrad.addColorStop(0.5, blendRgba(mainTuple, altTuple, 1, altAlpha))
+  strokeGrad.addColorStop(1, blendRgba(mainTuple, altTuple, 0, mainAlpha))
+
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  if (!isLight) {
+    ctx.globalAlpha = 0.26
+    ctx.lineWidth = cfg.lineWidth + 2.4
+    ctx.strokeStyle = strokeGrad
+    traceClosedSmoothCurve(ctx, cfg.pointsX, cfg.pointsY, count)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+  }
+
+  ctx.lineWidth = cfg.lineWidth
+  ctx.strokeStyle = strokeGrad
+  traceClosedSmoothCurve(ctx, cfg.pointsX, cfg.pointsY, count)
+  ctx.stroke()
+
+  // Subtle inverse phosphor echo trace
+  traceClosedSmoothCurve(ctx, cfg.echoX, cfg.echoY, count)
+  ctx.lineWidth = 1.0
+  ctx.strokeStyle = blendRgba(mainTuple, altTuple, 1, 0.34 * presence)
+  ctx.stroke()
+}
+
 function drawRingEqualizer(
   cfg: PlanetEqRingConfig,
   presence: number,
+  timeSec: number,
 ): { hasEnergy: boolean; avg: number } {
-  const bars = cfg.smoothBars
   const count = cfg.spec.barCount
   let sumAmp = 0
 
-  for (let i = 0; i < count; i++) {
-    sumAmp += bars[i] ?? 0
+  if (cfg.style === 'wave') {
+    const waves = cfg.smoothWave
+    for (let i = 0; i < count; i++) {
+      sumAmp += Math.abs(waves[i] ?? 0)
+    }
+  } else {
+    const bars = cfg.smoothBars
+    for (let i = 0; i < count; i++) {
+      sumAmp += bars[i] ?? 0
+    }
   }
 
   const avg = count > 0 ? sumAmp / count : 0
@@ -704,45 +1228,21 @@ function drawRingEqualizer(
   const isLight = props.isLight
   const mainTuple = cfg.accentDominant ? cachedAccentTuple : cachedPrimaryTuple
   const altTuple = cfg.accentDominant ? cachedPrimaryTuple : cachedAccentTuple
-  const lenSpan = cfg.maxBarLen - cfg.minBarLen
 
-  ctx.lineCap = 'round'
-
-  const renderPass = (lineWidth: number, alphaScale: number) => {
-    ctx.lineWidth = lineWidth
-    for (let i = 0; i < count; i++) {
-      const amp = bars[i] ?? 0
-      const cosA = cfg.cosAngles[i] ?? 1
-      const sinA = cfg.sinAngles[i] ?? 0
-      const mix = cfg.colorMixes[i] ?? 0
-      const barLen = (cfg.minBarLen + amp * lenSpan) * presence
-
-      const x1 = cx + cosA * cfg.innerR
-      const y1 = cy + sinA * cfg.innerR
-      const x2 = cx + cosA * (cfg.innerR + barLen)
-      const y2 = cy + sinA * (cfg.innerR + barLen)
-
-      const r = Math.round(mainTuple[0] + (altTuple[0] - mainTuple[0]) * mix)
-      const g = Math.round(mainTuple[1] + (altTuple[1] - mainTuple[1]) * mix)
-      const b = Math.round(mainTuple[2] + (altTuple[2] - mainTuple[2]) * mix)
-      const baseAlpha = isLight ? 0.62 + amp * 0.36 : 0.54 + amp * 0.46
-      const alpha = Math.min(0.98, baseAlpha * presence * alphaScale)
-
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`
-      ctx.beginPath()
-      ctx.moveTo(x1, y1)
-      ctx.lineTo(x2, y2)
-      ctx.stroke()
-    }
+  switch (cfg.style) {
+    case 'spectrum':
+      drawSpectrumRing(ctx, cfg, presence, timeSec, cx, cy, isLight)
+      break
+    case 'orbit':
+      drawHarmonicOrbitRing(ctx, cfg, presence, timeSec, cx, cy, isLight, mainTuple, altTuple)
+      break
+    case 'wave':
+      drawWaveformRing(ctx, cfg, presence, timeSec, cx, cy, isLight, mainTuple, altTuple)
+      break
+    default:
+      drawBarsRing(ctx, cfg, presence, cx, cy, isLight, mainTuple, altTuple)
+      break
   }
-
-  // Pass 1 (dark mode only): soft luminous radial bloom behind each bar
-  if (!isLight) {
-    renderPass(cfg.lineWidth + 2.4, 0.24)
-  }
-
-  // Pass 2: crisp flush-rooted 360-degree sunburst bars
-  renderPass(cfg.lineWidth, 1)
 
   return { hasEnergy: true, avg }
 }
@@ -756,6 +1256,9 @@ function resetAllEqualizers() {
   for (const cfg of eqConfigs) {
     cfg.targetBars.fill(0)
     cfg.smoothBars.fill(0)
+    cfg.targetWave.fill(0)
+    cfg.smoothWave.fill(0)
+    cfg.peakHold.fill(0)
     clearRingCanvas(cfg)
   }
 }
@@ -792,6 +1295,27 @@ function resolveFrequencySnapshot(): Uint8Array<ArrayBuffer> | number[] | null {
   return null
 }
 
+function resolveWaveformSnapshot(): Uint8Array<ArrayBuffer> | number[] | null {
+  const analyser = audioBridge.getWebAnalyser()
+  if (analyser) {
+    if (!webWaveBuf || webWaveBuf.length !== analyser.frequencyBinCount) {
+      webWaveBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
+    }
+    analyser.getByteTimeDomainData(webWaveBuf)
+    return webWaveBuf
+  }
+
+  if (
+    settingsStore.visualizerEnabled &&
+    latestVisualizerFrame.waveform.length > 0 &&
+    Date.now() - latestVisualizerFrame.updatedAt < 650
+  ) {
+    return latestVisualizerFrame.waveform
+  }
+
+  return null
+}
+
 function runBeatLoop() {
   if (rafId !== null) return
   resolvePaletteRgb()
@@ -808,6 +1332,7 @@ function runBeatLoop() {
     lastFrameTs = ts
     const active = shouldAnimateBeat.value
     const freqSnapshot = active ? resolveFrequencySnapshot() : null
+    const waveSnapshot = active ? resolveWaveformSnapshot() : null
     const timeSec = ts * 0.001
 
     ringPresence = stepEnvelope(ringPresence, active ? 1 : 0, dtSec)
@@ -816,20 +1341,50 @@ function runBeatLoop() {
     let avgSum = 0
 
     for (const cfg of eqConfigs) {
-      if (!active) {
-        cfg.targetBars.fill(0)
-      } else if (freqSnapshot) {
-        sampleRadialSpectrumBars(freqSnapshot, cfg.spec, cfg.targetBars)
-      } else {
-        sampleFallbackRadialBars(timeSec, cfg.spec, cfg.targetBars)
-      }
-
       const count = cfg.spec.barCount
-      for (let i = 0; i < count; i++) {
-        cfg.smoothBars[i] = stepEnvelope(cfg.smoothBars[i] ?? 0, cfg.targetBars[i] ?? 0, dtSec)
+      if (cfg.style === 'wave') {
+        if (!active) {
+          cfg.targetWave.fill(0)
+        } else if (waveSnapshot) {
+          sampleCircularWaveform(waveSnapshot, cfg.targetWave)
+        } else {
+          sampleFallbackCircularWaveform(timeSec, cfg.spec.fallbackPhase ?? 0, cfg.targetWave)
+        }
+
+        for (let i = 0; i < count; i++) {
+          cfg.smoothWave[i] = stepSignedEnvelope(
+            cfg.smoothWave[i] ?? 0,
+            cfg.targetWave[i] ?? 0,
+            dtSec,
+          )
+        }
+      } else {
+        if (!active) {
+          cfg.targetBars.fill(0)
+        } else if (freqSnapshot) {
+          sampleRadialSpectrumBars(freqSnapshot, cfg.spec, cfg.targetBars)
+        } else {
+          sampleFallbackRadialBars(timeSec, cfg.spec, cfg.targetBars)
+        }
+
+        for (let i = 0; i < count; i++) {
+          const smoothVal = stepEnvelope(cfg.smoothBars[i] ?? 0, cfg.targetBars[i] ?? 0, dtSec)
+          cfg.smoothBars[i] = smoothVal
+          if (cfg.style === 'spectrum') {
+            cfg.peakHold[i] = Math.max(
+              smoothVal,
+              Math.max(0, (cfg.peakHold[i] ?? 0) - dtSec * 0.55),
+            )
+          } else if (cfg.style === 'bars') {
+            cfg.peakHold[i] = Math.max(
+              Math.pow(smoothVal, 1.35),
+              Math.max(0, (cfg.peakHold[i] ?? 0) - dtSec * 0.52),
+            )
+          }
+        }
       }
 
-      const ringState = drawRingEqualizer(cfg, ringPresence)
+      const ringState = drawRingEqualizer(cfg, ringPresence, timeSec)
       if (ringState.hasEnergy) anyEnergy = true
       avgSum += ringState.avg
     }
@@ -882,7 +1437,11 @@ watch(
     const hasRemaining =
       ringPresence > 0.005 ||
       smoothOverall > 0.005 ||
-      eqConfigs.some((cfg) => cfg.smoothBars.some((v) => v > 0.005))
+      eqConfigs.some(
+        (cfg) =>
+          cfg.smoothBars.some((v) => v > 0.005) ||
+          cfg.smoothWave.some((v) => Math.abs(v) > 0.005),
+      )
 
     if (
       !props.isPlaying &&
@@ -1277,21 +1836,21 @@ const WAVE_ANTINODES: ReadonlyArray<{ x: number; y: number; delay: number }> = [
   }
 
   &.eq-fav {
-    inset: -18px;
-    width: 132px;
-    height: 132px;
+    inset: -20px;
+    width: 136px;
+    height: 136px;
   }
 
   &.eq-recent {
-    inset: -15px;
-    width: 112px;
-    height: 112px;
+    inset: -20px;
+    width: 122px;
+    height: 122px;
   }
 
   &.eq-playlists {
-    inset: -16px;
-    width: 120px;
-    height: 120px;
+    inset: -20px;
+    width: 128px;
+    height: 128px;
   }
 }
 

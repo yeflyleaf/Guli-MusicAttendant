@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 export default defineConfig([
   // 忽略编译输出和依赖目录
   { ignores: ["**/dist/**", "**/dist-electron/**", "**/node_modules/**", "**/release/**", "**/*.tsbuildinfo"] },
-  { files: ["**/*.{js,mjs,cjs,ts,mts,cts,vue}"], plugins: { js }, extends: ["js/recommended"], languageOptions: { globals: {...globals.browser, ...globals.node} } },
+  { files: ["**/*.{js,mjs,cjs,ts,mts,cts,vue}"], plugins: { js }, extends: ["js/recommended"], languageOptions: { globals: {...globals.browser, ...globals.node, __APP_VERSION__: "readonly"} } },
   tseslint.configs.recommended,
   pluginVue.configs["flat/essential"],
   { files: ["**/*.vue"], languageOptions: { parserOptions: { parser: tseslint.parser } } },

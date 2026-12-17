@@ -1,6 +1,44 @@
 /**
  * 格式化工具
  */
+import { getLocale, i18n } from '@/locales'
+
+const UNKNOWN_TRACK_VALUES = new Set(['未知曲目', '未知歌曲', 'unknown track', '<unknown>'])
+const UNKNOWN_ARTIST_VALUES = new Set(['未知歌手', '未知艺术家', 'unknown artist', '<unknown>'])
+const UNKNOWN_ALBUM_VALUES = new Set(['未知专辑', 'unknown album', '<unknown>'])
+
+/**
+ * 格式化歌曲标题（含本地化未知曲目兜底）
+ */
+export function formatTrackTitle(title: string | null | undefined): string {
+  const trimmed = title?.trim()
+  if (!trimmed || UNKNOWN_TRACK_VALUES.has(trimmed.toLowerCase())) {
+    return i18n.global.t('common.unknownTrack')
+  }
+  return trimmed
+}
+
+/**
+ * 格式化歌手名称（含本地化未知歌手兜底）
+ */
+export function formatArtist(artist: string | null | undefined): string {
+  const trimmed = artist?.trim()
+  if (!trimmed || UNKNOWN_ARTIST_VALUES.has(trimmed.toLowerCase())) {
+    return i18n.global.t('common.unknownArtist')
+  }
+  return trimmed
+}
+
+/**
+ * 格式化专辑名称（含本地化未知专辑兜底）
+ */
+export function formatAlbum(album: string | null | undefined): string {
+  const trimmed = album?.trim()
+  if (!trimmed || UNKNOWN_ALBUM_VALUES.has(trimmed.toLowerCase())) {
+    return i18n.global.t('common.unknownAlbum')
+  }
+  return trimmed
+}
 
 /**
  * 格式化时长
@@ -99,14 +137,14 @@ export function formatRelativeTime(dateStr: string | null | undefined): string {
   const hours = Math.floor(diff / 3600000)
   const days = Math.floor(diff / 86400000)
   
-  if (minutes < 1) return '刚刚'
-  if (minutes < 60) return `${minutes}分钟前`
-  if (hours < 24) return `${hours}小时前`
-  if (days < 7) return `${days}天前`
-  if (days < 30) return `${Math.floor(days / 7)}周前`
-  if (days < 365) return `${Math.floor(days / 30)}个月前`
-  
-  return `${Math.floor(days / 365)}年前`
+  if (minutes < 1) return i18n.global.t('time.justNow')
+  if (minutes < 60) return i18n.global.t('time.minutesAgo', { count: minutes })
+  if (hours < 24) return i18n.global.t('time.hoursAgo', { count: hours })
+  if (days < 7) return i18n.global.t('time.daysAgo', { count: days })
+  if (days < 30) return i18n.global.t('time.weeksAgo', { count: Math.floor(days / 7) })
+  if (days < 365) return i18n.global.t('time.monthsAgo', { count: Math.floor(days / 30) })
+
+  return i18n.global.t('time.yearsAgo', { count: Math.floor(days / 365) })
 }
 
 /**
@@ -116,12 +154,20 @@ export function formatRelativeTime(dateStr: string | null | undefined): string {
  */
 export function formatPlayCount(count: number): string {
   if (!count || count < 0) return '0'
-  
+
+  if (getLocale() === 'zh-CN') {
+    if (count < 1000) return count.toString()
+    if (count < 10000) return `${(count / 1000).toFixed(1)}K`
+    if (count < 100000000) return `${Math.floor(count / 10000)}万`
+
+    return `${(count / 100000000).toFixed(1)}亿`
+  }
+
   if (count < 1000) return count.toString()
-  if (count < 10000) return `${(count / 1000).toFixed(1)}K`
-  if (count < 100000000) return `${Math.floor(count / 10000)}万`
-  
-  return `${(count / 100000000).toFixed(1)}亿`
+  if (count < 1000000) return `${(count / 1000).toFixed(1)}K`
+  if (count < 1000000000) return `${(count / 1000000).toFixed(1)}M`
+
+  return `${(count / 1000000000).toFixed(1)}B`
 }
 
 /**

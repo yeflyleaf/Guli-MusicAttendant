@@ -57,8 +57,6 @@ defineProps<{
     transparent 74%
   );
   filter: blur(18px);
-  transform: scale(calc(1 + var(--audio-energy, 0) * 0.16));
-  transition: transform 0.1s linear;
   animation: aura-spin 18s linear infinite;
   pointer-events: none;
 }
@@ -107,12 +105,9 @@ defineProps<{
   box-shadow:
     0 18px 46px rgba(0, 0, 0, 0.42),
     0 0 32px rgba(var(--primary-color-rgb), 0.28);
-  transform: scale(calc(1 + var(--audio-energy, 0) * 0.085));
-  transition:
-    transform 0.1s linear,
-    box-shadow 0.35s ease;
+  transition: box-shadow 0.35s ease;
   animation: liquid-blob-morph 9.5s ease-in-out infinite;
-  will-change: border-radius, transform;
+  will-change: border-radius;
 
   &::after {
     content: '';

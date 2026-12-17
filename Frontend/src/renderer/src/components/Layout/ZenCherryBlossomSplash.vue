@@ -121,7 +121,7 @@
               <div class="ink-drop" v-for="n in 5" :key="n" :style="{ '--i': n }"></div>
             </div>
             <div class="loading-text">
-              <span class="kanji">準備中</span>
+              <span class="kanji">{{ $t('splash.sakura.preparing') }}</span>
               <span class="dots">...</span>
             </div>
           </div>
@@ -164,7 +164,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { splitDisplayTitle } from '@/locales';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -182,7 +184,9 @@ const isToriiPassage = ref(false)
 const sakuraCanvas = ref<HTMLCanvasElement | null>(null)
 const blizzardCanvas = ref<HTMLCanvasElement | null>(null)
 
-const appNameChars = '故里音乐助手'.split('')
+const { t, locale } = useI18n()
+
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 
 let animationFrameId: number | null = null
 
@@ -2084,6 +2088,10 @@ $ink-black: #1a1a2e;
     -1px -1px 0 rgba(0, 0, 0, 0.1);
   letter-spacing: 8px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   gap: 4px;
 }
 

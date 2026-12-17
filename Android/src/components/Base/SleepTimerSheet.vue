@@ -1,6 +1,11 @@
 <template>
   <transition name="sheet-up">
-    <div v-if="visible" class="sheet-backdrop" @click.self="emit('close')">
+    <div
+      v-if="visible"
+      class="sheet-backdrop"
+      :class="{ 'is-rtl': settingsStore.language === 'ar-SA' }"
+      @click.self="emit('close')"
+    >
       <div class="sheet-panel glass-elevated">
         <div class="sheet-handle"></div>
         <div class="sheet-header">
@@ -71,6 +76,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { showToast } from '@/composables/useToast'
 import { usePlayerStore } from '@/stores/player.store'
+import { useSettingsStore } from '@/stores/settings.store'
 import { formatDuration } from '@/utils/format'
 
 defineProps<{
@@ -82,6 +88,7 @@ const emit = defineEmits<{
 }>()
 
 const playerStore = usePlayerStore()
+const settingsStore = useSettingsStore()
 const { t } = useI18n()
 const finishCurrentTrack = ref(false)
 const hasTimerActive = computed(
@@ -202,6 +209,17 @@ const selectPreset = async (minutes: number, finishTrack: boolean) => {
     &::after {
       transform: translateX(18px);
     }
+  }
+}
+
+.sheet-backdrop.is-rtl .switch-input {
+  &::after {
+    left: auto;
+    right: 3px;
+  }
+
+  &:checked::after {
+    transform: translateX(-18px);
   }
 }
 

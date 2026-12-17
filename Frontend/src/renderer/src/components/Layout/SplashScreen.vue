@@ -120,7 +120,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -137,13 +139,20 @@ const splashContainer = ref<HTMLElement | null>(null)
 const planetsContainer = ref<HTMLElement | null>(null)
 const glassPanel = ref<HTMLElement | null>(null)
 
+const { t, locale } = useI18n()
+
 // 应用名称拆分为字符数组
-const appNameChars = '故里音乐助手'.split('')
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 
 // 加载文字
-const loadingTexts = ['正在初始化引擎...', '连接星际网络...', '加载音乐库...', '准备启航...']
+const loadingTextKeys = [
+  'splash.cosmic.step1',
+  'splash.cosmic.step2',
+  'splash.cosmic.step3',
+  'splash.cosmic.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let animationFrameId: number | null = null
@@ -361,7 +370,7 @@ onMounted(async () => {
 
   // 开始加载文字轮换
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 800) // 文字轮换慢一点
 
   const minDisplayTime = 2000 // 基础展示时间调整至2秒
@@ -941,6 +950,10 @@ defineExpose({ visible })
   font-weight: 700;
   margin-bottom: 32px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   gap: 2px;
   font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
 

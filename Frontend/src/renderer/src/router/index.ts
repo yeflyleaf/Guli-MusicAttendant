@@ -1,56 +1,62 @@
 /**
  * Vue Router 配置
  */
-import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { i18n } from '@/locales'
+import {
+  createRouter,
+  createWebHashHistory,
+  type RouteLocationNormalizedLoaded,
+  type RouteRecordRaw
+} from 'vue-router'
 
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'Home',
     component: () => import('@/views/Home.vue'),
-    meta: { title: '首页' }
+    meta: { titleKey: 'nav.home' }
   },
   {
     path: '/local-music',
     name: 'LocalMusic',
     component: () => import('@/views/LocalMusic.vue'),
-    meta: { title: '本地音乐' }
+    meta: { titleKey: 'nav.localMusic' }
   },
   {
     path: '/favorites',
     name: 'Favorites',
     component: () => import('@/views/Favorites.vue'),
-    meta: { title: '我喜欢' }
+    meta: { titleKey: 'nav.favorites' }
   },
   {
     path: '/recently-played',
     name: 'RecentlyPlayed',
     component: () => import('@/views/RecentlyPlayed.vue'),
-    meta: { title: '最近播放' }
+    meta: { titleKey: 'nav.recentlyPlayed' }
   },
   {
     path: '/playlists',
     name: 'Playlists',
     component: () => import('@/views/Playlists.vue'),
-    meta: { title: '我的歌单' }
+    meta: { titleKey: 'nav.playlists' }
   },
   {
     path: '/playlist/:id',
     name: 'PlaylistDetail',
     component: () => import('@/views/PlaylistDetail.vue'),
-    meta: { title: '歌单详情' }
+    meta: { titleKey: 'playlist.detailTitle' }
   },
   {
     path: '/lyrics',
     name: 'Lyrics',
     component: () => import('@/views/Lyrics.vue'),
-    meta: { title: '歌词' }
+    meta: { titleKey: 'nav.lyrics' }
   },
   {
     path: '/settings',
     name: 'Settings',
     component: () => import('@/views/Settings.vue'),
-    meta: { title: '设置' }
+    meta: { titleKey: 'nav.settings' }
   }
 ]
 
@@ -59,14 +65,21 @@ const router = createRouter({
   routes
 })
 
+/**
+ * 根据当前路由与语言同步窗口和文档标题
+ */
+export function updateDocumentTitle(to: RouteLocationNormalizedLoaded = router.currentRoute.value) {
+  const titleKey = to.meta?.titleKey as string | undefined
+  const appName = i18n.global.t('settings.about.appName')
+  const pageTitle = titleKey ? i18n.global.t(titleKey) : ''
+  const fullTitle = pageTitle ? `${pageTitle} - ${appName}` : appName
+  document.title = fullTitle
+  window.electron?.window?.setTitle(fullTitle)
+}
+
 // 路由守卫：更新窗口标题
 router.beforeEach((to, _from, next) => {
-  const title = to.meta.title as string
-  if (title) {
-    document.title = `${title} - 故里音乐助手`
-    // 通知主进程更新标题
-    window.electron?.window?.setTitle(`${title} - 故里音乐助手`)
-  }
+  updateDocumentTitle(to)
   next()
 })
 

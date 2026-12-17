@@ -138,7 +138,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
     disabled?: boolean
@@ -159,13 +161,20 @@ const bifrostLayer = ref<HTMLElement | null>(null)
 const skyLayer = ref<HTMLElement | null>(null)
 const landscapeLayer = ref<HTMLElement | null>(null)
 
+const { t, locale } = useI18n()
+
 // 应用名称
-const appNameChars = '故里音乐助手'.split('')
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 
 // 加载文字
-const loadingTexts = ['初始化极光引擎...', '校准冰晶频率...', '连接北极光网络...', '准备跃迁传送...']
+const loadingTextKeys = [
+    'splash.prism.step1',
+    'splash.prism.step2',
+    'splash.prism.step3',
+    'splash.prism.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let animationFrameId: number | null = null
@@ -667,7 +676,7 @@ onMounted(async () => {
 
     // 加载文字轮换
     loadingTextInterval = window.setInterval(() => {
-        loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+        loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
     }, 1000)
 
     const minDisplayTime = 2000
@@ -1335,6 +1344,10 @@ $glacial-glass: rgba(5, 19, 39, 0.75);
         0 0 20px rgba($quantum-cyan, 0.5),
         0 0 40px rgba($aurora-green, 0.3);
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    max-width: 90vw;
     gap: 2px;
 
     .char {

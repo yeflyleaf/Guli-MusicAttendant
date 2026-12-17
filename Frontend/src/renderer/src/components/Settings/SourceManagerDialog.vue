@@ -1,13 +1,13 @@
 <template>
-  <el-dialog v-model="visible" title="自定义源管理" width="600px" :close-on-click-modal="false" class="source-manager-dialog">
+  <el-dialog v-model="visible" :title="$t('source.managerTitle')" width="600px" :close-on-click-modal="false" class="source-manager-dialog">
     <!-- 源列表 -->
     <div class="source-list">
       <div v-if="sources.length === 0" class="empty-sources">
         <el-icon class="empty-icon">
           <DocumentRemove />
         </el-icon>
-        <p>暂无已安装的音乐源</p>
-        <p class="hint">点击下方按钮导入自定义源</p>
+        <p>{{ $t('source.emptySources') }}</p>
+        <p class="hint">{{ $t('source.emptySourcesHint') }}</p>
       </div>
 
       <div v-for="source in sources" :key="source.id" class="source-item">
@@ -26,7 +26,7 @@
         </div>
         <div class="source-options">
           <el-checkbox v-model="source.allowUpdatePopup" @change="handleUpdateSourceOption">
-            允许显示更新弹窗
+            {{ $t('source.allowUpdatePopup') }}
           </el-checkbox>
         </div>
       </div>
@@ -38,7 +38,7 @@
         <el-icon>
           <Warning />
         </el-icon>
-        提示：虽然已经尽可能地隔离了脚本的运行环境，但导入包含恶意行为的脚本仍可能会影响你的系统，请谨慎导入。
+        {{ $t('source.securityWarning') }}
       </p>
     </div>
 
@@ -46,25 +46,25 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button size="large" @click="handleOnlineImport">
-          在线导入
+          {{ $t('source.onlineImport') }}
         </el-button>
         <el-button size="large" @click="handleLocalImport">
-          本地导入
+          {{ $t('source.localImport') }}
         </el-button>
       </div>
     </template>
 
     <!-- 在线导入对话框 -->
-    <el-dialog v-model="onlineImportVisible" title="在线导入" width="500px" append-to-body>
+    <el-dialog v-model="onlineImportVisible" :title="$t('source.onlineImport')" width="500px" append-to-body>
       <el-form>
-        <el-form-item label="源地址">
-          <el-input v-model="onlineImportUrl" placeholder="请输入源脚本的 URL 地址" clearable />
+        <el-form-item :label="$t('source.sourceUrl')">
+          <el-input v-model="onlineImportUrl" :placeholder="$t('source.sourceUrlPlaceholder')" clearable />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="onlineImportVisible = false">取消</el-button>
+        <el-button @click="onlineImportVisible = false">{{ $t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="importing" @click="confirmOnlineImport">
-          导入
+          {{ $t('source.importBtn') }}
         </el-button>
       </template>
     </el-dialog>
@@ -76,6 +76,9 @@ import type { MusicSource } from '@/types/settings';
 import { Close, DocumentRemove, Headset, Warning } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: boolean
@@ -126,7 +129,7 @@ const handleLocalImport = async () => {
 
 const confirmOnlineImport = async () => {
   if (!onlineImportUrl.value.trim()) {
-    ElMessage.warning('请输入源地址')
+    ElMessage.warning(t('source.urlRequired'))
     return
   }
 
@@ -134,7 +137,7 @@ const confirmOnlineImport = async () => {
   try {
     emit('import-source', 'online', onlineImportUrl.value)
     onlineImportVisible.value = false
-    ElMessage.success('正在导入源...')
+    ElMessage.success(t('source.importing'))
   } finally {
     importing.value = false
   }

@@ -379,10 +379,10 @@
         @click.stop="handleCrestTrackClick"
       >
         <span class="crest-title truncate">
-          {{ playerStore.currentSong?.title || $t('home.spinRandom') }}
+          {{ playerStore.currentSong ? formatTrackTitle(playerStore.currentSong.title) : $t('home.spinRandom') }}
         </span>
-        <span v-if="playerStore.currentSong?.artist" class="crest-artist truncate">
-          {{ playerStore.currentSong.artist }}
+        <span v-if="playerStore.currentSong" class="crest-artist truncate">
+          {{ formatArtist(playerStore.currentSong.artist) }}
         </span>
       </button>
 
@@ -439,7 +439,7 @@ import { isLowMemoryMode } from '@/hooks/useMemoryOptimization'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
-import { formatDuration } from '@/utils/format'
+import { formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
 import { resolveOrbitalContrastPalette } from '@/utils/palettes'
 import {
   Aim,

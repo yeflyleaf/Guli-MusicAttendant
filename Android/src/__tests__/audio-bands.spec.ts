@@ -3,9 +3,12 @@ import { resetVisualizerDemandsForTest, setVisualizerDemand } from '@/composable
 import { audioBridge } from '@/services/bridge'
 import {
   extractFourBandLevels,
+  sampleCircularWaveform,
+  sampleFallbackCircularWaveform,
   sampleFallbackRadialBars,
   sampleRadialSpectrumBars,
   stepEnvelope,
+  stepSignedEnvelope,
   ZERO_BAND_LEVELS,
   type RadialRingSpec,
 } from '@/utils/audio-bands'
@@ -106,6 +109,90 @@ describe('extractFourBandLevels & stepEnvelope', () => {
       expect(v).toBeGreaterThanOrEqual(0)
       expect(v).toBeLessThanOrEqual(1)
     }
+  })
+
+  it('folds mirrored spectrum and fallback rings symmetrically with smooth periodic wrap', () => {
+    const mirrorSpec: RadialRingSpec = {
+      barCount: 48,
+      startRatio: 0.02,
+      endRatio: 0.86,
+      gain: 1.32,
+      phaseOffset: 0,
+      fallbackPhase: 1.3,
+      mirror: true,
+    }
+
+    const bins = new Uint8Array(64)
+    for (let i = 0; i < 64; i++) {
+      bins[i] = Math.round(220 * (1 - i / 64))
+    }
+
+    const mirroredOut = new Float32Array(48)
+    sampleRadialSpectrumBars(bins, mirrorSpec, mirroredOut)
+    expect(mirroredOut[1]).toBeCloseTo(mirroredOut[47]!, 6)
+    expect(mirroredOut[8]).toBeCloseTo(mirroredOut[40]!, 6)
+    for (const v of mirroredOut) {
+      expect(v).toBeGreaterThanOrEqual(0)
+      expect(v).toBeLessThanOrEqual(1)
+    }
+
+    const fallbackMirror = new Float32Array(48)
+    sampleFallbackRadialBars(2.4, mirrorSpec, fallbackMirror)
+    for (const v of fallbackMirror) {
+      expect(v).toBeGreaterThanOrEqual(0)
+      expect(v).toBeLessThanOrEqual(1)
+    }
+    const seamJump = Math.abs(fallbackMirror[0]! - fallbackMirror[47]!)
+    expect(seamJump).toBeLessThan(0.15)
+  })
+
+  it('samples bipolar circular PCM and fallback waveforms within [-1, 1] with smooth wrap and decay', () => {
+    const emptyWave = new Float32Array(32).fill(0.5)
+    sampleCircularWaveform([], emptyWave)
+    expect(Array.from(emptyWave).every((v) => v === 0)).toBe(true)
+
+    const pcm = new Uint8Array(64)
+    for (let i = 0; i < pcm.length; i++) {
+      // Non-zero endpoints that would jump at the seam without crossfade
+      pcm[i] = Math.round(128 + 90 * Math.cos((i / pcm.length) * Math.PI * 3))
+    }
+    const waveOut = new Float32Array(64)
+    sampleCircularWaveform(pcm, waveOut)
+
+    let hasPositive = false
+    let hasNegative = false
+    for (const v of waveOut) {
+      expect(v).toBeGreaterThanOrEqual(-1)
+      expect(v).toBeLessThanOrEqual(1)
+      if (v > 0.2) hasPositive = true
+      if (v < -0.2) hasNegative = true
+    }
+    expect(hasPositive).toBe(true)
+    expect(hasNegative).toBe(true)
+    expect(Math.abs(waveOut[0]! - waveOut[waveOut.length - 1]!)).toBeLessThan(0.05)
+
+    const fallbackWave = new Float32Array(64)
+    sampleFallbackCircularWaveform(1.85, 4.1, fallbackWave)
+    let fbPos = false
+    let fbNeg = false
+    for (const v of fallbackWave) {
+      expect(v).toBeGreaterThanOrEqual(-1)
+      expect(v).toBeLessThanOrEqual(1)
+      if (v > 0.15) fbPos = true
+      if (v < -0.15) fbNeg = true
+    }
+    expect(fbPos).toBe(true)
+    expect(fbNeg).toBe(true)
+
+    const attacked = stepSignedEnvelope(0, -1, 1 / 60)
+    const released = stepSignedEnvelope(-1, 0, 1 / 60)
+    expect(Math.abs(attacked)).toBeGreaterThan(1 - Math.abs(released))
+
+    let signedState = -0.02
+    for (let i = 0; i < 20; i++) {
+      signedState = stepSignedEnvelope(signedState, 0, 1 / 30)
+    }
+    expect(signedState).toBe(0)
   })
 })
 

@@ -1,8 +1,12 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 
+const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8')) as {
+  version: string
+}
 
 export default defineConfig({
   // 主进程配置
@@ -49,7 +53,8 @@ export default defineConfig({
       // Vue I18n 配置 - 启用仅运行时模式，禁用消息编译器
       __VUE_I18N_FULL_INSTALL__: true,
       __VUE_I18N_LEGACY_API__: false,
-      __INTLIFY_PROD_DEVTOOLS__: false
+      __INTLIFY_PROD_DEVTOOLS__: false,
+      __APP_VERSION__: JSON.stringify(pkg.version)
     },
     plugins: [
       vue(),

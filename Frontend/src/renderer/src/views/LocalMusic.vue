@@ -178,7 +178,9 @@
               </div>
               <div class="song-info">
                 <div class="song-name-wrapper">
-                  <span class="song-name truncate" :title="song.title">{{ song.title }}</span>
+                  <span class="song-name truncate" :title="formatTrackTitle(song.title)">
+                    {{ formatTrackTitle(song.title) }}
+                  </span>
                   <el-tooltip
                     v-if="libraryStore.missingFileIds.has(song.id)"
                     :content="$t('localMusic.missingFileTooltip')"
@@ -200,16 +202,16 @@
             <span
               v-if="settingsStore.localMusicHeaders.includes('artist')"
               class="col-artist truncate"
-              :title="song.artist"
+              :title="formatArtist(song.artist)"
             >
-              {{ song.artist }}
+              {{ formatArtist(song.artist) }}
             </span>
             <span
               v-if="settingsStore.localMusicHeaders.includes('album')"
               class="col-album truncate"
-              :title="song.album"
+              :title="formatAlbum(song.album)"
             >
-              {{ song.album }}
+              {{ formatAlbum(song.album) }}
             </span>
             <span v-if="settingsStore.localMusicHeaders.includes('duration')" class="col-duration">
               {{ formatDuration(song.duration) }}
@@ -265,7 +267,7 @@
         <!-- 空状态 -->
         <div v-if="musicList.length === 0" class="empty-state">
           <el-icon class="empty-icon"><FolderOpened /></el-icon>
-          <p>{{ $t('localMusic.noMusic') }}</p>
+          <p>{{ libraryStore.searchKeyword ? $t('localMusic.noSearchResult') : $t('localMusic.noMusic') }}</p>
         </div>
       </div>
     </div>
@@ -286,7 +288,7 @@ import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import type { Music } from '@/types/music'
 import { throttle } from '@/utils/debounce'
-import { formatDuration, formatRelativeTime } from '@/utils/format'
+import { formatAlbum, formatArtist, formatDuration, formatRelativeTime, formatTrackTitle } from '@/utils/format'
 import {
   ArrowDown,
   ArrowUp,
@@ -326,7 +328,7 @@ const MusicPlay = {
 const libraryStore = useLibraryStore()
 const playerStore = usePlayerStore()
 const settingsStore = useSettingsStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { selectFolder, scanFolder, scanAllFolders, showInFolder } = useIpc()
 
 const viewMode = ref<'list' | 'grid'>('list')
@@ -385,7 +387,7 @@ const compareWithEnglishFirst = (strA: string, strB: string): number => {
   const bIsAscii = b.charCodeAt(0) < 128
   if (aIsAscii && !bIsAscii) return -1
   if (!aIsAscii && bIsAscii) return 1
-  return a.localeCompare(b, 'zh-CN')
+  return a.localeCompare(b, locale.value || 'zh-CN')
 }
 
 const musicList = computed(() => {
@@ -937,7 +939,7 @@ const handleCommand = async (command: string, song: Music) => {
 }
 
 .col-created {
-  width: 100px;
+  width: 120px;
   text-align: center;
   justify-content: center;
   color: $text-muted;

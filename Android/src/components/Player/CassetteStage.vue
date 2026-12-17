@@ -155,8 +155,6 @@ const rightSpoolScale = computed(() => (0.64 + clampedProgressRatio.value * 0.36
     transparent 76%
   );
   filter: blur(18px);
-  transform: scale(calc(1 + var(--audio-energy, 0) * 0.08));
-  transition: transform 0.1s linear;
   pointer-events: none;
 }
 

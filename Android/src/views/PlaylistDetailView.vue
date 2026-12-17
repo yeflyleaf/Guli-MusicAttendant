@@ -297,7 +297,11 @@
     </transition>
   </div>
 
-  <div v-else-if="!isLoadingPlaylist" class="not-found-view">
+  <div
+    v-else-if="!isLoadingPlaylist"
+    class="not-found-view"
+    :class="{ 'is-rtl': settingsStore.language === 'ar-SA' }"
+  >
     <div class="detail-topbar">
       <button
         type="button"
@@ -808,7 +812,8 @@ const handlePlayAll = async () => {
   border: 1px solid $border-color-light;
 }
 
-.playlist-detail-view.is-rtl .back-btn svg {
+.playlist-detail-view.is-rtl .back-btn svg,
+.not-found-view.is-rtl .back-btn svg {
   transform: scaleX(-1);
 }
 

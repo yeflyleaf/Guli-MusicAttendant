@@ -177,7 +177,7 @@
         <!-- 系统引导文字 -->
         <div class="boot-text">
           <span class="boot-prompt">_root@system:</span>
-          <span class="boot-message">login successful</span>
+          <span class="boot-message">{{ $t('splash.silicon.loginSuccess') }}</span>
         </div>
         <!-- CRT 关机效果 -->
         <div class="crt-effect"></div>
@@ -190,7 +190,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -207,13 +209,20 @@ const splashContainer = ref<HTMLElement | null>(null)
 const waferPanel = ref<HTMLElement | null>(null)
 const overclockLayer = ref<HTMLElement | null>(null)
 
-const appNameChars = '故里音乐助手'.split('')
+const { t, locale } = useI18n()
+
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 const gateSymbols = ['AND', 'OR', 'XOR', 'NOT']
 const hexChars = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F']
 
-const loadingTexts = ['Initializing core...', 'Loading modules...', 'Compiling assets...', 'Build succeeded']
+const loadingTextKeys = [
+  'splash.silicon.step1',
+  'splash.silicon.step2',
+  'splash.silicon.step3',
+  'splash.silicon.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 const systemLogs = [
   '[00:00:00] Initializing...',
@@ -471,7 +480,7 @@ onMounted(async () => {
   binaryControls = initBinarySystem() || null
 
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 600)
 
   logInterval = window.setInterval(() => {
@@ -1962,6 +1971,11 @@ $error-red: #ff0055;
 
 // 应用名称
 .app-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   font-size: 28px;
   font-weight: 700;
   color: $terminal-green;

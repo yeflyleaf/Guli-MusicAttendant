@@ -45,7 +45,7 @@
           <div class="scanline-overlay"></div>
         </div>
         <div class="holo-ad breach-warning" :class="{ active: holoAdsActive }">
-          <div class="warning-text">SYSTEM<br />BREACH</div>
+          <div class="warning-text">{{ $t('splash.cyber.systemBreach') }}</div>
           <div class="warning-glitch"></div>
         </div>
       </div>
@@ -120,13 +120,13 @@
               <div class="loading-progress"></div>
               <div class="loading-glitch"></div>
             </div>
-            <div class="loading-text">INITIALIZING NEURAL LINK<span class="loading-dots"></span></div>
+            <div class="loading-text">{{ $t('splash.cyber.loading') }}<span class="loading-dots"></span></div>
           </div>
         </div>
 
         <!-- ACCESS GRANTED 文字 -->
         <div class="access-granted" :class="{ active: showAccessGranted }">
-          <span>ACCESS GRANTED</span>
+          <span>{{ $t('splash.cyber.accessGranted') }}</span>
         </div>
       </div>
 
@@ -157,7 +157,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { splitDisplayTitle } from '@/locales';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -180,7 +182,9 @@ const rainCanvas = ref<HTMLCanvasElement | null>(null)
 const trafficCanvas = ref<HTMLCanvasElement | null>(null)
 const warpRainCanvas = ref<HTMLCanvasElement | null>(null)
 
-const appNameChars = '故里音乐助手'.split('')
+const { t, locale } = useI18n()
+
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 const adTexts = ['ネオン', '未来', 'システム', 'データ', '電脳', '接続', 'CYBER', 'NEON', 'FUTURE']
 
 let animationFrameId: number | null = null
@@ -1855,6 +1859,11 @@ $neon-magenta: #ff00ff;
 
 // 应用名称
 .app-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   font-size: 28px;
   font-weight: bold;
   color: $signal-white;

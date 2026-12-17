@@ -105,7 +105,9 @@
           </div>
           <div class="song-info">
             <div class="song-name-wrapper">
-              <span class="song-name truncate" :title="song.title">{{ song.title }}</span>
+              <span class="song-name truncate" :title="formatTrackTitle(song.title)">
+                {{ formatTrackTitle(song.title) }}
+              </span>
               <el-tooltip
                 v-if="libraryStore.missingFileIds.has(song.id)"
                 :content="$t('localMusic.missingFileTooltip')"
@@ -121,7 +123,9 @@
                 <el-icon class="invalid-icon"><WarningFilled /></el-icon>
               </el-tooltip>
             </div>
-            <div class="song-artist truncate" :title="song.artist">{{ song.artist }}</div>
+            <div class="song-artist truncate" :title="formatArtist(song.artist)">
+              {{ formatArtist(song.artist) }}
+            </div>
           </div>
         </div>
 
@@ -153,7 +157,7 @@
       <div class="empty-orb">
         <el-icon class="empty-icon"><Star /></el-icon>
       </div>
-      <p>{{ $t('favoriteMusic.noFavorites') }}</p>
+      <p>{{ localSearchKeyword ? $t('favoriteMusic.noSearchResult') : $t('favoriteMusic.noFavorites') }}</p>
     </div>
 
     <!-- 添加到歌单对话框 -->
@@ -167,7 +171,7 @@ import { showConfirm } from '@/hooks/useConfirm'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
-import { formatDuration } from '@/utils/format'
+import { formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
 import {
   Close,
   Edit,

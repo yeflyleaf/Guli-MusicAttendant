@@ -646,11 +646,11 @@ html.wasteland {
 
   // 背景色 - 透明以显示动态背景
   --bg-primary: transparent;
-  --bg-primary-rgb: 26, 15, 15;
-  --bg-secondary: rgba(42, 26, 26, 0.85);
-  --bg-secondary-rgb: 42, 26, 26;
-  --bg-tertiary: rgba(62, 39, 35, 0.9);
-  --bg-card: rgba(50, 30, 25, 0.7);
+  --bg-primary-rgb: 18, 11, 11;
+  --bg-secondary: rgba(28, 17, 16, 0.78);
+  --bg-secondary-rgb: 28, 17, 16;
+  --bg-tertiary: rgba(44, 26, 22, 0.86);
+  --bg-card: rgba(34, 20, 18, 0.66);
   --bg-hover: rgba(255, 112, 67, 0.1);
 
   // 文字颜色 - 做旧暖白色
@@ -721,6 +721,11 @@ textarea {
 #app {
   height: 100%;
   overflow: hidden;
+}
+
+// 阿拉伯语连写字形禁止字间距拆分
+html[lang='ar-SA'] .app-name {
+  letter-spacing: 0 !important;
 }
 
 // ==================== 链接样式 ====================

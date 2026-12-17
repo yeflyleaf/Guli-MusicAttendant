@@ -73,12 +73,12 @@
             </span>
 
             <template v-if="playerStore.currentSong">
-              <h2 class="hero-song-title truncate" :title="playerStore.currentSong.title">
-                {{ playerStore.currentSong.title }}
+              <h2 class="hero-song-title truncate" :title="formatTrackTitle(playerStore.currentSong.title)">
+                {{ formatTrackTitle(playerStore.currentSong.title) }}
               </h2>
               <p class="hero-song-sub truncate">
-                {{ playerStore.currentSong.artist }}
-                <template v-if="playerStore.currentSong.album"> · {{ playerStore.currentSong.album }}</template>
+                {{ formatArtist(playerStore.currentSong.artist) }}
+                <template v-if="playerStore.currentSong.album"> · {{ formatAlbum(playerStore.currentSong.album) }}</template>
               </p>
 
               <div class="hero-mini-progress">
@@ -223,9 +223,11 @@
             </div>
 
             <div class="capsule-info">
-              <div class="capsule-title truncate" :title="song.title">{{ song.title }}</div>
-              <div class="capsule-artist truncate" :title="song.artist">
-                {{ song.artist }} · {{ formatDuration(song.duration) }}
+              <div class="capsule-title truncate" :title="formatTrackTitle(song.title)">
+                {{ formatTrackTitle(song.title) }}
+              </div>
+              <div class="capsule-artist truncate" :title="formatArtist(song.artist)">
+                {{ formatArtist(song.artist) }} · {{ formatDuration(song.duration) }}
               </div>
             </div>
 
@@ -325,7 +327,7 @@ import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import type { Music } from '@/types/music'
 import type { Playlist } from '@/types/playlist'
-import { formatDate, formatDuration } from '@/utils/format'
+import { formatAlbum, formatArtist, formatDate, formatDuration, formatTrackTitle } from '@/utils/format'
 import {
   ArrowRight,
   FolderAdd,

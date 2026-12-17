@@ -124,7 +124,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -149,11 +151,18 @@ const clock1Canvas = ref<HTMLCanvasElement | null>(null)
 const clock2Canvas = ref<HTMLCanvasElement | null>(null)
 const clock3Canvas = ref<HTMLCanvasElement | null>(null)
 
-const appNameChars = '故里音乐助手'.split('')
+const { t, locale } = useI18n()
 
-const loadingTexts = ['Fragmenting time...', 'Bending reality...', 'Crossing the rift...', 'Emerging...']
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
+
+const loadingTextKeys = [
+  'splash.chronos.step1',
+  'splash.chronos.step2',
+  'splash.chronos.step3',
+  'splash.chronos.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let glitchInterval: number | null = null
@@ -591,7 +600,7 @@ onMounted(async () => {
 
   // 文字切换
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 600)
 
   const minDisplayTime = 2300
@@ -1502,7 +1511,10 @@ $chrome-silver: #c0c0c0;
   margin-bottom: 30px;
   letter-spacing: 0.1em;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   gap: 2px;
 
   .char {

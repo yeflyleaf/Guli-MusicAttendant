@@ -158,7 +158,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -176,13 +178,20 @@ const splashContainer = ref<HTMLElement | null>(null)
 const debrisContainer = ref<HTMLElement | null>(null)
 const obsidianPanel = ref<HTMLElement | null>(null)
 
+const { t, locale } = useI18n()
+
 // 应用名称
-const appNameChars = '故里音乐助手'.split('')
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 
 // 加载文字
-const loadingTexts = ['锻造核心引擎...', '熔炼音频模块...', '释放熔岩能量...', '准备毁灭重生...']
+const loadingTextKeys = [
+  'splash.molten.step1',
+  'splash.molten.step2',
+  'splash.molten.step3',
+  'splash.molten.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let animationFrameId: number | null = null
@@ -455,7 +464,7 @@ onMounted(async () => {
 
   // 加载文字轮换
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 1000)
 
   const minDisplayTime = 1500  // 最小显示1.5秒
@@ -1313,6 +1322,11 @@ $obsidian: rgba(16, 5, 5, 0.9);
 
 // 应用名称
 .app-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   font-family: 'Impact', 'Arial Black', sans-serif;
   font-size: 2.5rem;
   font-weight: bold;

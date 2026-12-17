@@ -8,6 +8,7 @@ export default {
     confirm: 'Confirmer',
     cancel: 'Annuler',
     save: 'Enregistrer',
+    create: 'Créer',
     delete: 'Supprimer',
     edit: 'Modifier',
     done: 'Terminé',
@@ -26,7 +27,21 @@ export default {
     total: 'Total',
     songs: 'chansons',
     playlists: 'playlists',
-    favorites: 'favoris'
+    favorites: 'favoris',
+    unknownTrack: 'Piste inconnue',
+    unknownArtist: 'Artiste inconnu',
+    unknownAlbum: 'Album inconnu'
+  },
+
+  // Relative Time
+  time: {
+    justNow: "À l'instant",
+    minutesAgo: 'il y a {count} min',
+    hoursAgo: 'il y a {count} h',
+    daysAgo: 'il y a {count} j',
+    weeksAgo: 'il y a {count} sem',
+    monthsAgo: 'il y a {count} mois',
+    yearsAgo: 'il y a {count} an'
   },
 
   // Navigation
@@ -37,7 +52,10 @@ export default {
     recentlyPlayed: 'Écoutés récemment',
     playlists: 'Playlists',
     lyrics: 'Scène des paroles',
-    settings: 'Paramètres'
+    settings: 'Paramètres',
+    primaryNavigation: 'Navigation principale',
+    discoverMusic: 'Découvrir',
+    myMusic: 'Ma musique'
   },
 
   // Header
@@ -64,9 +82,9 @@ export default {
     // Appearance
     appearance: {
       title: 'Apparence',
-      sectionTitle: 'Paramètres d\'apparence',
+      sectionTitle: "Paramètres d'apparence",
       theme: 'Thème',
-      themeDesc: 'Choisir le thème d\'apparence de l\'application',
+      themeDesc: "Choisir le thème d'apparence de l'application",
       themeDark: 'Mode sombre',
       themeLight: 'Mode clair',
       themeInterstellar: 'Croisière Interstellaire',
@@ -76,11 +94,11 @@ export default {
       themeSugarland: 'Pays des Bonbons',
       themeWasteland: 'Lueur du Désert',
       quickSwitchThemes: 'Thèmes à bascule rapide',
-      quickSwitchThemesDesc: 'Choisir les deux thèmes basculés depuis l\'en-tête',
+      quickSwitchThemesDesc: "Choisir les deux thèmes basculés depuis l'en-tête",
       language: 'Langue',
-      languageDesc: 'Choisir la langue de l\'application',
+      languageDesc: "Choisir la langue de l'application",
       fontSize: 'Taille de police',
-      fontSizeDesc: 'Ajuster la taille de police de l\'application',
+      fontSizeDesc: "Ajuster la taille de police de l'application",
       page: 'Page',
       localMusicHeaders: 'En-têtes de la liste de musique locale',
       localMusicHeadersDesc: 'Choisir les colonnes à afficher dans la liste de musique locale',
@@ -88,26 +106,26 @@ export default {
       headerArtist: 'Artiste',
       headerAlbum: 'Album',
       headerDuration: 'Durée',
-      headerCreatedAt: 'Date d\'ajout',
+      headerCreatedAt: "Date d'ajout",
       // Audio Visualization
       visualization: 'Visualisation audio',
       visualizerEnabled: 'Activer la visualisation',
       visualizerEnabledDesc: 'Afficher la visualisation du spectre audio pendant la lecture',
       visualizerStyle: 'Style',
-      visualizerStyleDesc: 'Choisir le style de l\'effet de visualisation',
+      visualizerStyleDesc: "Choisir le style de l'effet de visualisation",
       styleBars: 'Barres',
       styleWave: 'Onde',
       styleSpectrum: 'Dégradé spectral',
       styleMirror: 'Barres miroir',
       styleMountain: 'Courbe montagne',
       styleOrbit: 'Orbite harmonique',
-      visualizerFrameRate: 'Fréquence d\'images',
-      visualizerFrameRateDesc: 'Ajuster la fréquence d\'images de l\'animation de visualisation',
+      visualizerFrameRate: "Fréquence d'images",
+      visualizerFrameRateDesc: "Ajuster la fréquence d'images de l'arrière-plan dynamique ; des valeurs plus basses réduisent la charge CPU/GPU",
       studioModes: 'Thèmes Studio',
       dynamicWorlds: 'Mondes scéniques dynamiques',
       colorAtmosphere: 'Couleurs et atmosphère',
-      sceneThemeNotice: 'Une scène dynamique est active avec sa propre palette artistique. Les palettes et couleurs de pochette s\'appliquent aux modes Sombre et Clair.',
-      accentPalette: 'Palette d\'accentuation',
+      sceneThemeNotice: "Une scène dynamique est active avec sa propre palette artistique. Les palettes et couleurs de pochette s'appliquent aux modes Sombre et Clair.",
+      accentPalette: "Palette d'accentuation",
       accentPaletteDesc: 'Choisir les couleurs principales des modes Sombre et Clair',
       paletteAurora: 'Aurore Violette',
       paletteAmber: 'Ambre Vinyle',
@@ -119,30 +137,30 @@ export default {
       paletteGold: 'Or Solaire',
       paletteCustom: 'Personnalisée',
       customPrimaryColor: 'Couleur principale',
-      customAccentColor: 'Couleur d\'accent',
+      customAccentColor: "Couleur d'accent",
       swapCustomColors: 'Inverser les couleurs',
       colorSourceCover: 'Extraction directe pochette',
       colorSourceCustom: 'Palette personnalisée',
       colorSourcePreset: 'Palette prédéfinie',
       colorSourceScene: 'Palette de scène dynamique',
-      coverAccentOverriding: 'La couleur dynamique de pochette remplace la palette fixe ; cliquer sur une pastille l\'appliquera aussitôt.',
-      coverAccentWaiting: 'En attente d\'une pochette ; votre palette sélectionnée reste affichée.',
+      coverAccentOverriding: "La couleur dynamique de pochette remplace la palette fixe ; cliquer sur une pastille l'appliquera aussitôt.",
+      coverAccentWaiting: "En attente d'une pochette ; votre palette sélectionnée reste affichée.",
       switchToDarkStudio: 'Mode Sombre',
       switchToLightStudio: 'Mode Clair',
-      paletteSavedSceneHint: 'Palette enregistrée. Passez en mode Sombre ou Clair pour l\'afficher.',
+      paletteSavedSceneHint: "Palette enregistrée. Passez en mode Sombre ou Clair pour l'afficher.",
       dynamicCoverAccent: 'Couleur dynamique de pochette',
       dynamicCoverAccentDesc: 'Extrait automatiquement des teintes assorties depuis la pochette en cours',
       liveSwatch: 'Échantillon direct',
       ambientBackground: 'Aura fluide ambiante',
       ambientBackgroundDesc: 'Diffuse de douces lueurs radiales animées en mode Sombre et Clair',
       ambientStyle: 'Style de flux lumineux',
-      ambientStyleDesc: 'Choisissez la géométrie et le mouvement des halos d\'ambiance',
+      ambientStyleDesc: "Choisissez la géométrie et le mouvement des halos d'ambiance",
       ambientStyleAurora: 'Dérive Aurore',
       ambientStyleMesh: 'Maillage doux',
       ambientStylePulse: 'Pulsation rythmique',
       ambientStyleSpotlight: 'Projecteurs',
-      ambientIntensity: 'Intensité de l\'aura',
-      ambientIntensityDesc: 'Ajuster l\'intensité des halos ambiants',
+      ambientIntensity: "Intensité de l'aura",
+      ambientIntensityDesc: "Ajuster l'intensité des halos ambiants",
       craftLayout: 'Matières et disposition',
       surfaceStyle: 'Matière des surfaces',
       surfaceStyleDesc: 'Choisir le rendu tactile des cartes et panneaux flottants',
@@ -160,37 +178,39 @@ export default {
       dockFloating: 'Dock flottant',
       dockDocked: 'Barre ancrée',
       lyricsStageStyle: 'Style de scène des paroles',
-      lyricsStageStyleDesc: 'Choisir la mise en scène visuelle de l\'écran de paroles',
+      lyricsStageStyleDesc: "Choisir la mise en scène visuelle de l'écran de paroles",
       listDensity: 'Densité des listes',
-      listDensityDesc: 'Ajuster l\'espacement vertical des morceaux',
+      listDensityDesc: "Ajuster l'espacement vertical des morceaux",
       densityCompact: 'Compact',
       densityComfortable: 'Confortable',
       densitySpacious: 'Spacieux',
       cardHoverTilt: 'Inclinaison 3D au survol',
-      cardHoverTiltDesc: 'Appliquer un léger effet d\'inclinaison et de reflet sur les cartes',
-      homeCustomize: 'Modules de l\'accueil',
-      homeCustomizeDesc: 'Réorganiser ou masquer les sections de la page d\'accueil',
-      homeCustomizeBtn: 'Personnaliser l\'accueil'
+      cardHoverTiltDesc: "Appliquer un léger effet d'inclinaison et de reflet sur les cartes",
+      homeCustomize: "Modules de l'accueil",
+      homeCustomizeDesc: "Réorganiser ou masquer les sections de la page d'accueil",
+      homeCustomizeBtn: "Personnaliser l'accueil"
     },
     // Behavior
     behavior: {
       title: 'Comportement',
       sectionTitle: 'Paramètres de comportement',
+      playbackAndStartup: 'Lecture et démarrage',
+      splashStudio: "Écran de démarrage",
       rememberPlaybackStatus: 'État de lecture',
-      rememberPlaybackStatusDesc: 'Mémoriser l\'état de lecture après redémarrage (file d\'attente, progression, mode de lecture, volume)',
+      rememberPlaybackStatusDesc: "Mémoriser l'état de lecture après redémarrage (file d'attente, progression, mode de lecture, volume)",
       gaplessPlayback: 'Lecture sans interruption',
       gaplessPlaybackDesc: 'Éliminer les pauses lors du changement de chanson',
       autoScan: 'Analyse auto au démarrage',
       autoScanDesc: 'Analyser automatiquement les dossiers de musique pour les nouvelles chansons à chaque démarrage',
-      disableSplashScreen: 'Désactiver l\'écran de démarrage au prochain lancement',
-      disableSplashScreenDesc: 'Si activé, l\'application sautera l\'animation d\'ouverture au prochain lancement',
-      showSplashScreen: 'Afficher l\'écran de démarrage immédiatement',
-      showSplashScreenDesc: 'Rejouer l\'animation d\'ouverture une fois de plus',
+      disableSplashScreen: "Désactiver l'écran de démarrage au prochain lancement",
+      disableSplashScreenDesc: "Si activé, l'application sautera l'animation d'ouverture au prochain lancement",
+      showSplashScreen: "Afficher l'écran de démarrage immédiatement",
+      showSplashScreenDesc: "Rejouer l'animation d'ouverture une fois de plus",
       showSplashScreenBtn: 'Afficher immédiatement',
-      splashTheme: 'Thème de l\'écran de démarrage',
-      splashThemeDesc: 'Choisir le style visuel de l\'écran de démarrage',
+      splashTheme: "Thème de l'écran de démarrage",
+      splashThemeDesc: "Choisir le style visuel de l'écran de démarrage",
       splashThemeCosmic: 'Voyage Cosmique',
-      splashThemeEmerald: 'Sanctuaire d\'Émeraude',
+      splashThemeEmerald: "Sanctuaire d'Émeraude",
       splashThemeMolten: 'Impact Thermique',
       splashThemeAbyss: 'Abysse Bioluminescente',
       splashThemeBrass: 'Ère du Laiton',
@@ -202,28 +222,30 @@ export default {
       splashThemeSakura: 'Fleurs de Cerisier Zen',
       splashThemeChronos: 'Fissure Temporelle',
       // System Tray
-      systemTray: 'Barre d\'état système',
-      showTrayIcon: 'Afficher l\'icône dans la barre d\'état système',
-      showTrayIconDesc: 'Afficher l\'icône de l\'application dans la zone de notification',
-      minimizeToTray: 'Réduire dans la barre d\'état système',
-      minimizeToTrayDesc: 'Masquer l\'application dans la barre d\'état système en cliquant sur le bouton de réduction',
-      closeToTray: 'Fermer dans la barre d\'état système',
-      closeToTrayDesc: 'Masquer l\'application dans la barre d\'état système au lieu de quitter en cliquant sur le bouton de fermeture'
+      systemTray: "Barre d'état système",
+      showTrayIcon: "Afficher l'icône dans la barre d'état système",
+      showTrayIconDesc: "Afficher l'icône de l'application dans la zone de notification",
+      minimizeToTray: "Réduire dans la barre d'état système",
+      minimizeToTrayDesc: "Masquer l'application dans la barre d'état système en cliquant sur le bouton de réduction",
+      closeToTray: "Fermer dans la barre d'état système",
+      closeToTrayDesc: "Masquer l'application dans la barre d'état système au lieu de quitter en cliquant sur le bouton de fermeture"
     },
     // Library
     library: {
       title: 'Bibliothèque',
       sectionTitle: 'Dossiers de musique',
+      openFolder: 'Ouvrir le dossier',
+      scanProgress: 'Analyse ({current}/{total})',
       addFolder: 'Ajouter un dossier',
       scanAll: 'Analyser tous les dossiers',
       emptyFolders: 'Aucun dossier de musique ajouté',
       folderAdded: 'Dossier ajouté',
       folderRemoved: 'Dossier retiré',
       confirmRemoveFolder: 'Êtes-vous sûr de vouloir retirer le dossier "{folder}" ?\n(Les données des chansons ne seront pas supprimées)',
-      addFolderFirst: 'Veuillez d\'abord ajouter un dossier de musique',
+      addFolderFirst: "Veuillez d'abord ajouter un dossier de musique",
       scanning: 'Analyse des fichiers musicaux...',
       scanComplete: 'Analyse terminée : {count} nouvelles chansons ajoutées',
-      scanFailed: 'Échec de l\'analyse'
+      scanFailed: "Échec de l'analyse"
     },
     // About
     about: {
@@ -231,6 +253,7 @@ export default {
       sectionTitle: 'À propos',
       appName: 'Assistant Musique Guli',
       version: 'Version',
+      versionDesc: "Version actuelle de l'application",
       description: 'Système de gestion de musique locale, construit avec Electron + Vue 3 + TypeScript',
       // Contact Us
       contactUs: 'Nous contacter',
@@ -242,8 +265,8 @@ export default {
       license: 'Licence',
       licenseDesc: 'Licence open source utilisée par ce projet',
       userDataPath: 'Chemin des données utilisateur',
-      userDataPathDesc: 'Emplacement de stockage des données de l\'application (base de données, cache des couvertures, etc.)',
-      userDataPathValue: 'C:\\Users\\[Nom d\'utilisateur]\\AppData\\Roaming\\GL_Music',
+      userDataPathDesc: "Emplacement de stockage des données de l'application (base de données, cache des couvertures, etc.)",
+      userDataPathValue: "C:\\Users\\[Nom d'utilisateur]\\AppData\\Roaming\\GL_Music",
       // Other
       other: 'Autres',
       resetSettings: 'Réinitialiser les paramètres',
@@ -258,12 +281,12 @@ export default {
   home: {
     welcome: 'Bon retour',
     greetingMorning: 'Bonjour, place au rythme matinal',
-    greetingAfternoon: 'Studio d\'écoute de l\'après-midi',
+    greetingAfternoon: "Studio d'écoute de l'après-midi",
     greetingEvening: 'Mélodies douces du soir',
     greetingNight: 'Immersion nocturne',
     greetingSubtitle: 'Atelier Musical Guli · Bureau',
     customize: 'Personnaliser',
-    customizeTitle: 'Personnaliser l\'accueil',
+    customizeTitle: "Personnaliser l'accueil",
     customizeDesc: 'Glissez pour réordonner ou utilisez les interrupteurs pour afficher ou masquer',
     resetLayout: 'Réinitialiser la disposition',
     spinRandom: 'Lecture aléatoire',
@@ -285,7 +308,7 @@ export default {
       hero: 'Scène vinyle en cours',
       heroDesc: 'Platine rotative en lecture et jukebox aléatoire',
       stats: 'Tableau Bento asymétrique',
-      statsDesc: 'Cartes d\'accès rapide vers morceaux, favoris et playlists',
+      statsDesc: "Cartes d'accès rapide vers morceaux, favoris et playlists",
       recent: 'Étagère des écoutes récentes',
       recentDesc: 'Retrouvez rapidement vos dernières écoutes',
       favorites: 'Capsules des favoris',
@@ -309,13 +332,13 @@ export default {
     removeSuccess: 'Retiré de la liste de musique locale',
     removeSelected: 'Retirer la sélection',
     showInFolder: 'Afficher dans le dossier',
-    invalidPathTooltip: 'Cette chanson n\'est pas dans un dossier de musique valide',
-    missingFileTooltip: 'Le fichier local n\'existe pas',
+    invalidPathTooltip: "Cette chanson n'est pas dans un dossier de musique valide",
+    missingFileTooltip: "Le fichier local n'existe pas",
     viewList: 'Vue liste',
     viewGrid: 'Grille vinyle',
     refreshing: 'Actualisation de la bibliothèque...',
     refreshDone: 'Bibliothèque actualisée',
-    refreshFailed: 'Échec de l\'actualisation'
+    refreshFailed: "Échec de l'actualisation"
   },
 
   // Favorites
@@ -332,20 +355,21 @@ export default {
   // Recently Played
   recentlyPlayed: {
     title: 'Écoutés récemment',
-    searchPlaceholder: 'Rechercher dans l\'historique...',
+    searchPlaceholder: "Rechercher dans l'historique...",
     noHistory: 'Aucun historique de lecture',
     noSearchResult: 'Aucune chanson correspondante trouvée',
-    confirmRemove: 'Êtes-vous sûr de vouloir retirer {count} chanson(s) de l\'historique ?',
-    removeSuccess: '{count} chanson(s) retirée(s) de l\'historique',
+    confirmRemove: "Êtes-vous sûr de vouloir retirer {count} chanson(s) de l'historique ?",
+    removeSuccess: "{count} chanson(s) retirée(s) de l'historique",
     removeSelected: 'Retirer la sélection',
-    clearAll: 'Effacer l\'historique',
-    confirmClearAll: 'Êtes-vous sûr de vouloir effacer tout l\'historique de lecture ?',
+    clearAll: "Effacer l'historique",
+    confirmClearAll: "Êtes-vous sûr de vouloir effacer tout l'historique de lecture ?",
     clearSuccess: 'Historique de lecture effacé'
   },
 
   // Playlist
   playlist: {
     title: 'Mes playlists',
+    detailTitle: 'Détails de la playlist',
     searchPlaceholder: 'Rechercher des playlists...',
     createNew: 'Créer une playlist',
     noPlaylists: 'Aucune playlist pour le moment',
@@ -356,6 +380,7 @@ export default {
     confirmDelete: 'Êtes-vous sûr de vouloir supprimer la playlist "{name}" ?',
     deleteSuccess: 'Playlist supprimée',
     createSuccess: 'Playlist créée',
+    createFailed: 'Échec de la création de la playlist',
     renameSuccess: 'Playlist renommée',
     addToPlaylist: 'Ajouter à la playlist',
     addToPlaylistTitle: 'Ajouter à la playlist',
@@ -382,7 +407,7 @@ export default {
     noPlaylistsHint: 'Cliquez ci-dessus pour créer votre première playlist',
     orderUpdated: 'Ordre des morceaux mis à jour',
     importSuccess: '{count} morceau(x) importé(s)',
-    importFailed: 'Échec de l\'importation',
+    importFailed: "Échec de l'importation",
     nameRequired: 'Veuillez saisir un nom de playlist',
     saveSuccess: 'Enregistré',
     removedSelected: 'Morceaux sélectionnés retirés'
@@ -396,13 +421,13 @@ export default {
     pause: 'Pause',
     previous: 'Précédent',
     next: 'Suivant',
-    playQueue: 'File d\'attente',
+    playQueue: "File d'attente",
     clearQueue: 'Vider la file',
-    confirmClearQueue: 'Êtes-vous sûr de vouloir vider la file d\'attente ?',
-    queueCleared: 'File d\'attente vidée',
-    emptyQueue: 'File d\'attente vide',
+    confirmClearQueue: "Êtes-vous sûr de vouloir vider la file d'attente ?",
+    queueCleared: "File d'attente vidée",
+    emptyQueue: "File d'attente vide",
     addToQueue: 'Ajouter à la file',
-    addedToQueue: 'Ajouté à la file d\'attente',
+    addedToQueue: "Ajouté à la file d'attente",
     dragToReorder: 'Glisser pour réordonner',
     visualizerStyleCycle: 'Changer le style du visualiseur',
     volume: 'Volume',
@@ -423,11 +448,11 @@ export default {
     pathValidationTitle: 'Impossible de lire',
     pathValidationFailed: 'Impossible de lire la chanson "{title}"',
     filePath: 'Chemin du fichier : {path}',
-    notInMusicFolder: 'Cette chanson n\'est pas dans les dossiers de musique configurés.',
+    notInMusicFolder: "Cette chanson n'est pas dans les dossiers de musique configurés.",
     currentMusicFolders: 'Dossiers de musique actuels :',
     noMusicFolders: 'Vous n\'avez pas encore configuré de dossier de musique. Veuillez en ajouter un dans "Paramètres" → "Bibliothèque".',
-    fileExistsButNotInFolder: 'Note : Le fichier n\'est pas dans les dossiers de musique spécifiés.',
-    fileNotFound: 'Note : Ce fichier n\'existe pas localement.',
+    fileExistsButNotInFolder: 'Note : Le fichier n\'est pas dans les dossiers de musique spécifiés. Vous pouvez ajouter le dossier correspondant dans "Paramètres" → "Bibliothèque".',
+    fileNotFound: "Note : Ce fichier n'existe pas localement, il a peut-être été déplacé ou supprimé.",
     removeFromList: 'Supprimer de la liste'
   },
 
@@ -443,6 +468,106 @@ export default {
     close: 'Fermer la scène',
     doubleClickFavorite: 'Double-cliquez pour aimer',
     clickLineToSeek: 'Cliquez pour aller à ce passage'
+  },
+
+  // Custom Sources & Online Search
+  source: {
+    managerTitle: 'Gestion des sources personnalisées',
+    emptySources: 'Aucune source musicale installée',
+    emptySourcesHint: 'Cliquez sur un bouton ci-dessous pour importer une source personnalisée',
+    allowUpdatePopup: 'Autoriser les notifications de mise à jour',
+    securityWarning: "Remarque : bien que l'environnement d'exécution des scripts soit isolé autant que possible, l'importation de scripts malveillants peut affecter votre système. Procédez avec prudence.",
+    onlineImport: 'Importer par URL',
+    localImport: 'Importer un fichier local',
+    sourceUrl: 'URL de la source',
+    sourceUrlPlaceholder: "Saisissez l'URL du script source",
+    importBtn: 'Importer',
+    urlRequired: "Veuillez saisir l'URL de la source",
+    importing: 'Importation de la source...',
+    loadFailed: 'Échec du chargement des sources',
+    importFailed: "Échec de l'importation",
+    noFileSelected: 'Aucun fichier sélectionné',
+    readFileFailed: 'Impossible de lire le contenu du fichier',
+    fetchUrlFailed: "Impossible de récupérer le contenu depuis l'URL",
+    keywordRequired: 'Veuillez saisir un mot-clé de recherche',
+    noAvailableSources: "Aucune source musicale disponible, veuillez d'abord importer un script source",
+    selectSourceRequired: 'Veuillez sélectionner une source musicale',
+    searchFailed: 'Échec de la recherche',
+    playUrlFailed: "Impossible d'obtenir le lien de lecture",
+    downloadFailed: 'Échec du téléchargement'
+  },
+
+  // Splash Screens
+  splash: {
+    cosmic: {
+      step1: 'Initialisation du moteur...',
+      step2: 'Connexion au réseau stellaire...',
+      step3: 'Chargement de la bibliothèque...',
+      step4: 'Préparation au décollage...'
+    },
+    abyss: {
+      step1: 'Initialisation du moteur abyssal...',
+      step2: 'Connexion au réseau bioluminescent...',
+      step3: 'Chargement du sonar audio...',
+      step4: 'Préparation à la plongée...'
+    },
+    brass: {
+      step1: 'Démarrage de la machine analytique...',
+      step2: 'Calibration du chronomètre...',
+      step3: 'Injection de vapeur...',
+      step4: 'Engrenages prêts...'
+    },
+    chronos: {
+      step1: 'Fragmentation du temps...',
+      step2: 'Distorsion de la réalité...',
+      step3: 'Traversée de la faille...',
+      step4: 'Émergence...'
+    },
+    cyber: {
+      loading: 'INITIALISATION DU LIEN NEURAL',
+      accessGranted: 'ACCÈS AUTORISÉ',
+      systemBreach: 'BRÈCHE SYSTÈME'
+    },
+    emerald: {
+      step1: 'Éveil de la forêt...',
+      step2: 'Écoute de la nature...',
+      step3: 'Connexion aux flux vitaux...',
+      step4: 'Prêt au départ...'
+    },
+    ethereal: {
+      step1: 'Initialisation des dimensions...',
+      step2: 'Calcul des fractales...',
+      step3: 'Rendu de la géométrie...',
+      step4: 'Prêt'
+    },
+    molten: {
+      step1: 'Forge du moteur central...',
+      step2: 'Fusion des modules audio...',
+      step3: "Libération de l'énergie magmatique...",
+      step4: 'Préparation à la renaissance...'
+    },
+    sanctum: {
+      step1: 'Déchiffrement des runes anciennes...',
+      step2: 'Éveil du savoir endormi...',
+      step3: 'Connexion au réseau arcanique...',
+      step4: 'Signature du pacte...'
+    },
+    silicon: {
+      step1: 'Initialisation du noyau...',
+      step2: 'Chargement des modules...',
+      step3: 'Compilation des ressources...',
+      step4: 'Compilation réussie',
+      loginSuccess: 'connexion réussie'
+    },
+    prism: {
+      step1: 'Initialisation du moteur boréal...',
+      step2: 'Calibration des fréquences cristallines...',
+      step3: "Connexion au réseau d'aurores...",
+      step4: 'Préparation au saut quantique...'
+    },
+    sakura: {
+      preparing: 'Préparation'
+    }
   },
 
   // Language Names

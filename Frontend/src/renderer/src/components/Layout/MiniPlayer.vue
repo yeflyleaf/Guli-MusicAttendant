@@ -35,11 +35,17 @@
           </div>
 
           <div class="song-info">
-            <div class="song-title truncate" :title="playerStore.currentSong?.title || $t('miniPlayer.noPlaying')">
-              {{ playerStore.currentSong?.title || $t('miniPlayer.noPlaying') }}
+            <div
+              class="song-title truncate"
+              :title="playerStore.currentSong ? formatTrackTitle(playerStore.currentSong.title) : $t('miniPlayer.noPlaying')"
+            >
+              {{ playerStore.currentSong ? formatTrackTitle(playerStore.currentSong.title) : $t('miniPlayer.noPlaying') }}
             </div>
-            <div class="song-artist truncate" :title="playerStore.currentSong?.artist || ''">
-              {{ playerStore.currentSong?.artist || '' }}
+            <div
+              class="song-artist truncate"
+              :title="playerStore.currentSong ? formatArtist(playerStore.currentSong.artist) : ''"
+            >
+              {{ playerStore.currentSong ? formatArtist(playerStore.currentSong.artist) : '' }}
             </div>
           </div>
         </div>
@@ -86,8 +92,8 @@
                   :ref="el => setQueueItemRef(el, index)"
                   @click="handlePlayFromQueue(song)"
                 >
-                  <span class="queue-song-title truncate">{{ song.title }}</span>
-                  <span class="queue-song-artist truncate">{{ song.artist }}</span>
+                  <span class="queue-song-title truncate">{{ formatTrackTitle(song.title) }}</span>
+                  <span class="queue-song-artist truncate">{{ formatArtist(song.artist) }}</span>
                 </div>
                 <div v-if="playerStore.queue.length === 0" class="mini-queue-empty">
                   {{ $t('player.emptyQueue') }}
@@ -150,6 +156,7 @@ import { VolumeHigh, VolumeLow, VolumeMedium, VolumeMute } from '@/components/Ic
 import { useAudio } from '@/hooks/useAudio'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
+import { formatArtist, formatTrackTitle } from '@/utils/format'
 import {
   CaretLeft,
   CaretRight,

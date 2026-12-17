@@ -808,8 +808,8 @@ $deep-ruby: #720e1e;
 $royal-sapphire: #0f2c67;
 $antique-gold: #C5A059;
 $pale-gold: #D4C5A0;
-$silver-mist: rgba(200, 195, 210, 0.2);
-$warm-mist: rgba(255, 220, 180, 0.08);
+$silver-mist: rgba(200, 192, 198, 0.11);
+$warm-mist: rgba(255, 205, 145, 0.09);
 
 .gothic-background {
   position: fixed;
@@ -833,6 +833,7 @@ $warm-mist: rgba(255, 220, 180, 0.08);
   inset: 0;
   background:
     radial-gradient(ellipse at 50% 20%, rgba($deep-ruby, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 90% 58% at 50% 94%, rgba($amber-gold, 0.07) 0%, rgba($warm-amber, 0.025) 48%, transparent 78%),
     radial-gradient(ellipse at 20% 80%, rgba($amber-gold, 0.05) 0%, transparent 40%),
     radial-gradient(ellipse at 80% 80%, rgba($amber-gold, 0.05) 0%, transparent 40%),
     linear-gradient(180deg,
@@ -924,11 +925,27 @@ $warm-mist: rgba(255, 220, 180, 0.08);
   position: absolute;
   inset: 0;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 50%,
+    rgba(0, 0, 0, 0.62) 68%,
+    rgba(0, 0, 0, 0.18) 84%,
+    transparent 98%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 50%,
+    rgba(0, 0, 0, 0.62) 68%,
+    rgba(0, 0, 0, 0.18) 84%,
+    transparent 98%
+  );
 }
 
 .spire {
   position: absolute;
-  bottom: 30%;
+  bottom: 0;
   background: linear-gradient(to top,
       rgba(8, 8, 12, 0.98) 0%,
       rgba(15, 15, 22, 0.95) 100%);
@@ -958,52 +975,52 @@ $warm-mist: rgba(255, 220, 180, 0.08);
   &.spire-1 {
     left: 3%;
     width: 45px;
-    height: 200px;
+    height: calc(200px + 30%);
     opacity: 0.85;
   }
 
   &.spire-2 {
     left: 10%;
     width: 38px;
-    height: 250px;
+    height: calc(250px + 30%);
     opacity: 0.75;
   }
 
   &.spire-3 {
     right: 5%;
     width: 50px;
-    height: 220px;
+    height: calc(220px + 30%);
     opacity: 0.8;
   }
 
   &.spire-4 {
     right: 12%;
     width: 35px;
-    height: 180px;
+    height: calc(180px + 30%);
     opacity: 0.7;
   }
 
   &.spire-5 {
     left: 18%;
     width: 30px;
-    height: 150px;
+    height: calc(150px + 30%);
     opacity: 0.6;
   }
 
   &.spire-6 {
     right: 20%;
     width: 32px;
-    height: 160px;
+    height: calc(160px + 30%);
     opacity: 0.55;
   }
 }
 
 .flying-buttress {
   position: absolute;
-  bottom: 30%;
+  bottom: 12%;
   background: linear-gradient(45deg,
-      rgba(8, 8, 12, 0.9) 0%,
-      transparent 100%);
+      rgba(8, 8, 12, 0.72) 0%,
+      transparent 88%);
 
   &.buttress-1 {
     left: 2%;
@@ -1024,9 +1041,9 @@ $warm-mist: rgba(255, 220, 180, 0.08);
 
 .arch {
   position: absolute;
-  bottom: 32%;
+  bottom: 0;
   width: 80px;
-  height: 100px;
+  height: calc(100px + 32%);
   border: 3px solid rgba(15, 15, 22, 0.8);
   border-bottom: none;
   border-radius: 40px 40px 0 0;
@@ -1042,38 +1059,52 @@ $warm-mist: rgba(255, 220, 180, 0.08);
   }
 }
 
-// 流动薄雾 - 增强版
+// 流动薄雾 - 无缝渐变版
 .mist-layer {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 50%;
+  inset: 0;
   overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.56) 22%,
+    rgba(0, 0, 0, 0.24) 46%,
+    rgba(0, 0, 0, 0.06) 68%,
+    transparent 88%
+  );
+  mask-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.56) 22%,
+    rgba(0, 0, 0, 0.24) 46%,
+    rgba(0, 0, 0, 0.06) 68%,
+    transparent 88%
+  );
 }
 
 .mist {
   position: absolute;
+  left: 0;
   width: 250%;
-  height: 100%;
-  background: linear-gradient(90deg,
-      transparent 0%,
-      $silver-mist 15%,
-      $warm-mist 30%,
-      $silver-mist 50%,
-      $warm-mist 70%,
-      $silver-mist 85%,
-      transparent 100%);
+  height: 82%;
+  background:
+    radial-gradient(ellipse 18% 58% at 12% 84%, $silver-mist 0%, rgba(200, 192, 198, 0.04) 46%, transparent 74%),
+    radial-gradient(ellipse 22% 64% at 32% 78%, $warm-mist 0%, rgba(255, 190, 120, 0.03) 48%, transparent 76%),
+    radial-gradient(ellipse 20% 60% at 52% 86%, $silver-mist 0%, rgba(190, 185, 205, 0.035) 46%, transparent 74%),
+    radial-gradient(ellipse 24% 62% at 74% 80%, $warm-mist 0%, rgba(255, 185, 115, 0.03) 48%, transparent 76%),
+    radial-gradient(ellipse 18% 56% at 92% 85%, $silver-mist 0%, rgba(200, 192, 198, 0.035) 45%, transparent 74%);
 
   &.mist-1 {
-    bottom: 0;
-    opacity: 0.6;
+    bottom: -6%;
+    opacity: 0.72;
     animation: mistDrift 45s linear infinite;
   }
 
   &.mist-2 {
-    bottom: 5%;
-    opacity: 0.5;
+    bottom: 0;
+    height: 92%;
+    opacity: 0.52;
     animation: mistDrift 60s linear infinite reverse;
   }
 }
@@ -1083,10 +1114,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 15%;
+  height: 32%;
   background: linear-gradient(to top,
-      rgba(180, 175, 190, 0.25) 0%,
-      rgba(180, 175, 190, 0.1) 50%,
+      rgba(180, 170, 165, 0.13) 0%,
+      rgba(180, 170, 165, 0.05) 44%,
+      rgba(180, 170, 165, 0.015) 76%,
       transparent 100%);
   animation: fogPulse 8s ease-in-out infinite;
 }
@@ -1173,6 +1205,8 @@ $warm-mist: rgba(255, 220, 180, 0.08);
           transparent 330deg,
           rgba($royal-sapphire, 0.02) 345deg,
           transparent 360deg);
+      -webkit-mask-image: radial-gradient(circle at center, black 22%, transparent 70%);
+      mask-image: radial-gradient(circle at center, black 22%, transparent 70%);
       animation: raysRotate 60s linear infinite reverse;
       opacity: 0.8;
     }
@@ -1318,57 +1352,58 @@ $warm-mist: rgba(255, 220, 180, 0.08);
 
 .candle-glow {
   position: absolute;
-  border-radius: 50%;
   animation: candleFlicker 2.5s ease-in-out infinite;
 
   // 主烛光 - 更大更亮
   &.candle-1 {
     left: 3%;
-    bottom: 3%;
+    bottom: -60px;
     width: 400px;
     height: 350px;
-    background: radial-gradient(ellipse at center bottom,
-        rgba($amber-gold, 0.35) 0%,
-        rgba($warm-amber, 0.2) 30%,
-        rgba($amber-gold, 0.08) 60%,
-        transparent 80%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.3) 0%,
+        rgba($warm-amber, 0.16) 35%,
+        rgba($amber-gold, 0.05) 68%,
+        transparent 100%);
     animation-delay: 0s;
   }
 
   &.candle-2 {
     right: 3%;
-    bottom: 3%;
+    bottom: -60px;
     width: 380px;
     height: 330px;
-    background: radial-gradient(ellipse at center bottom,
-        rgba($amber-gold, 0.35) 0%,
-        rgba($warm-amber, 0.2) 30%,
-        rgba($amber-gold, 0.08) 60%,
-        transparent 80%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.3) 0%,
+        rgba($warm-amber, 0.16) 35%,
+        rgba($amber-gold, 0.05) 68%,
+        transparent 100%);
     animation-delay: -0.8s;
   }
 
   &.candle-3 {
     left: 22%;
-    bottom: 5%;
+    bottom: -40px;
     width: 280px;
     height: 250px;
-    background: radial-gradient(ellipse at center bottom,
-        rgba($amber-gold, 0.3) 0%,
-        rgba($amber-gold, 0.12) 50%,
-        transparent 80%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.26) 0%,
+        rgba($amber-gold, 0.1) 48%,
+        rgba($amber-gold, 0.03) 76%,
+        transparent 100%);
     animation-delay: -0.4s;
   }
 
   &.candle-4 {
     right: 22%;
-    bottom: 5%;
+    bottom: -40px;
     width: 280px;
     height: 250px;
-    background: radial-gradient(ellipse at center bottom,
-        rgba($amber-gold, 0.3) 0%,
-        rgba($amber-gold, 0.12) 50%,
-        transparent 80%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.26) 0%,
+        rgba($amber-gold, 0.1) 48%,
+        rgba($amber-gold, 0.03) 76%,
+        transparent 100%);
     animation-delay: -1.2s;
   }
 
@@ -1378,10 +1413,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 8%;
     width: 180px;
     height: 160px;
-    background: radial-gradient(ellipse at center,
-        rgba($amber-gold, 0.25) 0%,
-        rgba($amber-gold, 0.08) 60%,
-        transparent 85%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.24) 0%,
+        rgba($amber-gold, 0.08) 54%,
+        rgba($amber-gold, 0.02) 80%,
+        transparent 100%);
     animation-delay: -0.6s;
   }
 
@@ -1390,10 +1426,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 8%;
     width: 180px;
     height: 160px;
-    background: radial-gradient(ellipse at center,
-        rgba($amber-gold, 0.25) 0%,
-        rgba($amber-gold, 0.08) 60%,
-        transparent 85%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.24) 0%,
+        rgba($amber-gold, 0.08) 54%,
+        rgba($amber-gold, 0.02) 80%,
+        transparent 100%);
     animation-delay: -1.4s;
   }
 
@@ -1402,10 +1439,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 6%;
     width: 150px;
     height: 140px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.2) 0%,
-        rgba($amber-gold, 0.06) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.065) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -0.3s;
   }
 
@@ -1414,35 +1452,38 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 6%;
     width: 150px;
     height: 140px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.2) 0%,
-        rgba($amber-gold, 0.06) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.065) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -1s;
   }
 
   // 新增烛光 9-12: 底部一排
   &.candle-9 {
     left: 48%;
-    bottom: 4%;
+    bottom: -24px;
     width: 160px;
     height: 150px;
-    background: radial-gradient(ellipse at center bottom,
-        rgba($amber-gold, 0.28) 0%,
-        rgba($amber-gold, 0.1) 50%,
-        transparent 80%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.24) 0%,
+        rgba($amber-gold, 0.09) 48%,
+        rgba($amber-gold, 0.025) 76%,
+        transparent 100%);
     animation-delay: -0.2s;
   }
 
   &.candle-10 {
     left: 55%;
-    bottom: 5%;
+    bottom: -18px;
     width: 140px;
     height: 130px;
-    background: radial-gradient(ellipse at center bottom,
-        rgba($amber-gold, 0.25) 0%,
-        rgba($amber-gold, 0.08) 50%,
-        transparent 80%);
+    background: radial-gradient(ellipse closest-side at center,
+        rgba($amber-gold, 0.22) 0%,
+        rgba($amber-gold, 0.08) 48%,
+        rgba($amber-gold, 0.02) 76%,
+        transparent 100%);
     animation-delay: -0.9s;
   }
 
@@ -1451,10 +1492,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 10%;
     width: 130px;
     height: 120px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.22) 0%,
-        rgba($amber-gold, 0.07) 55%,
-        transparent 85%);
+        rgba($amber-gold, 0.07) 54%,
+        rgba($amber-gold, 0.02) 80%,
+        transparent 100%);
     animation-delay: -1.6s;
   }
 
@@ -1463,10 +1505,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 10%;
     width: 130px;
     height: 120px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.22) 0%,
-        rgba($amber-gold, 0.07) 55%,
-        transparent 85%);
+        rgba($amber-gold, 0.07) 54%,
+        rgba($amber-gold, 0.02) 80%,
+        transparent 100%);
     animation-delay: -0.5s;
   }
 
@@ -1476,10 +1519,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 18%;
     width: 120px;
     height: 110px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.2) 0%,
-        rgba($amber-gold, 0.06) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.065) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -1.1s;
   }
 
@@ -1488,10 +1532,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 18%;
     width: 120px;
     height: 110px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.2) 0%,
-        rgba($amber-gold, 0.06) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.065) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -0.7s;
   }
 
@@ -1500,10 +1545,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 15%;
     width: 100px;
     height: 95px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.18) 0%,
-        rgba($amber-gold, 0.05) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.055) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -1.8s;
   }
 
@@ -1512,10 +1558,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 15%;
     width: 100px;
     height: 95px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.18) 0%,
-        rgba($amber-gold, 0.05) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.055) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -0.1s;
   }
 
@@ -1525,10 +1572,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 22%;
     width: 100px;
     height: 100px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.18) 0%,
-        rgba($amber-gold, 0.05) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.055) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -1.3s;
   }
 
@@ -1537,10 +1585,11 @@ $warm-mist: rgba(255, 220, 180, 0.08);
     bottom: 22%;
     width: 100px;
     height: 100px;
-    background: radial-gradient(ellipse at center,
+    background: radial-gradient(ellipse closest-side at center,
         rgba($amber-gold, 0.18) 0%,
-        rgba($amber-gold, 0.05) 60%,
-        transparent 85%);
+        rgba($amber-gold, 0.055) 54%,
+        rgba($amber-gold, 0.015) 80%,
+        transparent 100%);
     animation-delay: -0.4s;
   }
 }
@@ -1651,11 +1700,12 @@ $warm-mist: rgba(255, 220, 180, 0.08);
   position: absolute;
   width: 120px;
   background: linear-gradient(to top,
-      rgba($amber-gold, 0.15) 0%,
-      rgba($amber-gold, 0.08) 30%,
-      rgba($amber-gold, 0.03) 60%,
+      rgba($amber-gold, 0.12) 0%,
+      rgba($amber-gold, 0.05) 35%,
+      rgba($amber-gold, 0.018) 65%,
       transparent 100%);
   clip-path: polygon(30% 100%, 70% 100%, 60% 0%, 40% 0%);
+  filter: blur(10px);
   animation: beamPulse 4s ease-in-out infinite;
 
   &.beam-1 {

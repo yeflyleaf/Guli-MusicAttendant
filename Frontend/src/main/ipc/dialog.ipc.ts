@@ -8,6 +8,7 @@ import path from 'path'
 import * as settingRepo from '../db/repositories/setting.repo'
 import { scanDirectories, scanDirectory } from '../services/scanner.service'
 import { getMainWindow } from '../services/window.service'
+import { tMain } from '../utils/i18n'
 
 /**
  * 从脚本内容中解析元数据
@@ -55,7 +56,7 @@ export function setupDialogIpc(): void {
 
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openDirectory'],
-      title: '选择音乐文件夹'
+      title: tMain('selectMusicFolder')
     })
 
     if (result.canceled || result.filePaths.length === 0) {
@@ -72,7 +73,7 @@ export function setupDialogIpc(): void {
 
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openDirectory', 'multiSelections'],
-      title: '选择音乐文件夹'
+      title: tMain('selectMusicFolder')
     })
 
     if (result.canceled) {
@@ -89,10 +90,10 @@ export function setupDialogIpc(): void {
 
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openFile', 'multiSelections'],
-      title: '选择音频文件',
+      title: tMain('selectAudioFiles'),
       filters: [
-        { name: '音频文件', extensions: ['mp3', 'flac', 'wav', 'aac', 'm4a', 'ogg', 'wma'] },
-        { name: '所有文件', extensions: ['*'] }
+        { name: tMain('audioFilesFilter'), extensions: ['mp3', 'flac', 'wav', 'aac', 'm4a', 'ogg', 'wma'] },
+        { name: tMain('allFilesFilter'), extensions: ['*'] }
       ]
     })
 
@@ -110,10 +111,10 @@ export function setupDialogIpc(): void {
 
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openFile'],
-      title: '选择音乐源脚本文件',
+      title: tMain('selectScriptFile'),
       filters: [
-        { name: 'JavaScript 文件', extensions: ['js'] },
-        { name: '所有文件', extensions: ['*'] }
+        { name: tMain('jsFilesFilter'), extensions: ['js'] },
+        { name: tMain('allFilesFilter'), extensions: ['*'] }
       ]
     })
 
@@ -136,7 +137,7 @@ export function setupDialogIpc(): void {
       }
     } catch (error) {
       console.error('[Dialog] 读取脚本文件失败:', error)
-      return { filePath, error: '读取文件失败' }
+      return { filePath, error: tMain('readFileFailed') }
     }
   })
 
@@ -182,7 +183,7 @@ export function setupDialogIpc(): void {
 
       const result = await dialog.showOpenDialog(mainWindow, {
         properties: ['openDirectory'],
-        title: '选择要扫描的音乐文件夹'
+        title: tMain('selectScanFolder')
       })
 
       if (result.canceled || result.filePaths.length === 0) {
@@ -209,7 +210,7 @@ export function setupDialogIpc(): void {
     const folders = settingRepo.getMusicFolders()
 
     if (folders.length === 0) {
-      return { total: 0, added: 0, skipped: 0, failed: 0, errors: ['未设置音乐文件夹'] }
+      return { total: 0, added: 0, skipped: 0, failed: 0, errors: [tMain('noMusicFoldersConfigured')] }
     }
 
     const scanResult = await scanDirectories(folders, (current, total, file, dir) => {
@@ -227,7 +228,7 @@ export function setupDialogIpc(): void {
     const folders = settingRepo.getMusicFolders()
 
     if (folders.length === 0) {
-      return { total: 0, added: 0, skipped: 0, failed: 0, errors: ['未设置音乐文件夹'] }
+      return { total: 0, added: 0, skipped: 0, failed: 0, errors: [tMain('noMusicFoldersConfigured')] }
     }
 
     // 增量扫描：不删除现有记录，只添加新歌曲
@@ -266,10 +267,10 @@ export function setupDialogIpc(): void {
 
     const result = await dialog.showMessageBox(mainWindow, {
       type: options.type || 'info',
-      title: options.title || '提示',
+      title: options.title || tMain('infoTitle'),
       message: options.message,
       detail: options.detail,
-      buttons: options.buttons || ['确定']
+      buttons: options.buttons || [tMain('okButton')]
     })
 
     return result.response
@@ -282,9 +283,9 @@ export function setupDialogIpc(): void {
 
     const result = await dialog.showMessageBox(mainWindow, {
       type: 'question',
-      title: title || '确认',
+      title: title || tMain('confirmTitle'),
       message: message,
-      buttons: ['确定', '取消'],
+      buttons: [tMain('okButton'), tMain('cancelButton')],
       defaultId: 0,
       cancelId: 1
     })

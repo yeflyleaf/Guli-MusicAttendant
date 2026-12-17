@@ -118,7 +118,9 @@
             </div>
             <div class="song-info">
               <div class="song-name-wrapper">
-                <span class="song-name truncate" :title="song.title">{{ song.title }}</span>
+                <span class="song-name truncate" :title="formatTrackTitle(song.title)">
+                  {{ formatTrackTitle(song.title) }}
+                </span>
                 <el-tooltip
                   v-if="libraryStore.missingFileIds.has(song.id)"
                   :content="$t('localMusic.missingFileTooltip')"
@@ -134,7 +136,9 @@
                   <el-icon class="invalid-icon"><WarningFilled /></el-icon>
                 </el-tooltip>
               </div>
-              <div class="song-artist truncate" :title="song.artist">{{ song.artist }}</div>
+              <div class="song-artist truncate" :title="formatArtist(song.artist)">
+                {{ formatArtist(song.artist) }}
+              </div>
             </div>
           </div>
 
@@ -258,8 +262,12 @@
             <el-icon v-else><Headset /></el-icon>
           </div>
           <div class="import-song-info">
-            <div class="import-song-title truncate" :title="song.title">{{ song.title }}</div>
-            <div class="import-song-artist truncate" :title="song.artist">{{ song.artist }}</div>
+            <div class="import-song-title truncate" :title="formatTrackTitle(song.title)">
+              {{ formatTrackTitle(song.title) }}
+            </div>
+            <div class="import-song-artist truncate" :title="formatArtist(song.artist)">
+              {{ formatArtist(song.artist) }}
+            </div>
           </div>
           <span class="import-song-duration">{{ formatDuration(song.duration) }}</span>
           <span v-if="existingSongIds.has(song.id)" class="import-existing-tag">
@@ -298,7 +306,7 @@ import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
 import type { Playlist } from '@/types/playlist'
-import { formatDate, formatDuration } from '@/utils/format'
+import { formatArtist, formatDate, formatDuration, formatTrackTitle } from '@/utils/format'
 import {
   Delete,
   Edit,

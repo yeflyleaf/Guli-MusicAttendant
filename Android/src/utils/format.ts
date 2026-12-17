@@ -56,6 +56,9 @@ export function formatFolderDisplayName(name: string | null | undefined, t: Tran
   if (trimmed === 'Browser Imports') {
     return t('android.browserImportsFolder')
   }
+  if (trimmed === 'Root') {
+    return t('android.rootFolder')
+  }
   return name || ''
 }
 

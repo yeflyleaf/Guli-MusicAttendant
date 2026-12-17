@@ -42,4 +42,29 @@ public class MediaFilterUtilsTest {
         assertEquals(32, MediaFilterUtils.md5Hex("/storage/emulated/0/Music/test.mp3").length());
         assertEquals("test", MediaFilterUtils.stripExtension("/a/b/test.flac"));
     }
+
+    @Test
+    public void testUnknownMetadataPlaceholdersAllSixLocales() {
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder(null));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("   "));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("<unknown>"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("Unknown Artist"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("未知歌手"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("未知专辑"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("فنان غير معروف"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("ألبوم غير معروف"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("Artiste inconnu"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("Album inconnu"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("Неизвестный исполнитель"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("Неизвестный альбом"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("Artista desconocido"));
+        assertTrue(MediaFilterUtils.isUnknownMetadataPlaceholder("Álbum desconocido"));
+
+        assertFalse(MediaFilterUtils.isUnknownMetadataPlaceholder("周杰伦"));
+        assertFalse(MediaFilterUtils.isUnknownMetadataPlaceholder("Fantasy"));
+        assertFalse(MediaFilterUtils.isUnknownMetadataPlaceholder("فيروز"));
+        assertFalse(MediaFilterUtils.isUnknownMetadataPlaceholder("Édith Piaf"));
+        assertFalse(MediaFilterUtils.isUnknownMetadataPlaceholder("Виктор Цой"));
+        assertFalse(MediaFilterUtils.isUnknownMetadataPlaceholder("Rosalía"));
+    }
 }

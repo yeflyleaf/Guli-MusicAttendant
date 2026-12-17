@@ -20,6 +20,33 @@ public final class MediaFilterUtils {
         new HashSet<>(Arrays.asList("mp3", "flac", "wav", "aac", "m4a", "ogg", "opus", "wma"))
     );
 
+    private static final Set<String> UNKNOWN_METADATA_PLACEHOLDERS = Collections.unmodifiableSet(
+        new HashSet<>(
+            Arrays.asList(
+                "<unknown>",
+                "unknown",
+                "unknown track",
+                "unknown artist",
+                "unknown album",
+                "未知歌曲",
+                "未知歌手",
+                "未知专辑",
+                "مقطع غير معروف",
+                "فنان غير معروف",
+                "ألبوم غير معروف",
+                "titre inconnu",
+                "artiste inconnu",
+                "album inconnu",
+                "неизвестный трек",
+                "неизвестный исполнитель",
+                "неизвестный альбом",
+                "pista desconocida",
+                "artista desconocido",
+                "álbum desconocido"
+            )
+        )
+    );
+
     private MediaFilterUtils() {}
 
     public static String extractExtension(String nameOrPath) {
@@ -113,6 +140,17 @@ public final class MediaFilterUtils {
             return true;
         }
         return durationSec >= minDurationSec;
+    }
+
+    public static boolean isUnknownMetadataPlaceholder(String value) {
+        if (value == null) {
+            return true;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return true;
+        }
+        return UNKNOWN_METADATA_PLACEHOLDERS.contains(trimmed.toLowerCase(Locale.ROOT));
     }
 
     public static String md5Hex(String input) {

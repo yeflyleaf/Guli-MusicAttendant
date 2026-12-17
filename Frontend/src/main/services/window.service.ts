@@ -7,6 +7,7 @@ import { join } from 'path'
 import os from 'os'
 import { cache, getDatabase } from '../db'
 import { getAllSettings } from '../db/repositories/setting.repo'
+import { tMain } from '../utils/i18n'
 import { isForceQuit } from './tray.service'
 
 // 主窗口实例
@@ -30,7 +31,7 @@ export function createMainWindow(): BrowserWindow {
     height: 800,
     minWidth: 1100,
     minHeight: 800,
-    title: '故里音乐助手',           // 窗口标题
+    title: tMain('appName'),          // 窗口标题
     show: false,                    // 先隐藏，等准备好再显示
     frame: false,                   // 无边框窗口（自定义标题栏）
     titleBarStyle: 'hidden',        // macOS 上隐藏标题栏但保留红绿灯

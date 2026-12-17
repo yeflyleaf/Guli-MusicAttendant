@@ -499,4 +499,23 @@ const onRowClick = () => {
   color: $text-muted;
   touch-action: none;
 }
+
+:global([dir='rtl']) {
+  .zone-next {
+    background: linear-gradient(270deg, rgba(var(--primary-color-rgb), 0.92), transparent);
+  }
+
+  .zone-fav {
+    background: linear-gradient(90deg, rgba(var(--accent-color-rgb), 0.92), transparent);
+  }
+
+  .song-item.active .song-item-inner {
+    background: linear-gradient(
+      270deg,
+      rgba(var(--primary-color-rgb), 0.16) 0%,
+      rgba(var(--accent-color-rgb), 0.05) 68%,
+      transparent 100%
+    );
+  }
+}
 </style>

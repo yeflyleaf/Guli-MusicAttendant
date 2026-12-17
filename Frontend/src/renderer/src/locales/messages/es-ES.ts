@@ -1,11 +1,13 @@
 /**
  * Spanish Language Pack
+ * Paquete de idioma español
  */
 export default {
   common: {
     confirm: 'Confirmar',
     cancel: 'Cancelar',
     save: 'Guardar',
+    create: 'Crear',
     delete: 'Eliminar',
     edit: 'Editar',
     done: 'Hecho',
@@ -24,8 +26,23 @@ export default {
     total: 'Total',
     songs: 'canciones',
     playlists: 'listas',
-    favorites: 'favoritos'
+    favorites: 'favoritos',
+    unknownTrack: 'Pista desconocida',
+    unknownArtist: 'Artista desconocido',
+    unknownAlbum: 'Álbum desconocido'
   },
+
+  // Tiempo relativo
+  time: {
+    justNow: 'Ahora mismo',
+    minutesAgo: 'hace {count} min',
+    hoursAgo: 'hace {count} h',
+    daysAgo: 'hace {count} d',
+    weeksAgo: 'hace {count} sem',
+    monthsAgo: 'hace {count} m',
+    yearsAgo: 'hace {count} a'
+  },
+
   nav: {
     home: 'Inicio',
     localMusic: 'Música local',
@@ -33,7 +50,10 @@ export default {
     recentlyPlayed: 'Recientes',
     playlists: 'Listas',
     lyrics: 'Escenario de letras',
-    settings: 'Configuración'
+    settings: 'Configuración',
+    primaryNavigation: 'Navegación principal',
+    discoverMusic: 'Descubrir música',
+    myMusic: 'Mi música'
   },
 
   // Header
@@ -60,7 +80,7 @@ export default {
       title: 'Apariencia',
       sectionTitle: 'Configuración de apariencia',
       theme: 'Tema',
-      themeDesc: 'Elegir el tema',
+      themeDesc: 'Elegir el tema visual de la aplicación',
       themeDark: 'Modo oscuro',
       themeLight: 'Modo claro',
       themeInterstellar: 'Crucero Interestelar',
@@ -72,30 +92,30 @@ export default {
       quickSwitchThemes: 'Temas de cambio rápido',
       quickSwitchThemesDesc: 'Elige los dos temas que alterna el botón rápido superior',
       language: 'Idioma',
-      languageDesc: 'Elegir el idioma',
+      languageDesc: 'Elegir el idioma de la aplicación',
       fontSize: 'Tamaño de fuente',
-      fontSizeDesc: 'Ajustar tamaño de fuente',
+      fontSizeDesc: 'Ajustar el tamaño de fuente de la aplicación',
       page: 'Página',
-      localMusicHeaders: 'Encabezados de lista',
-      localMusicHeadersDesc: 'Columnas a mostrar',
+      localMusicHeaders: 'Encabezados de música local',
+      localMusicHeadersDesc: 'Elige las columnas a mostrar en la lista de música local',
       headerTitle: 'Título',
       headerArtist: 'Artista',
       headerAlbum: 'Álbum',
       headerDuration: 'Duración',
       headerCreatedAt: 'Fecha añadido',
-      visualization: 'Visualización',
-      visualizerEnabled: 'Habilitar',
-      visualizerEnabledDesc: 'Mostrar espectro de audio',
+      visualization: 'Visualización de audio',
+      visualizerEnabled: 'Habilitar visualización',
+      visualizerEnabledDesc: 'Mostrar visualización del espectro de audio durante la reproducción',
       visualizerStyle: 'Estilo',
-      visualizerStyleDesc: 'Estilo del efecto',
+      visualizerStyleDesc: 'Elegir el estilo del efecto de visualización',
       styleBars: 'Barras',
       styleWave: 'Onda',
-      styleSpectrum: 'Espectro',
-      styleMirror: 'Espejo',
-      styleMountain: 'Montaña',
+      styleSpectrum: 'Espectro gradual',
+      styleMirror: 'Barras espejo',
+      styleMountain: 'Curva de montaña',
       styleOrbit: 'Órbita armónica',
-      visualizerFrameRate: 'FPS',
-      visualizerFrameRateDesc: 'Tasa de cuadros',
+      visualizerFrameRate: 'Tasa de cuadros',
+      visualizerFrameRateDesc: 'Ajustar la tasa de cuadros del fondo dinámico; valores bajos reducen carga de CPU/GPU',
       studioModes: 'Modos de estudio',
       dynamicWorlds: 'Mundos escénicos dinámicos',
       colorAtmosphere: 'Color y atmósfera',
@@ -168,17 +188,19 @@ export default {
     behavior: {
       title: 'Comportamiento',
       sectionTitle: 'Configuración de comportamiento',
-      rememberPlaybackStatus: 'Estado',
-      rememberPlaybackStatusDesc: 'Recordar estado (cola, progreso, modo de reproducción, volumen)',
-      gaplessPlayback: 'Sin pausas',
-      gaplessPlaybackDesc: 'Eliminar pausas',
-      autoScan: 'Escaneo automático',
-      autoScanDesc: 'Escanear al iniciar',
+      playbackAndStartup: 'Reproducción e inicio',
+      splashStudio: 'Pantalla de inicio',
+      rememberPlaybackStatus: 'Estado de reproducción',
+      rememberPlaybackStatusDesc: 'Recordar estado al reiniciar (cola, progreso, modo de reproducción, volumen)',
+      gaplessPlayback: 'Reproducción sin pausas',
+      gaplessPlaybackDesc: 'Eliminar pausas al cambiar de canción',
+      autoScan: 'Escaneo automático al iniciar',
+      autoScanDesc: 'Escanear automáticamente las carpetas de música al iniciar',
       disableSplashScreen: 'Desactivar pantalla de inicio en el próximo arranque',
       disableSplashScreenDesc: 'Si está activado, la aplicación omitirá la animación de apertura en el próximo lanzamiento',
       showSplashScreen: 'Mostrar pantalla de inicio inmediatamente',
       showSplashScreenDesc: 'Reproducir la animación de apertura una vez más',
-      showSplashScreenBtn: 'Mostrar inmediatamente',
+      showSplashScreenBtn: 'Mostrar ahora',
       splashTheme: 'Tema de pantalla de inicio',
       splashThemeDesc: 'Elegir el estilo visual de la pantalla de inicio',
       splashThemeCosmic: 'Viaje Cósmico',
@@ -193,7 +215,6 @@ export default {
       splashThemeCyber: 'Ciudad Cibernética',
       splashThemeSakura: 'Flores de Cerezo Zen',
       splashThemeChronos: 'Fisura del Tiempo',
-      // System Tray
       systemTray: 'Bandeja del sistema',
       showTrayIcon: 'Mostrar icono en la bandeja del sistema',
       showTrayIconDesc: 'Mostrar el icono de la aplicación en el área de la bandeja del sistema',
@@ -205,24 +226,26 @@ export default {
     library: {
       title: 'Biblioteca',
       sectionTitle: 'Carpetas de música',
-      addFolder: 'Agregar',
+      openFolder: 'Abrir carpeta',
+      scanProgress: 'Escaneando ({current}/{total})',
+      addFolder: 'Agregar carpeta',
       scanAll: 'Escanear todo',
-      emptyFolders: 'Sin carpetas',
-      folderAdded: 'Agregada',
-      folderRemoved: 'Eliminada',
-      confirmRemoveFolder: '¿Eliminar "{folder}"?',
-      addFolderFirst: 'Agregue una carpeta',
-      scanning: 'Escaneando...',
-      scanComplete: '{count} canciones nuevas',
+      emptyFolders: 'Aún no se han agregado carpetas de música',
+      folderAdded: 'Carpeta agregada',
+      folderRemoved: 'Carpeta eliminada',
+      confirmRemoveFolder: '¿Está seguro de que desea quitar la carpeta "{folder}"?\n(No se eliminarán los datos de las canciones)',
+      addFolderFirst: 'Por favor, agregue primero una carpeta de música',
+      scanning: 'Escaneando archivos de música...',
+      scanComplete: 'Escaneo completo: {count} canciones nuevas agregadas',
       scanFailed: 'Error al escanear'
     },
     about: {
       title: 'Acerca de',
       sectionTitle: 'Acerca de',
-      appName: 'Guli Music',
+      appName: 'Asistente Musical Guli',
       version: 'Versión',
+      versionDesc: 'Versión actual de la aplicación',
       description: 'Sistema de gestión de música local, construido con Electron + Vue 3 + TypeScript',
-      // Contact Us
       contactUs: 'Contáctenos',
       author: 'Autor',
       authorDesc: 'Desarrollador del proyecto',
@@ -234,15 +257,15 @@ export default {
       userDataPath: 'Ruta de datos de usuario',
       userDataPathDesc: 'Ubicación de almacenamiento de datos de la aplicación (base de datos, caché de portadas, etc.)',
       userDataPathValue: 'C:\\Users\\[Nombre de usuario]\\AppData\\Roaming\\GL_Music',
-      // Other
       other: 'Otros',
-      resetSettings: 'Restablecer',
-      resetSettingsDesc: 'Restaurar valores predeterminados',
-      confirmReset: '¿Restablecer configuración?',
-      resetTitle: 'Restablecer',
+      resetSettings: 'Restablecer configuración',
+      resetSettingsDesc: 'Restaurar todos los ajustes a sus valores predeterminados',
+      confirmReset: '¿Está seguro de que desea restaurar todos los ajustes a los valores predeterminados?',
+      resetTitle: 'Restablecer configuración',
       resetSuccess: 'Configuración restablecida'
     }
   },
+
   home: {
     welcome: 'Bienvenido',
     greetingMorning: 'Buenos días, nueva música',
@@ -261,14 +284,14 @@ export default {
     quickStartTitle: 'Comienza tu colección local',
     quickStartDesc: 'Agrega una carpeta de música para crear tu estantería de vinilos',
     addMusicFolder: 'Agregar carpeta de música',
-    statistics: 'Estadísticas',
+    statistics: 'Estadísticas de música',
     recentlyPlayed: 'Recientes',
     myFavorites: 'Favoritos',
     myPlaylists: 'Mis listas',
     viewAll: 'Ver todo',
-    noRecentlyPlayed: 'Sin historial',
-    noFavorites: 'Sin favoritos',
-    noPlaylists: 'Sin listas',
+    noRecentlyPlayed: 'Sin historial de reproducción',
+    noFavorites: 'Sin favoritos todavía',
+    noPlaylists: 'Sin listas todavía',
     modules: {
       hero: 'Escenario principal de vinilo',
       heroDesc: 'Plato giratorio en reproducción y acceso aleatorio',
@@ -282,18 +305,19 @@ export default {
       playlistsDesc: 'Portadas en capas con reproducción rápida al pasar el cursor'
     }
   },
+
   localMusic: {
     title: 'Música local',
-    playAll: 'Reproducir',
-    addAll: 'Agregar',
-    searchPlaceholder: 'Buscar...',
-    noMusic: 'Sin música',
-    noSearchResult: 'Sin resultados',
-    confirmDelete: '¿Quitar {count} de la música local?',
-    confirmDeleteSingle: '¿Quitar esta canción de la música local?',
-    deleteSuccess: '{count} eliminadas',
+    playAll: 'Reproducir todo',
+    addAll: 'Agregar todo',
+    searchPlaceholder: 'Buscar música local...',
+    noMusic: 'No hay música local',
+    noSearchResult: 'No se encontraron canciones coincidentes',
+    confirmDelete: '¿Está seguro de que desea quitar {count} canciones seleccionadas de la música local?',
+    confirmDeleteSingle: '¿Está seguro de que desea quitar esta canción de la música local?',
+    deleteSuccess: 'Se eliminaron {count} canciones',
     removeSuccess: 'Eliminado de la lista de música local',
-    removeSelected: 'Quitar',
+    removeSelected: 'Quitar seleccionadas',
     showInFolder: 'Mostrar en carpeta',
     invalidPathTooltip: 'Esta canción no está en una carpeta de música válida',
     missingFileTooltip: 'El archivo local no existe',
@@ -303,15 +327,17 @@ export default {
     refreshDone: 'Biblioteca actualizada',
     refreshFailed: 'Error al actualizar'
   },
+
   favoriteMusic: {
     title: 'Favoritos',
-    searchPlaceholder: 'Buscar...',
-    noFavorites: 'Sin favoritos',
-    noSearchResult: 'Sin resultados',
-    confirmUnfavorite: '¿Quitar {count}?',
-    unfavoriteSuccess: '{count} quitadas',
+    searchPlaceholder: 'Buscar favoritos...',
+    noFavorites: 'Aún no hay canciones favoritas',
+    noSearchResult: 'No se encontraron canciones coincidentes',
+    confirmUnfavorite: '¿Está seguro de que desea quitar {count} canciones de favoritos?',
+    unfavoriteSuccess: 'Se quitaron {count} canciones de favoritos',
     unfavoriteSelected: 'Quitar favoritos'
   },
+
   recentlyPlayed: {
     title: 'Recientes',
     searchPlaceholder: 'Buscar en recientes...',
@@ -324,25 +350,28 @@ export default {
     confirmClearAll: '¿Está seguro de que desea borrar todo el historial de reproducción?',
     clearSuccess: 'Historial de reproducción borrado'
   },
+
   playlist: {
     title: 'Mis listas',
-    searchPlaceholder: 'Buscar...',
-    createNew: 'Crear',
-    noPlaylists: 'Sin listas',
-    noSearchResult: 'Sin resultados',
-    playlistName: 'Nombre',
+    detailTitle: 'Detalles de la lista',
+    searchPlaceholder: 'Buscar listas...',
+    createNew: 'Crear lista',
+    noPlaylists: 'Sin listas todavía',
+    noSearchResult: 'No se encontraron listas coincidentes',
+    playlistName: 'Nombre de la lista',
     playlistDesc: 'Descripción',
     playlistDescPlaceholder: 'Agrega una nota o ambiente...',
-    confirmDelete: '¿Eliminar "{name}"?',
-    deleteSuccess: 'Eliminada',
-    createSuccess: 'Creada',
-    renameSuccess: 'Renombrada',
-    addToPlaylist: 'Agregar',
+    confirmDelete: '¿Está seguro de que desea eliminar la lista "{name}"?',
+    deleteSuccess: 'Lista eliminada',
+    createSuccess: 'Lista creada',
+    createFailed: 'Error al crear la lista',
+    renameSuccess: 'Lista renombrada',
+    addToPlaylist: 'Agregar a la lista',
     addToPlaylistTitle: 'Agregar a la lista',
-    addSuccess: 'Agregada',
-    removeFromPlaylist: 'Quitar',
-    removeSuccess: 'Quitada',
-    confirmRemoveSongs: '¿Quitar {count} de la lista?',
+    addSuccess: 'Agregada a la lista',
+    removeFromPlaylist: 'Quitar de la lista',
+    removeSuccess: 'Quitada de la lista',
+    confirmRemoveSongs: '¿Está seguro de que desea quitar {count} canciones seleccionadas de la lista?',
     songCount: '{count} canciones',
     playAll: 'Reproducir todo',
     importSongs: 'Importar canciones',
@@ -367,6 +396,7 @@ export default {
     saveSuccess: 'Guardado',
     removedSelected: 'Canciones seleccionadas eliminadas'
   },
+
   player: {
     play: 'Reproducir',
     playNext: 'Reproducir a continuación',
@@ -374,13 +404,13 @@ export default {
     pause: 'Pausar',
     previous: 'Anterior',
     next: 'Siguiente',
-    playQueue: 'Cola',
-    clearQueue: 'Limpiar',
-    confirmClearQueue: '¿Limpiar la cola de reproducción?',
+    playQueue: 'Cola de reproducción',
+    clearQueue: 'Vaciar cola',
+    confirmClearQueue: '¿Está seguro de que desea vaciar la cola de reproducción?',
     queueCleared: 'Cola de reproducción vaciada',
-    emptyQueue: 'Cola vacía',
-    addToQueue: 'A la cola',
-    addedToQueue: 'Añadido a la cola',
+    emptyQueue: 'La cola de reproducción está vacía',
+    addToQueue: 'Agregar a la cola',
+    addedToQueue: 'Agregado a la cola de reproducción',
     dragToReorder: 'Arrastra para reordenar',
     visualizerStyleCycle: 'Cambiar estilo del visualizador',
     volume: 'Volumen',
@@ -393,7 +423,7 @@ export default {
     unfavorited: 'Eliminado de favoritos',
     nowPlaying: 'Reproduciendo',
     noPlaying: 'Sin reproducción',
-    noLyrics: 'Sin letra',
+    noLyrics: 'Sin letra disponible',
     playModeSequence: 'Secuencial',
     playModeLoop: 'Repetir todo',
     playModeSingle: 'Repetir uno',
@@ -404,14 +434,14 @@ export default {
     notInMusicFolder: 'Esta canción no está en las carpetas de música configuradas.',
     currentMusicFolders: 'Carpetas de música actuales:',
     noMusicFolders: 'Aún no ha configurado ninguna carpeta de música. Por favor, agregue una en "Configuración" → "Biblioteca".',
-    fileExistsButNotInFolder: 'Nota: El archivo no está en las carpetas de música especificadas.',
-    fileNotFound: 'Nota: Este archivo no existe localmente.',
+    fileExistsButNotInFolder: 'Nota: El archivo no está en las carpetas de música especificadas. Puede agregar la carpeta correspondiente en "Configuración" → "Biblioteca".',
+    fileNotFound: 'Nota: Este archivo no existe localmente; puede haber sido movido o eliminado.',
     removeFromList: 'Eliminar de la lista'
   },
 
   // Lyrics
   lyrics: {
-    noLyrics: 'Sin letra',
+    noLyrics: 'Sin letra disponible',
     stageVinyl: 'Vinilo',
     stageHalo: 'Halo',
     stagePoster: 'Póster',
@@ -421,6 +451,106 @@ export default {
     close: 'Cerrar escenario de letras',
     doubleClickFavorite: 'Doble clic en portada para favorito',
     clickLineToSeek: 'Clic para saltar'
+  },
+
+  // Fuentes personalizadas y búsqueda en línea
+  source: {
+    managerTitle: 'Gestor de fuentes personalizadas',
+    emptySources: 'No hay fuentes de música instaladas',
+    emptySourcesHint: 'Haz clic en un botón abajo para importar una fuente personalizada',
+    allowUpdatePopup: 'Permitir ventanas emergentes de actualización',
+    securityWarning: 'Nota: aunque el entorno de ejecución de scripts está aislado al máximo, importar scripts maliciosos aún puede afectar a su sistema. Importe con precaución.',
+    onlineImport: 'Importar desde URL',
+    localImport: 'Importar archivo local',
+    sourceUrl: 'URL de la fuente',
+    sourceUrlPlaceholder: 'Introduce la URL del script fuente',
+    importBtn: 'Importar',
+    urlRequired: 'Introduce la URL de la fuente',
+    importing: 'Importando fuente...',
+    loadFailed: 'Error al cargar fuentes',
+    importFailed: 'Error al importar',
+    noFileSelected: 'No se seleccionó ningún archivo',
+    readFileFailed: 'No se pudo leer el contenido del archivo',
+    fetchUrlFailed: 'No se pudo obtener el contenido desde la URL',
+    keywordRequired: 'Introduce una palabra clave de búsqueda',
+    noAvailableSources: 'No hay fuentes de música disponibles; importa primero un script fuente',
+    selectSourceRequired: 'Selecciona una fuente de música',
+    searchFailed: 'Error en la búsqueda',
+    playUrlFailed: 'No se pudo obtener el enlace de reproducción',
+    downloadFailed: 'Error en la descarga'
+  },
+
+  // Pantallas de inicio
+  splash: {
+    cosmic: {
+      step1: 'Inicializando motor...',
+      step2: 'Conectando a la red estelar...',
+      step3: 'Cargando biblioteca musical...',
+      step4: 'Preparando el despegue...'
+    },
+    abyss: {
+      step1: 'Inicializando motor abisal...',
+      step2: 'Conectando red bioluminiscente...',
+      step3: 'Cargando sonar de audio...',
+      step4: 'Preparando inmersión profunda...'
+    },
+    brass: {
+      step1: 'Iniciando máquina diferencial...',
+      step2: 'Calibrando cronómetro...',
+      step3: 'Inyectando presión de vapor...',
+      step4: 'Engranajes listos...'
+    },
+    chronos: {
+      step1: 'Fragmentando el tiempo...',
+      step2: 'Doblando la realidad...',
+      step3: 'Cruzando la fisura...',
+      step4: 'Emergiendo...'
+    },
+    cyber: {
+      loading: 'INICIALIZANDO ENLACE NEURONAL',
+      accessGranted: 'ACCESO CONCEDIDO',
+      systemBreach: 'BRECHA DEL SISTEMA'
+    },
+    emerald: {
+      step1: 'Despertando el bosque...',
+      step2: 'Escuchando a la naturaleza...',
+      step3: 'Conectando líneas de vida...',
+      step4: 'Preparando la partida...'
+    },
+    ethereal: {
+      step1: 'Inicializando dimensiones...',
+      step2: 'Calculando fractales...',
+      step3: 'Renderizando geometría...',
+      step4: 'Listo'
+    },
+    molten: {
+      step1: 'Forjando motor central...',
+      step2: 'Fundiendo módulos de audio...',
+      step3: 'Liberando energía magmática...',
+      step4: 'Preparando renacimiento...'
+    },
+    sanctum: {
+      step1: 'Descifrando runas antiguas...',
+      step2: 'Despertando sabiduría dormida...',
+      step3: 'Enlazando red arcana...',
+      step4: 'Sellando el pacto...'
+    },
+    silicon: {
+      step1: 'Inicializando núcleo...',
+      step2: 'Cargando módulos...',
+      step3: 'Compilando recursos...',
+      step4: 'Compilación exitosa',
+      loginSuccess: 'inicio de sesión exitoso'
+    },
+    prism: {
+      step1: 'Inicializando motor boreal...',
+      step2: 'Calibrando frecuencia cristalina...',
+      step3: 'Conectando a la red boreal...',
+      step4: 'Preparando salto cuántico...'
+    },
+    sakura: {
+      preparing: 'Preparando'
+    }
   },
 
   languages: {

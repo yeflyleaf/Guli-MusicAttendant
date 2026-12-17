@@ -35,8 +35,8 @@
 
         <div class="song-detail">
           <div class="song-title-row">
-            <div class="song-title truncate" :title="playerStore.currentSong.title">
-              {{ playerStore.currentSong.title }}
+            <div class="song-title truncate" :title="formatTrackTitle(playerStore.currentSong.title)">
+              {{ formatTrackTitle(playerStore.currentSong.title) }}
             </div>
             <button
               type="button"
@@ -50,8 +50,8 @@
               </el-icon>
             </button>
           </div>
-          <div class="song-artist truncate" :title="playerStore.currentSong.artist">
-            {{ playerStore.currentSong.artist }}
+          <div class="song-artist truncate" :title="formatArtist(playerStore.currentSong.artist)">
+            {{ formatArtist(playerStore.currentSong.artist) }}
           </div>
         </div>
       </div>
@@ -190,7 +190,7 @@ import { paletteVersion } from '@/hooks/useDynamicTheme'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
-import { formatDuration } from '@/utils/format'
+import { formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
 import {
   CaretLeft,
   CaretRight,

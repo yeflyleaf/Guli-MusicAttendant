@@ -7,7 +7,7 @@
       'is-light': isLightTheme,
       'is-pinned': isPinned
     }"
-    aria-label="Primary Navigation"
+    :aria-label="$t('nav.primaryNavigation')"
     @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave"
   >

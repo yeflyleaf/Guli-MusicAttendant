@@ -5,6 +5,7 @@
 import { app, Menu, nativeImage, Tray } from 'electron'
 import { join } from 'path'
 import { getAllSettings } from '../db/repositories/setting.repo'
+import { formatMainArtist, tMain } from '../utils/i18n'
 import { getMainWindow } from './window.service'
 
 // 系统托盘实例
@@ -59,7 +60,7 @@ export function createTray(): Tray | null {
     }
 
     // 设置托盘提示文字
-    tray.setToolTip('故里音乐助手')
+    tray.setToolTip(tMain('appName'))
 
     // 更新托盘菜单
     updateTrayMenu()
@@ -94,7 +95,7 @@ export function updateTrayMenu(): void {
 
   // 进一步缩短截断长度，并准备多行显示的文字
   const displayTitle = truncate(currentTitle || '', 20)
-  const displayArtist = truncate(currentArtist || '', 15)
+  const displayArtist = truncate(formatMainArtist(currentArtist), 15)
 
   // 构建菜单模板
   const menuTemplate: (Electron.MenuItemConstructorOptions | Electron.MenuItem)[] = []
@@ -103,11 +104,11 @@ export function updateTrayMenu(): void {
   if (currentTitle) {
     menuTemplate.push(
       {
-        label: `正在播放: ${displayTitle}`,
+        label: tMain('nowPlaying', { title: displayTitle }),
         enabled: false
       },
       {
-        label: `(＠_＠) 歌手: ${displayArtist || '未知'}`,
+        label: tMain('artistLabel', { artist: displayArtist }),
         enabled: false
       },
       {
@@ -117,7 +118,7 @@ export function updateTrayMenu(): void {
   } else {
     menuTemplate.push(
       {
-        label: '故里音乐助手',
+        label: tMain('appName'),
         enabled: false
       },
       {
@@ -129,7 +130,7 @@ export function updateTrayMenu(): void {
   // 添加常规控制项
   menuTemplate.push(
     {
-      label: '显示主窗口',
+      label: tMain('showMainWindow'),
       click: () => {
         showMainWindow()
       }
@@ -138,7 +139,7 @@ export function updateTrayMenu(): void {
       type: 'separator'
     },
     {
-      label: isPlaying ? '暂停' : '播放',
+      label: isPlaying ? tMain('pause') : tMain('play'),
       click: () => {
         const mainWindow = getMainWindow()
         if (mainWindow) {
@@ -147,7 +148,7 @@ export function updateTrayMenu(): void {
       }
     },
     {
-      label: '上一曲',
+      label: tMain('previous'),
       click: () => {
         const mainWindow = getMainWindow()
         if (mainWindow) {
@@ -156,7 +157,7 @@ export function updateTrayMenu(): void {
       }
     },
     {
-      label: '下一曲',
+      label: tMain('next'),
       click: () => {
         const mainWindow = getMainWindow()
         if (mainWindow) {
@@ -168,7 +169,7 @@ export function updateTrayMenu(): void {
       type: 'separator'
     },
     {
-      label: '退出',
+      label: tMain('quit'),
       click: () => {
         // 强制退出应用（不触发 close-to-tray）
         forceQuitApp()
@@ -181,9 +182,11 @@ export function updateTrayMenu(): void {
 
   // 更新 ToolTip (也采用多行显示)
   if (currentTitle) {
-    tray.setToolTip(`故里音乐助手\n曲名: ${displayTitle}\n歌手: ${displayArtist || '未知'}`)
+    tray.setToolTip(
+      `${tMain('appName')}\n${tMain('trackLabel', { title: displayTitle })}\n${tMain('artistLabel', { artist: displayArtist })}`
+    )
   } else {
-    tray.setToolTip('故里音乐助手')
+    tray.setToolTip(tMain('appName'))
   }
 }
 

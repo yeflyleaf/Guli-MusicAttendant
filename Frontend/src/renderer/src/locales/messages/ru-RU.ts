@@ -1,16 +1,19 @@
 /**
  * Russian Language Pack
+ * Русский языковой пакет
  */
 export default {
+  // Общие
   common: {
     confirm: 'Подтвердить',
     cancel: 'Отмена',
     save: 'Сохранить',
+    create: 'Создать',
     delete: 'Удалить',
     edit: 'Редактировать',
     done: 'Готово',
     add: 'Добавить',
-    remove: 'Удалить',
+    remove: 'Убрать',
     search: 'Поиск',
     reset: 'Сбросить',
     refresh: 'Обновить',
@@ -22,21 +25,40 @@ export default {
     info: 'Информация',
     selectAll: 'Выбрать все',
     total: 'Всего',
-    songs: 'песен',
+    songs: 'треков',
     playlists: 'плейлистов',
-    favorites: 'избранных'
+    favorites: 'избранных',
+    unknownTrack: 'Неизвестный трек',
+    unknownArtist: 'Неизвестный исполнитель',
+    unknownAlbum: 'Неизвестный альбом'
   },
+
+  // Относительное время
+  time: {
+    justNow: 'Только что',
+    minutesAgo: '{count} мин назад',
+    hoursAgo: '{count} ч назад',
+    daysAgo: '{count} д назад',
+    weeksAgo: '{count} нед назад',
+    monthsAgo: '{count} мес назад',
+    yearsAgo: '{count} г назад'
+  },
+
+  // Навигация
   nav: {
     home: 'Главная',
     localMusic: 'Локальная музыка',
     favorites: 'Избранное',
-    recentlyPlayed: 'Недавно прослушанные',
+    recentlyPlayed: 'Недавние',
     playlists: 'Плейлисты',
     lyrics: 'Сцена текста',
-    settings: 'Настройки'
+    settings: 'Настройки',
+    primaryNavigation: 'Основная навигация',
+    discoverMusic: 'Обзор музыки',
+    myMusic: 'Моя музыка'
   },
 
-  // Header
+  // Заголовок окна
   header: {
     switchToMiniPlayer: 'Переключить на мини-плеер',
     minimize: 'Свернуть',
@@ -48,19 +70,20 @@ export default {
     switchToCreativeLayout: 'Переключиться на орбитальный винил и дуговой компас'
   },
 
-  // Mini Player
+  // Мини-плеер
   miniPlayer: {
     switchToFull: 'Переключить на полный плеер',
     noPlaying: 'Ничего не воспроизводится'
   },
 
+  // Настройки
   settings: {
     title: 'Настройки',
     appearance: {
       title: 'Внешний вид',
       sectionTitle: 'Настройки внешнего вида',
       theme: 'Тема',
-      themeDesc: 'Выберите тему оформления',
+      themeDesc: 'Выберите тему оформления приложения',
       themeDark: 'Тёмный режим',
       themeLight: 'Светлый режим',
       themeInterstellar: 'Межзвёздный Круиз',
@@ -74,28 +97,28 @@ export default {
       language: 'Язык',
       languageDesc: 'Выберите язык приложения',
       fontSize: 'Размер шрифта',
-      fontSizeDesc: 'Настройте размер шрифта',
+      fontSizeDesc: 'Настройте размер шрифта приложения',
       page: 'Страница',
-      localMusicHeaders: 'Заголовки списка',
-      localMusicHeadersDesc: 'Выберите столбцы',
+      localMusicHeaders: 'Столбцы списка локальной музыки',
+      localMusicHeadersDesc: 'Выберите столбцы для отображения в списке локальной музыки',
       headerTitle: 'Название',
       headerArtist: 'Исполнитель',
       headerAlbum: 'Альбом',
       headerDuration: 'Длительность',
       headerCreatedAt: 'Дата добавления',
-      visualization: 'Визуализация',
-      visualizerEnabled: 'Включить',
-      visualizerEnabledDesc: 'Визуализация спектра',
+      visualization: 'Визуализация звука',
+      visualizerEnabled: 'Включить визуализацию',
+      visualizerEnabledDesc: 'Показывать визуализацию аудиоспектра во время воспроизведения',
       visualizerStyle: 'Стиль',
-      visualizerStyleDesc: 'Стиль эффекта',
+      visualizerStyleDesc: 'Выберите стиль эффекта визуализации',
       styleBars: 'Столбцы',
       styleWave: 'Волна',
-      styleSpectrum: 'Спектр',
-      styleMirror: 'Зеркало',
-      styleMountain: 'Горы',
+      styleSpectrum: 'Градиентный спектр',
+      styleMirror: 'Зеркальные столбцы',
+      styleMountain: 'Горная кривая',
       styleOrbit: 'Гармоническая орбита',
       visualizerFrameRate: 'Частота кадров',
-      visualizerFrameRateDesc: 'Частота анимации',
+      visualizerFrameRateDesc: 'Настройка частоты кадров динамического фона; меньшее значение снижает нагрузку на CPU/GPU',
       studioModes: 'Студийные режимы',
       dynamicWorlds: 'Динамические сцены',
       colorAtmosphere: 'Цвет и атмосфера',
@@ -168,17 +191,19 @@ export default {
     behavior: {
       title: 'Поведение',
       sectionTitle: 'Настройки поведения',
-      rememberPlaybackStatus: 'Состояние',
-      rememberPlaybackStatusDesc: 'Запоминать состояние (очередь, прогресс, режим воспроизведения, громкость)',
-      gaplessPlayback: 'Бесшовное',
-      gaplessPlaybackDesc: 'Без пауз',
-      autoScan: 'Автосканирование',
-      autoScanDesc: 'Сканировать при запуске',
+      playbackAndStartup: 'Воспроизведение и запуск',
+      splashStudio: 'Экран заставки',
+      rememberPlaybackStatus: 'Состояние воспроизведения',
+      rememberPlaybackStatusDesc: 'Запоминать состояние после перезапуска (очередь, прогресс, режим воспроизведения, громкость)',
+      gaplessPlayback: 'Бесшовное воспроизведение',
+      gaplessPlaybackDesc: 'Убирать паузы при переключении треков',
+      autoScan: 'Автосканирование при запуске',
+      autoScanDesc: 'Автоматически проверять папки музыки на новые треки при каждом запуске',
       disableSplashScreen: 'Отключить заставку при следующем запуске',
       disableSplashScreenDesc: 'Если включено, приложение пропустит начальную анимацию при следующем запуске',
       showSplashScreen: 'Показать заставку немедленно',
-      showSplashScreenDesc: 'Проиграть начальную анимацию еще раз',
-      showSplashScreenBtn: 'Показать немедленно',
+      showSplashScreenDesc: 'Проиграть начальную анимацию ещё раз',
+      showSplashScreenBtn: 'Показать сейчас',
       splashTheme: 'Тема заставки',
       splashThemeDesc: 'Выберите визуальный стиль заставки',
       splashThemeCosmic: 'Космическое путешествие',
@@ -193,7 +218,6 @@ export default {
       splashThemeCyber: 'Кибергород',
       splashThemeSakura: 'Цветение Сакуры',
       splashThemeChronos: 'Разлом Хроноса',
-      // System Tray
       systemTray: 'Системный трей',
       showTrayIcon: 'Показывать значок в системном трее',
       showTrayIconDesc: 'Отображать значок приложения в области системного трея',
@@ -204,25 +228,27 @@ export default {
     },
     library: {
       title: 'Библиотека',
-      sectionTitle: 'Папки',
-      addFolder: 'Добавить',
-      scanAll: 'Сканировать все',
-      emptyFolders: 'Нет папок',
-      folderAdded: 'Добавлено',
-      folderRemoved: 'Удалено',
-      confirmRemoveFolder: 'Удалить папку "{folder}"?',
-      addFolderFirst: 'Добавьте папку',
-      scanning: 'Сканирование...',
-      scanComplete: 'Добавлено {count} треков',
-      scanFailed: 'Ошибка'
+      sectionTitle: 'Папки с музыкой',
+      openFolder: 'Открыть папку',
+      scanProgress: 'Сканирование ({current}/{total})',
+      addFolder: 'Добавить папку',
+      scanAll: 'Сканировать все папки',
+      emptyFolders: 'Папки с музыкой ещё не добавлены',
+      folderAdded: 'Папка добавлена',
+      folderRemoved: 'Папка удалена',
+      confirmRemoveFolder: 'Вы уверены, что хотите удалить папку «{folder}»?\n(Данные о треках не будут удалены)',
+      addFolderFirst: 'Сначала добавьте папку с музыкой',
+      scanning: 'Сканирование музыкальных файлов...',
+      scanComplete: 'Сканирование завершено: добавлено {count} новых треков',
+      scanFailed: 'Ошибка сканирования'
     },
     about: {
       title: 'О программе',
       sectionTitle: 'О программе',
-      appName: 'Guli Music',
+      appName: 'Музыкальный помощник Guli',
       version: 'Версия',
+      versionDesc: 'Текущая версия приложения',
       description: 'Система управления локальной музыкой, созданная на Electron + Vue 3 + TypeScript',
-      // Contact Us
       contactUs: 'Свяжитесь с нами',
       author: 'Автор',
       authorDesc: 'Разработчик проекта',
@@ -234,15 +260,16 @@ export default {
       userDataPath: 'Путь данных пользователя',
       userDataPathDesc: 'Место хранения данных приложения (база данных, кэш обложек и т.д.)',
       userDataPathValue: 'C:\\Users\\[Имя пользователя]\\AppData\\Roaming\\GL_Music',
-      // Other
       other: 'Другое',
-      resetSettings: 'Сбросить',
-      resetSettingsDesc: 'Восстановить настройки',
-      confirmReset: 'Сбросить настройки?',
-      resetTitle: 'Сбросить',
+      resetSettings: 'Сбросить настройки',
+      resetSettingsDesc: 'Восстановить все настройки по умолчанию',
+      confirmReset: 'Вы уверены, что хотите сбросить все настройки до значений по умолчанию?',
+      resetTitle: 'Сбросить настройки',
       resetSuccess: 'Настройки сброшены'
     }
   },
+
+  // Главная страница
   home: {
     welcome: 'С возвращением',
     greetingMorning: 'Доброе утро, свежие ритмы',
@@ -257,18 +284,18 @@ export default {
     spinRandom: 'Случайный выбор',
     nowPlayingHero: 'Виниловый проигрыватель',
     idleHeroTitle: 'Поставьте виниловую пластинку',
-    idleHeroDesc: 'Нажмите Случайный выбор или откройте свою медиатеку',
+    idleHeroDesc: 'Нажмите «Случайный выбор» или откройте свою медиатеку',
     quickStartTitle: 'Начните локальную коллекцию',
     quickStartDesc: 'Добавьте папку с музыкой, чтобы собрать полку пластинок',
     addMusicFolder: 'Добавить папку с музыкой',
-    statistics: 'Статистика',
+    statistics: 'Статистика музыки',
     recentlyPlayed: 'Недавние',
     myFavorites: 'Избранное',
-    myPlaylists: 'Плейлисты',
-    viewAll: 'Все',
-    noRecentlyPlayed: 'Нет истории',
-    noFavorites: 'Нет избранного',
-    noPlaylists: 'Нет плейлистов',
+    myPlaylists: 'Мои плейлисты',
+    viewAll: 'Показать все',
+    noRecentlyPlayed: 'Нет истории воспроизведения',
+    noFavorites: 'Избранного пока нет',
+    noPlaylists: 'Плейлистов пока нет',
     modules: {
       hero: 'Виниловая сцена проигрывания',
       heroDesc: 'Вращающаяся пластинка текущего трека и быстрый старт',
@@ -282,18 +309,20 @@ export default {
       playlistsDesc: 'Обложки с быстрым запуском по наведению'
     }
   },
+
+  // Локальная музыка
   localMusic: {
     title: 'Локальная музыка',
-    playAll: 'Все',
-    addAll: 'Добавить',
-    searchPlaceholder: 'Поиск...',
-    noMusic: 'Нет музыки',
-    noSearchResult: 'Не найдено',
-    confirmDelete: 'Убрать {count} из локальной музыки?',
-    confirmDeleteSingle: 'Убрать эту песню из локальной музыки?',
-    deleteSuccess: 'Удалено {count}',
+    playAll: 'Воспроизвести все',
+    addAll: 'Добавить все',
+    searchPlaceholder: 'Поиск в локальной музыке...',
+    noMusic: 'Нет локальной музыки',
+    noSearchResult: 'Подходящие треки не найдены',
+    confirmDelete: 'Вы уверены, что хотите убрать {count} выбранных треков из локальной музыки?',
+    confirmDeleteSingle: 'Вы уверены, что хотите убрать этот трек из локальной музыки?',
+    deleteSuccess: 'Удалено треков: {count}',
     removeSuccess: 'Убрано из списка локальной музыки',
-    removeSelected: 'Убрать',
+    removeSelected: 'Убрать выбранные',
     showInFolder: 'Показать в папке',
     invalidPathTooltip: 'Эта песня не находится в допустимой папке с музыкой',
     missingFileTooltip: 'Локальный файл не существует',
@@ -303,53 +332,61 @@ export default {
     refreshDone: 'Медиатека обновлена',
     refreshFailed: 'Ошибка обновления'
   },
+
+  // Избранное
   favoriteMusic: {
     title: 'Избранное',
-    searchPlaceholder: 'Поиск...',
-    noFavorites: 'Нет избранного',
-    noSearchResult: 'Не найдено',
-    confirmUnfavorite: 'Удалить {count}?',
-    unfavoriteSuccess: 'Удалено {count}',
-    unfavoriteSelected: 'Удалить'
+    searchPlaceholder: 'Поиск в избранном...',
+    noFavorites: 'Избранных треков пока нет',
+    noSearchResult: 'Подходящие треки не найдены',
+    confirmUnfavorite: 'Вы уверены, что хотите убрать {count} треков из избранного?',
+    unfavoriteSuccess: 'Убрано из избранного: {count}',
+    unfavoriteSelected: 'Убрать из избранного'
   },
+
+  // Недавние
   recentlyPlayed: {
     title: 'Недавние',
     searchPlaceholder: 'Поиск в недавних...',
     noHistory: 'История воспроизведения пуста',
-    noSearchResult: 'Ничего не найдено',
+    noSearchResult: 'Подходящие треки не найдены',
     confirmRemove: 'Вы уверены, что хотите удалить {count} треков из истории?',
-    removeSuccess: 'Удалено {count} треков из истории',
+    removeSuccess: 'Удалено треков из истории: {count}',
     removeSelected: 'Удалить выбранное',
     clearAll: 'Очистить историю',
     confirmClearAll: 'Вы уверены, что хотите очистить всю историю воспроизведения?',
     clearSuccess: 'История воспроизведения очищена'
   },
+
+  // Плейлисты
   playlist: {
-    title: 'Плейлисты',
-    searchPlaceholder: 'Поиск...',
-    createNew: 'Создать',
-    noPlaylists: 'Нет плейлистов',
-    noSearchResult: 'Не найдено',
-    playlistName: 'Название',
+    title: 'Мои плейлисты',
+    detailTitle: 'Сведения о плейлисте',
+    searchPlaceholder: 'Поиск плейлистов...',
+    createNew: 'Создать плейлист',
+    noPlaylists: 'Плейлистов пока нет',
+    noSearchResult: 'Подходящие плейлисты не найдены',
+    playlistName: 'Название плейлиста',
     playlistDesc: 'Описание',
-    playlistDescPlaceholder: 'Добавьте краткое описание...',
-    confirmDelete: 'Удалить "{name}"?',
-    deleteSuccess: 'Удалено',
-    createSuccess: 'Создано',
-    renameSuccess: 'Переименовано',
-    addToPlaylist: 'Добавить',
+    playlistDescPlaceholder: 'Добавьте краткое описание или настроение...',
+    confirmDelete: 'Вы уверены, что хотите удалить плейлист «{name}»?',
+    deleteSuccess: 'Плейлист удалён',
+    createSuccess: 'Плейлист создан',
+    createFailed: 'Не удалось создать плейлист',
+    renameSuccess: 'Плейлист переименован',
+    addToPlaylist: 'Добавить в плейлист',
     addToPlaylistTitle: 'Добавить в плейлист',
-    addSuccess: 'Добавлено',
-    removeFromPlaylist: 'Удалить',
-    removeSuccess: 'Удалено',
-    confirmRemoveSongs: 'Удалить {count} из плейлиста?',
+    addSuccess: 'Добавлено в плейлист',
+    removeFromPlaylist: 'Удалить из плейлиста',
+    removeSuccess: 'Удалено из плейлиста',
+    confirmRemoveSongs: 'Вы уверены, что хотите удалить {count} выбранных треков из плейлиста?',
     songCount: '{count} треков',
     playAll: 'Играть все',
     importSongs: 'Импорт треков',
     editPlaylist: 'Редактировать плейлист',
     editPlaylistInfo: 'Изменить сведения',
     emptySongs: 'В плейлисте пока нет песен',
-    emptySongsHint: 'Добавьте песни из локальной музыки или нажмите Импорт выше',
+    emptySongsHint: 'Добавьте песни из локальной музыки или нажмите «Импорт треков» выше',
     createdAt: 'Создан {date}',
     selectedCount: 'Выбрано: {count}',
     unselectAll: 'Снять выделение',
@@ -367,6 +404,8 @@ export default {
     saveSuccess: 'Сохранено',
     removedSelected: 'Выбранные песни удалены'
   },
+
+  // Плеер
   player: {
     play: 'Воспроизвести',
     playNext: 'Играть следующим',
@@ -374,13 +413,13 @@ export default {
     pause: 'Пауза',
     previous: 'Предыдущий',
     next: 'Следующий',
-    playQueue: 'Очередь',
-    clearQueue: 'Очистить',
-    confirmClearQueue: 'Очистить очередь воспроизведения?',
+    playQueue: 'Очередь воспроизведения',
+    clearQueue: 'Очистить очередь',
+    confirmClearQueue: 'Вы уверены, что хотите очистить очередь воспроизведения?',
     queueCleared: 'Очередь воспроизведения очищена',
-    emptyQueue: 'Пусто',
-    addToQueue: 'В очередь',
-    addedToQueue: 'Добавлено в очередь',
+    emptyQueue: 'Очередь воспроизведения пуста',
+    addToQueue: 'Добавить в очередь',
+    addedToQueue: 'Добавлено в очередь воспроизведения',
     dragToReorder: 'Перетащите для сортировки',
     visualizerStyleCycle: 'Сменить стиль визуализации',
     volume: 'Громкость',
@@ -393,23 +432,23 @@ export default {
     unfavorited: 'Удалено из избранного',
     nowPlaying: 'Сейчас играет',
     noPlaying: 'Ничего не воспроизводится',
-    noLyrics: 'Нет текста',
+    noLyrics: 'Текст песни отсутствует',
     playModeSequence: 'Последовательно',
-    playModeLoop: 'Повторять',
-    playModeSingle: 'Один',
+    playModeLoop: 'Повтор списка',
+    playModeSingle: 'Повтор трека',
     playModeRandom: 'Случайно',
     pathValidationTitle: 'Невозможно воспроизвести',
-    pathValidationFailed: 'Невозможно воспроизвести песню "{title}"',
+    pathValidationFailed: 'Невозможно воспроизвести песню «{title}»',
     filePath: 'Путь к файлу: {path}',
     notInMusicFolder: 'Эта песня не находится в настроенных папках музыки.',
     currentMusicFolders: 'Текущие папки музыки:',
-    noMusicFolders: 'Вы еще не настроили папки с музыкой. Добавьте одну в "Настройки" → "Библиотека".',
-    fileExistsButNotInFolder: 'Примечание: Файл не находится в указанных папках музыки.',
-    fileNotFound: 'Примечание: Этот файл не существует локально.',
+    noMusicFolders: 'Вы ещё не настроили папки с музыкой. Добавьте папку в разделе «Настройки» → «Библиотека».',
+    fileExistsButNotInFolder: 'Примечание: Файл не находится в указанных папках музыки. Добавьте нужную папку в разделе «Настройки» → «Библиотека».',
+    fileNotFound: 'Примечание: Этот файл не существует локально — возможно, он был перемещён или удалён.',
     removeFromList: 'Удалить из списка'
   },
 
-  // Lyrics
+  // Тексты песен
   lyrics: {
     noLyrics: 'Нет текста',
     stageVinyl: 'Винил',
@@ -421,6 +460,106 @@ export default {
     close: 'Закрыть сцену текста',
     doubleClickFavorite: 'Двойной клик по обложке для избранного',
     clickLineToSeek: 'Нажмите для перемотки'
+  },
+
+  // Пользовательские источники и онлайн-поиск
+  source: {
+    managerTitle: 'Управление пользовательскими источниками',
+    emptySources: 'Установленные источники музыки отсутствуют',
+    emptySourcesHint: 'Нажмите кнопку ниже, чтобы импортировать пользовательский источник',
+    allowUpdatePopup: 'Разрешить всплывающие уведомления об обновлениях',
+    securityWarning: 'Примечание: хотя среда выполнения скриптов максимально изолирована, импорт вредоносных скриптов всё ещё может повлиять на вашу систему. Будьте осторожны.',
+    onlineImport: 'Импорт по URL',
+    localImport: 'Локальный импорт',
+    sourceUrl: 'URL источника',
+    sourceUrlPlaceholder: 'Введите URL скрипта источника',
+    importBtn: 'Импорт',
+    urlRequired: 'Введите URL источника',
+    importing: 'Импорт источника...',
+    loadFailed: 'Не удалось загрузить источники',
+    importFailed: 'Ошибка импорта',
+    noFileSelected: 'Файл не выбран',
+    readFileFailed: 'Не удалось прочитать содержимое файла',
+    fetchUrlFailed: 'Не удалось получить содержимое по URL',
+    keywordRequired: 'Введите ключевое слово для поиска',
+    noAvailableSources: 'Нет доступных источников музыки; сначала импортируйте скрипт источника',
+    selectSourceRequired: 'Выберите источник музыки',
+    searchFailed: 'Ошибка поиска',
+    playUrlFailed: 'Не удалось получить ссылку на воспроизведение',
+    downloadFailed: 'Ошибка загрузки'
+  },
+
+  // Заставки
+  splash: {
+    cosmic: {
+      step1: 'Инициализация движка...',
+      step2: 'Подключение к звёздной сети...',
+      step3: 'Загрузка медиатеки...',
+      step4: 'Подготовка к запуску...'
+    },
+    abyss: {
+      step1: 'Инициализация глубоководного движка...',
+      step2: 'Подключение биолюминесцентной сети...',
+      step3: 'Загрузка аудиосонара...',
+      step4: 'Подготовка к погружению...'
+    },
+    brass: {
+      step1: 'Запуск разностной машины...',
+      step2: 'Калибровка хронометра...',
+      step3: 'Подача парового давления...',
+      step4: 'Шестерни готовы к работе...'
+    },
+    chronos: {
+      step1: 'Фрагментация времени...',
+      step2: 'Искривление реальности...',
+      step3: 'Пересечение разлома...',
+      step4: 'Проявление...'
+    },
+    cyber: {
+      loading: 'ИНИЦИАЛИЗАЦИЯ НЕЙРОСВЯЗИ',
+      accessGranted: 'ДОСТУП РАЗРЕШЁН',
+      systemBreach: 'ПРОРЫВ СИСТЕМЫ'
+    },
+    emerald: {
+      step1: 'Пробуждение леса...',
+      step2: 'Прислушиваясь к природе...',
+      step3: 'Соединение нитей жизни...',
+      step4: 'Подготовка к пути...'
+    },
+    ethereal: {
+      step1: 'Инициализация измерений...',
+      step2: 'Вычисление фракталов...',
+      step3: 'Рендеринг геометрии...',
+      step4: 'Готово'
+    },
+    molten: {
+      step1: 'Ковка основного ядра...',
+      step2: 'Плавка аудиомодулей...',
+      step3: 'Высвобождение энергии лавы...',
+      step4: 'Подготовка к перерождению...'
+    },
+    sanctum: {
+      step1: 'Расшифровка древних рун...',
+      step2: 'Пробуждение спящих знаний...',
+      step3: 'Соединение магической сети...',
+      step4: 'Заключение договора...'
+    },
+    silicon: {
+      step1: 'Инициализация ядра...',
+      step2: 'Загрузка модулей...',
+      step3: 'Компиляция ресурсов...',
+      step4: 'Сборка завершена',
+      loginSuccess: 'вход выполнен'
+    },
+    prism: {
+      step1: 'Инициализация движка сияния...',
+      step2: 'Калибровка частоты кристаллов...',
+      step3: 'Подключение к полярной сети...',
+      step4: 'Подготовка к гиперпрыжку...'
+    },
+    sakura: {
+      preparing: 'Подготовка'
+    }
   },
 
   languages: {

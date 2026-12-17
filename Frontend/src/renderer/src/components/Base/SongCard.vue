@@ -75,8 +75,12 @@
 
     <!-- 曲目信息 -->
     <div class="card-info">
-      <div class="card-title truncate" :title="song.title">{{ song.title }}</div>
-      <div class="card-artist truncate" :title="song.artist">{{ song.artist }}</div>
+      <div class="card-title truncate" :title="formatTrackTitle(song.title)">
+        {{ formatTrackTitle(song.title) }}
+      </div>
+      <div class="card-artist truncate" :title="formatArtist(song.artist)">
+        {{ formatArtist(song.artist) }}
+      </div>
     </div>
   </div>
 </template>
@@ -85,6 +89,7 @@
 import { useCardTilt } from '@/hooks/useCardTilt'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
+import { formatArtist, formatTrackTitle } from '@/utils/format'
 import { Headset, Plus, Star, StarFilled, VideoPlay } from '@element-plus/icons-vue'
 import { computed } from 'vue'
 

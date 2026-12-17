@@ -281,7 +281,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -300,13 +302,20 @@ const decorContainer = ref<HTMLElement | null>(null)
 const controlPanel = ref<HTMLElement | null>(null)
 const pressureNeedle = ref<HTMLElement | null>(null)
 
+const { t, locale } = useI18n()
+
 // 应用名称
-const appNameChars = '故里音乐助手'.split('')
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 
 // 加载文字
-const loadingTexts = ['启动差分机引擎...', '校准计时装置...', '注入蒸汽动力...', '齿轮组准备就绪...']
+const loadingTextKeys = [
+  'splash.brass.step1',
+  'splash.brass.step2',
+  'splash.brass.step3',
+  'splash.brass.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 // 辉光管数字（6位）
 const nixieDigits = ref(['1', '8', '8', '4', '0', '0'])
@@ -637,7 +646,7 @@ onMounted(async () => {
 
   // 加载文字轮换
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 900)
 
   const minDisplayTime = 1800 // 最小显示1.8秒
@@ -1510,7 +1519,11 @@ $ivory: #fffef0;
 }
 
 .app-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   text-align: center;
+  max-width: 90vw;
   font-family: 'Courier New', 'SimHei', monospace;
   font-size: 32px;
   font-weight: bold;

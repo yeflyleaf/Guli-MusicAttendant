@@ -8,6 +8,7 @@ export default {
     confirm: 'تأكيد',
     cancel: 'إلغاء',
     save: 'حفظ',
+    create: 'إنشاء',
     delete: 'حذف',
     edit: 'تعديل',
     done: 'تم',
@@ -26,7 +27,21 @@ export default {
     total: 'المجموع',
     songs: 'أغنية',
     playlists: 'قائمة تشغيل',
-    favorites: 'المفضلة'
+    favorites: 'المفضلة',
+    unknownTrack: 'مقطع غير معروف',
+    unknownArtist: 'فنان غير معروف',
+    unknownAlbum: 'ألبوم غير معروف'
+  },
+
+  // Relative Time
+  time: {
+    justNow: 'الآن',
+    minutesAgo: 'منذ {count} د',
+    hoursAgo: 'منذ {count} س',
+    daysAgo: 'منذ {count} ي',
+    weeksAgo: 'منذ {count} أ',
+    monthsAgo: 'منذ {count} ش',
+    yearsAgo: 'منذ {count} سنة'
   },
 
   // Navigation
@@ -37,7 +52,10 @@ export default {
     recentlyPlayed: 'تم تشغيلها مؤخراً',
     playlists: 'قوائم التشغيل',
     lyrics: 'منصة الكلمات',
-    settings: 'الإعدادات'
+    settings: 'الإعدادات',
+    primaryNavigation: 'التنقل الرئيسي',
+    discoverMusic: 'استكشاف الموسيقى',
+    myMusic: 'موسيقاي'
   },
 
   // Header
@@ -102,7 +120,7 @@ export default {
       styleMountain: 'منحنى جبلي',
       styleOrbit: 'مدار توافقي',
       visualizerFrameRate: 'معدل الإطارات',
-      visualizerFrameRateDesc: 'ضبط معدل إطارات الرسوم المتحركة للتصور',
+      visualizerFrameRateDesc: 'ضبط معدل إطارات الخلفية المتحركة؛ القيم الأقل تقلل حمل المعالج والرسوميات',
       studioModes: 'سمات الاستوديو الأساسية',
       dynamicWorlds: 'عوالم ديناميكية غامرة',
       colorAtmosphere: 'الألوان والأجواء',
@@ -176,6 +194,8 @@ export default {
     behavior: {
       title: 'السلوك',
       sectionTitle: 'إعدادات السلوك',
+      playbackAndStartup: 'التشغيل وبدء التشغيل',
+      splashStudio: 'شاشة البداية',
       rememberPlaybackStatus: 'حالة التشغيل',
       rememberPlaybackStatusDesc: 'تذكر حالة التشغيل بعد إعادة التشغيل (القائمة، التقدم، وضع التشغيل، مستوى الصوت)',
       gaplessPlayback: 'تشغيل بدون فجوات',
@@ -214,6 +234,8 @@ export default {
     library: {
       title: 'المكتبة',
       sectionTitle: 'مجلدات الموسيقى',
+      openFolder: 'فتح المجلد',
+      scanProgress: 'جاري المسح ({current}/{total})',
       addFolder: 'إضافة مجلد',
       scanAll: 'مسح جميع المجلدات',
       emptyFolders: 'لم تتم إضافة مجلدات موسيقى بعد',
@@ -229,8 +251,9 @@ export default {
     about: {
       title: 'حول',
       sectionTitle: 'حول',
-      appName: 'مساعد الموسيقى قولي',
+      appName: 'مساعد قولي للموسيقى',
       version: 'الإصدار',
+      versionDesc: 'الإصدار الحالي للتطبيق',
       description: 'نظام إدارة الموسيقى المحلية، مبني باستخدام Electron + Vue 3 + TypeScript',
       // Contact Us
       contactUs: 'اتصل بنا',
@@ -300,9 +323,9 @@ export default {
     title: 'الموسيقى المحلية',
     playAll: 'تشغيل الكل',
     addAll: 'إضافة الكل',
-    searchPlaceholder: 'البحث...',
-    noMusic: 'لا توجد موسيقى',
-    noSearchResult: 'لم يتم العثور',
+    searchPlaceholder: 'البحث في الموسيقى المحلية...',
+    noMusic: 'لا توجد موسيقى محلية',
+    noSearchResult: 'لم يتم العثور على أغاني مطابقة',
     confirmDelete: 'هل أنت متأكد من إزالة {count} أغنية من الموسيقى المحلية؟',
     confirmDeleteSingle: 'هل أنت متأكد من إزالة هذه الأغنية من الموسيقى المحلية؟',
     deleteSuccess: 'تم حذف {count} أغنية',
@@ -346,6 +369,7 @@ export default {
   // Playlist
   playlist: {
     title: 'قوائم التشغيل الخاصة بي',
+    detailTitle: 'تفاصيل قائمة التشغيل',
     searchPlaceholder: 'البحث في قوائم التشغيل...',
     createNew: 'إنشاء قائمة تشغيل',
     noPlaylists: 'لا توجد قوائم تشغيل بعد',
@@ -356,6 +380,7 @@ export default {
     confirmDelete: 'هل أنت متأكد من حذف قائمة التشغيل "{name}"؟',
     deleteSuccess: 'تم حذف قائمة التشغيل',
     createSuccess: 'تم إنشاء قائمة التشغيل',
+    createFailed: 'فشل إنشاء قائمة التشغيل',
     renameSuccess: 'تمت إعادة تسمية قائمة التشغيل',
     addToPlaylist: 'إضافة إلى قائمة التشغيل',
     addToPlaylistTitle: 'إضافة إلى قائمة التشغيل',
@@ -396,13 +421,13 @@ export default {
     pause: 'إيقاف مؤقت',
     previous: 'السابق',
     next: 'التالي',
-    playQueue: 'قائمة التشغيل',
-    clearQueue: 'مسح القائمة',
-    confirmClearQueue: 'هل أنت متأكد من مسح قائمة التشغيل؟',
-    queueCleared: 'تم مسح قائمة التشغيل',
-    emptyQueue: 'قائمة التشغيل فارغة',
-    addToQueue: 'إضافة إلى القائمة',
-    addedToQueue: 'تمت الإضافة إلى قائمة التشغيل',
+    playQueue: 'قائمة الانتظار',
+    clearQueue: 'مسح قائمة الانتظار',
+    confirmClearQueue: 'هل أنت متأكد من مسح قائمة الانتظار؟',
+    queueCleared: 'تم مسح قائمة الانتظار',
+    emptyQueue: 'قائمة الانتظار فارغة',
+    addToQueue: 'إضافة إلى قائمة الانتظار',
+    addedToQueue: 'تمت الإضافة إلى قائمة الانتظار',
     dragToReorder: 'اسحب لإعادة الترتيب',
     visualizerStyleCycle: 'تغيير نمط التصور الصوتي',
     volume: 'مستوى الصوت',
@@ -425,9 +450,9 @@ export default {
     filePath: 'مسار الملف: {path}',
     notInMusicFolder: 'هذه الأغنية ليست في مجلدات الموسيقى المحددة.',
     currentMusicFolders: 'مجلدات الموسيقى الحالية:',
-    noMusicFolders: 'لم تقم بإعداد أي مجلدات موسيقى بعد. يرجى إضافة واحد في "الإعدادات" → "المكتبة".',
-    fileExistsButNotInFolder: 'ملاحظة: الملف ليس في مجلدات الموسيقى المحددة.',
-    fileNotFound: 'ملاحظة: هذا الملف غير موجود محلياً.',
+    noMusicFolders: 'لم تقم بإعداد أي مجلدات موسيقى بعد. يرجى إضافة واحد في "الإعدادات" ← "المكتبة".',
+    fileExistsButNotInFolder: 'ملاحظة: الملف ليس في مجلدات الموسيقى المحددة. يمكنك إضافة المجلد المقابل في "الإعدادات" ← "المكتبة".',
+    fileNotFound: 'ملاحظة: هذا الملف غير موجود محلياً، ربما تم نقله أو حذفه.',
     removeFromList: 'إزالة من القائمة'
   },
 
@@ -443,6 +468,106 @@ export default {
     close: 'إغلاق منصة الكلمات',
     doubleClickFavorite: 'انقر مرتين للإضافة للمفضلة',
     clickLineToSeek: 'انقر للانتقال لهذا المقطع'
+  },
+
+  // Custom Sources & Online Search
+  source: {
+    managerTitle: 'إدارة المصادر المخصصة',
+    emptySources: 'لا توجد مصادر موسيقى مثبتة',
+    emptySourcesHint: 'انقر على أحد الأزرار أدناه لاستيراد مصدر مخصص',
+    allowUpdatePopup: 'السماح بنوافذ إشعارات التحديث',
+    securityWarning: 'تنبيه: رغم عزل بيئة تشغيل البرامج النصية قدر الإمكان، قد يؤثر استيراد نصوص برمجية ضارة على نظامك. يرجى الحذر عند الاستيراد.',
+    onlineImport: 'استيراد عبر الرابط',
+    localImport: 'استيراد ملف محلي',
+    sourceUrl: 'رابط المصدر',
+    sourceUrlPlaceholder: 'أدخل عنوان URL للنص البرمجي للمصدر',
+    importBtn: 'استيراد',
+    urlRequired: 'يرجى إدخال عنوان المصدر',
+    importing: 'جاري استيراد المصدر...',
+    loadFailed: 'فشل تحميل المصادر',
+    importFailed: 'فشل الاستيراد',
+    noFileSelected: 'لم يتم اختيار ملف',
+    readFileFailed: 'تعذر قراءة محتوى الملف',
+    fetchUrlFailed: 'تعذر جلب المحتوى من الرابط',
+    keywordRequired: 'يرجى إدخال كلمة البحث',
+    noAvailableSources: 'لا توجد مصادر موسيقى متاحة، يرجى استيراد نص مصدر أولاً',
+    selectSourceRequired: 'يرجى اختيار مصدر موسيقى',
+    searchFailed: 'فشل البحث',
+    playUrlFailed: 'تعذر الحصول على رابط التشغيل',
+    downloadFailed: 'فشل التنزيل'
+  },
+
+  // Splash Screens
+  splash: {
+    cosmic: {
+      step1: 'جاري تهيئة المحرك...',
+      step2: 'الاتصال بالشبكة النجمية...',
+      step3: 'تحميل مكتبة الموسيقى...',
+      step4: 'الاستعداد للانطلاق...'
+    },
+    abyss: {
+      step1: 'تهيئة محرك الأعماق...',
+      step2: 'الاتصال بالشبكة الحيوية المضيئة...',
+      step3: 'تحميل السونار الصوتي...',
+      step4: 'الاستعداد للغوص العميق...'
+    },
+    brass: {
+      step1: 'تشغيل محرك الفروق...',
+      step2: 'معايرة جهاز التوقيت...',
+      step3: 'ضخ طاقة البخار...',
+      step4: 'مجموعة التروس جاهزة...'
+    },
+    chronos: {
+      step1: 'تفتيت الزمن...',
+      step2: 'طي الواقع...',
+      step3: 'عبور الصدع...',
+      step4: 'جاري الظهور...'
+    },
+    cyber: {
+      loading: 'تهيئة الرابط العصبي',
+      accessGranted: 'تم منح الوصول',
+      systemBreach: 'اختراق النظام'
+    },
+    emerald: {
+      step1: 'إيقاظ الغابة...',
+      step2: 'الإنصات لأصوات الطبيعة...',
+      step3: 'ربط نبض الحياة...',
+      step4: 'الاستعداد للرحيل...'
+    },
+    ethereal: {
+      step1: 'تهيئة الأبعاد...',
+      step2: 'حساب الكسوريات...',
+      step3: 'تصيير الهندسة...',
+      step4: 'جاهز'
+    },
+    molten: {
+      step1: 'صياغة المحرك الأساسي...',
+      step2: 'صهر وحدات الصوت...',
+      step3: 'إطلاق طاقة الحمم...',
+      step4: 'الاستعداد للانبعاث...'
+    },
+    sanctum: {
+      step1: 'فك رموز الأحرف القديمة...',
+      step2: 'إيقاظ المعرفة الغافية...',
+      step3: 'ربط الشبكة السحرية...',
+      step4: 'التحضير لإبرام الميثاق...'
+    },
+    silicon: {
+      step1: 'تهيئة النواة...',
+      step2: 'تحميل الوحدات...',
+      step3: 'تجميع الموارد...',
+      step4: 'اكتمل البناء',
+      loginSuccess: 'تم تسجيل الدخول بنجاح'
+    },
+    prism: {
+      step1: 'تهيئة محرك الشفق...',
+      step2: 'معايرة تردد البلور...',
+      step3: 'الاتصال بشبكة الشفق القطبي...',
+      step4: 'الاستعداد للانتقال الكمي...'
+    },
+    sakura: {
+      preparing: 'جاري التحضير'
+    }
   },
 
   // Language Names

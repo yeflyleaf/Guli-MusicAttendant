@@ -62,7 +62,7 @@ $transition-fast: var(--transition-fast);
 $transition-normal: var(--transition-normal);
 
 // ==================== 静态变量 (不需要动态切换) ====================
-$font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+$font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans Arabic', 'Tahoma', system-ui, sans-serif;
 // 字体大小使用 rem 单位，相对于根元素 (html) 的 font-size
 // 基准: 1rem = --font-size-base (默认14px，可通过设置调整)
 $font-size-xs: 0.857rem;   // ~12px

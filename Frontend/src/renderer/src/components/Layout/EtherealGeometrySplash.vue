@@ -98,7 +98,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -121,12 +123,19 @@ const mobiusCanvas = ref<HTMLCanvasElement | null>(null)
 const fractalLeftCanvas = ref<HTMLCanvasElement | null>(null)
 const fractalRightCanvas = ref<HTMLCanvasElement | null>(null)
 
-const appNameChars = '故里音乐助手'.split('')
+const { t, locale } = useI18n()
+
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
 const mathSymbols = ['∫', '∞', 'Σ', 'π', 'φ', '∂']
 
-const loadingTexts = ['Initializing dimensions...', 'Calculating fractals...', 'Rendering geometry...', 'Ready']
+const loadingTextKeys = [
+  'splash.ethereal.step1',
+  'splash.ethereal.step2',
+  'splash.ethereal.step3',
+  'splash.ethereal.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let animationFrameId: number | null = null
@@ -677,7 +686,7 @@ onMounted(async () => {
 
   // 文字切换
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 650)
 
   const minDisplayTime = 2500
@@ -1152,7 +1161,10 @@ $holographic-yellow: #ffff00;
   color: rgba(60, 65, 80, 0.9);
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  text-align: center;
+  max-width: 90vw;
 }
 
 .char {

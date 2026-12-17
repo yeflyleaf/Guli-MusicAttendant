@@ -191,7 +191,9 @@
 </template>
 
 <script setup lang="ts">
+import { splitDisplayTitle } from '@/locales';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   disabled?: boolean
@@ -208,11 +210,18 @@ const splashContainer = ref<HTMLElement | null>(null)
 const grimoirePanel = ref<HTMLElement | null>(null)
 const sealLayer = ref<HTMLElement | null>(null)
 
-const appNameChars = '故里音乐助手'.split('')
+const { t, locale } = useI18n()
 
-const loadingTexts = ['解读古老符文...', '唤醒沉睡的知识...', '连接魔法网络...', '准备签订契约...']
+const appNameChars = computed(() => splitDisplayTitle(t('settings.about.appName'), locale.value))
+
+const loadingTextKeys = [
+  'splash.sanctum.step1',
+  'splash.sanctum.step2',
+  'splash.sanctum.step3',
+  'splash.sanctum.step4'
+] as const
 const loadingTextIndex = ref(0)
-const loadingText = computed(() => loadingTexts[loadingTextIndex.value])
+const loadingText = computed(() => t(loadingTextKeys[loadingTextIndex.value]))
 
 let loadingTextInterval: number | null = null
 let animationFrameId: number | null = null
@@ -460,7 +469,7 @@ onMounted(async () => {
   runeControls = initRuneSystem() || null
 
   loadingTextInterval = window.setInterval(() => {
-    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTexts.length
+    loadingTextIndex.value = (loadingTextIndex.value + 1) % loadingTextKeys.length
   }, 1200)
 
   const minDisplayTime = 3000 // 延长展示时间
@@ -1313,6 +1322,11 @@ $parchment-bg: rgba(240, 230, 210, 0.15);
 }
 
 .app-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
   font-family: 'Cinzel Decorative', 'Times New Roman', serif;
   font-size: 28px;
   font-weight: 700;

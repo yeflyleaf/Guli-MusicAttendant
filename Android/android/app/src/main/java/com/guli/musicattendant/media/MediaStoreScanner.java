@@ -861,17 +861,7 @@ public final class MediaStoreScanner {
     }
 
     private static boolean isMatchableTag(String val) {
-        if (val == null) return false;
-        String trimmed = val.trim().toLowerCase(Locale.ROOT);
-        if (trimmed.isEmpty()) return false;
-        return (
-            !"<unknown>".equals(trimmed) &&
-            !"unknown".equals(trimmed) &&
-            !"unknown artist".equals(trimmed) &&
-            !"unknown album".equals(trimmed) &&
-            !"未知歌手".equals(trimmed) &&
-            !"未知专辑".equals(trimmed)
-        );
+        return !MediaFilterUtils.isUnknownMetadataPlaceholder(val);
     }
 
     private static String normalizeLyricMatchKey(String raw) {
