@@ -203,7 +203,7 @@
             :aria-label="$t('nav.lyrics')"
             @click.stop="toggleLyrics"
           >
-            <el-icon><Reading /></el-icon>
+            <el-icon><LyricsStageIcon /></el-icon>
           </button>
         </el-tooltip>
 
@@ -430,10 +430,12 @@
 </template>
 
 <script setup lang="ts">
+import { LyricsStageIcon } from '@/components/Icons/LyricsStageIcon'
 import { VolumeHigh, VolumeLow, VolumeMedium, VolumeMute } from '@/components/Icons/VolumeIcons'
 import { useAudio } from '@/hooks/useAudio'
 import { activeColorState, paletteVersion } from '@/hooks/useDynamicTheme'
 import { isLowMemoryMode } from '@/hooks/useMemoryOptimization'
+import { useVisualizerControls } from '@/hooks/useVisualizerControls'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
@@ -447,7 +449,6 @@ import {
   DataAnalysis,
   Headset,
   List,
-  Reading,
   Refresh,
   RefreshRight,
   Sort,
@@ -462,7 +463,6 @@ import { useI18n } from 'vue-i18n'
 
 const STORAGE_POS_KEY = 'guli-orbital-pos'
 const STORAGE_PIN_KEY = 'guli-orbital-pinned'
-const VISUALIZER_STYLES = ['bars', 'wave', 'spectrum', 'mirror', 'mountain', 'orbit'] as const
 const RING_RADIUS = 60
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
@@ -881,29 +881,7 @@ const volumeIcon = computed(() => {
   return VolumeHigh
 })
 
-const visualizerStyleLabelMap: Record<string, string> = {
-  bars: 'settings.appearance.styleBars',
-  wave: 'settings.appearance.styleWave',
-  spectrum: 'settings.appearance.styleSpectrum',
-  mirror: 'settings.appearance.styleMirror',
-  mountain: 'settings.appearance.styleMountain',
-  orbit: 'settings.appearance.styleOrbit'
-}
-
-const visualizerCycleTooltip = computed(() => {
-  const styleKey = visualizerStyleLabelMap[settingsStore.visualizationStyle] ?? 'settings.appearance.styleBars'
-  return `${t('player.visualizerStyleCycle')}: ${t(styleKey)}`
-})
-
-const cycleVisualizerStyle = async () => {
-  if (!settingsStore.visualizerEnabled) {
-    await settingsStore.saveSettings({ visualizerEnabled: true })
-    return
-  }
-  const idx = VISUALIZER_STYLES.indexOf(settingsStore.visualizationStyle as typeof VISUALIZER_STYLES[number])
-  const nextStyle = VISUALIZER_STYLES[(idx + 1) % VISUALIZER_STYLES.length]
-  await settingsStore.saveSettings({ visualizationStyle: nextStyle })
-}
+const { visualizerCycleTooltip, cycleVisualizerStyle } = useVisualizerControls()
 
 // ==================== 径向 Web Audio 频谱画布 ====================
 const canvasRef = ref<HTMLCanvasElement | null>(null)

@@ -73,22 +73,48 @@
         <button
           type="button"
           class="tool-pill-btn spatial-toggle-btn"
-          :class="{ active: settingsStore.isCreativeSpatialLayout }"
+          :class="{
+            active: settingsStore.isCreativeSpatialLayout,
+            'is-orbital': settingsStore.isCreativeSpatialLayout,
+            'is-playing': settingsStore.isCreativeSpatialLayout && playerStore.isPlaying
+          }"
+          :aria-label="settingsStore.isCreativeSpatialLayout ? $t('header.switchToClassicLayout') : $t('header.switchToCreativeLayout')"
           @click="handleToggleSpatialLayout"
         >
-          <svg class="spatial-orbit-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <ellipse
-              cx="10"
-              cy="10"
-              rx="8"
-              ry="3.6"
-              transform="rotate(-28 10 10)"
-              stroke="currentColor"
-              stroke-width="1.4"
-            />
-            <circle cx="10" cy="10" r="2.6" fill="currentColor" />
-            <circle cx="15.8" cy="6.6" r="1.4" fill="var(--accent-color)" />
-          </svg>
+          <transition name="layout-icon-swap" mode="out-in">
+            <svg
+              v-if="settingsStore.isCreativeSpatialLayout"
+              key="orbital"
+              class="spatial-layout-icon orbital-emblem-icon"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <g class="orbit-ring-group">
+                <path
+                  d="M 17.45 7.86 A 7.75 7.75 0 1 1 12.14 2.55"
+                  stroke="currentColor"
+                  stroke-width="1.45"
+                  stroke-linecap="round"
+                />
+                <circle cx="15.48" cy="4.52" r="1.65" fill="currentColor" />
+              </g>
+              <circle cx="10" cy="10" r="4.25" stroke="currentColor" stroke-width="1.45" />
+              <circle cx="10" cy="10" r="1.35" fill="currentColor" />
+            </svg>
+            <svg
+              v-else
+              key="classic"
+              class="spatial-layout-icon classic-emblem-icon"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect x="2.75" y="3.25" width="5.5" height="13.5" rx="1.5" stroke="currentColor" stroke-width="1.5" />
+              <rect x="10.75" y="3.25" width="6.5" height="5.5" rx="1.5" stroke="currentColor" stroke-width="1.5" />
+              <rect x="10.75" y="11.25" width="6.5" height="5.5" rx="1.5" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+          </transition>
         </button>
       </el-tooltip>
 
@@ -547,9 +573,22 @@ onUnmounted(() => {
     font-size: 17px;
   }
 
-  .spatial-orbit-icon {
-    width: 18px;
-    height: 18px;
+  .spatial-layout-icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .orbital-emblem-icon .orbit-ring-group {
+    transform-origin: 10px 10px;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &.is-orbital:hover .orbital-emblem-icon .orbit-ring-group {
+    transform: rotate(32deg);
+  }
+
+  &.is-playing .orbital-emblem-icon .orbit-ring-group {
+    animation: vinyl-spin 16s linear infinite;
   }
 
   .theme-accent-dot {
@@ -574,6 +613,21 @@ onUnmounted(() => {
     background: rgba(var(--primary-color-rgb), 0.16);
     border-color: rgba(var(--primary-color-rgb), 0.32);
   }
+}
+
+.layout-icon-swap-enter-active,
+.layout-icon-swap-leave-active {
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.layout-icon-swap-enter-from {
+  opacity: 0;
+  transform: scale(0.75) rotate(-18deg);
+}
+
+.layout-icon-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.75) rotate(18deg);
 }
 
 .header-divider {

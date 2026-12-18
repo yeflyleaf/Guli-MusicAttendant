@@ -67,7 +67,7 @@ export default {
     close: 'إغلاق',
     themeQuickSwitch: 'تبديل سريع للسمة',
     switchToClassicLayout: 'التبديل إلى التخطيط الكلاسيكي',
-    switchToCreativeLayout: 'التبديل إلى القرص المداري والتنقل القوسي'
+    switchToCreativeLayout: 'التبديل إلى تخطيط القرص المداري'
   },
 
   // Mini Player
@@ -292,7 +292,9 @@ export default {
     greetingAfternoon: 'استوديو الاستماع بعد الظهيرة',
     greetingEvening: 'ألحان المساء الدافئة',
     greetingNight: 'هدوء الليل وانغماس موسيقي',
-    greetingSubtitle: 'استوديو قولي للموسيقى · سطح المكتب',
+    greetingSubtitle: 'منصة اللوحة الكلاسيكية · استوديو الموسيقى',
+    classicPlaying: 'الاستوديو قيد التشغيل',
+    classicStandby: 'الاستوديو في الانتظار',
     customize: 'تخصيص',
     customizeTitle: 'تخصيص الصفحة الرئيسية',
     customizeDesc: 'اسحب الوحدات لإعادة الترتيب أو استخدم المفاتيح لإظهارها وإخفائها',
@@ -323,6 +325,39 @@ export default {
       favoritesDesc: 'صفان من الكبسولات المضغوطة للتشغيل الفوري',
       playlists: 'صناديق قوائم التشغيل المتراكبة',
       playlistsDesc: 'أغلفة متراكبة تدعم التشغيل الفوري عند التمرير'
+    },
+    orbital: {
+      eyebrow: 'المرصد المداري · المسرح المكاني',
+      nowOrbiting: 'في المدار الآن',
+      standbyOrbit: 'مدار في وضع الاستعداد',
+      upNext: 'التالي في المدار',
+      quickJump: 'قفز سريع',
+      playAllFavorites: 'تشغيل الكوكبة',
+      totalDuration: 'المدة الإجمالية',
+      recentOrbit: 'رواق الأسطوانات المداري',
+      favoriteNebula: 'سديم المفضلة',
+      playlistFolio: 'حافظات قوائم الفينيل',
+      clickToSeek: 'انقر على المسار للانتقال',
+      emptyQueueHint: 'اضغط تشغيل عشوائي أو اختر أسطوانة أدناه',
+      orbitalLyrics: 'أبيات المدار',
+      noLyricsHint: 'لا توجد أبيات متزامنة لهذا المقطع، استمتع بالمدار الصوتي'
+    },
+    orbitalModules: {
+      hero: 'منصة المرصد المداري',
+      heroDesc: 'قرص الكوكب المركزي والأقمار السريعة وجناح أبيات المدار',
+      stats: 'شريط إحداثيات القياس',
+      statsDesc: 'شريط أفقي للأغاني والمفضلة وقوائم التشغيل والمدة الإجمالية',
+      recent: 'رواق الأسطوانات المداري',
+      recentDesc: 'شريط أقراص فينيل دائرية مصطفة على طول المحور المداري',
+      favorites: 'مقصورة سديم المفضلة',
+      favoritesDesc: 'بطاقة تركيز الكوكبة مع وحدة تحكم ثنائية الأعمدة للمفضلة',
+      playlists: 'حافظات قوائم الفينيل',
+      playlistsDesc: 'أغلفة أفقية مع أقراص بارزة وتشغيل سريع عند التمرير'
+    },
+    classicAside: {
+      lyricsPreview: 'كلمات مباشرة',
+      liveWaveform: 'موجة صوتية حية',
+      playCount: '{count} استماع'
     }
   },
 
@@ -437,7 +472,8 @@ export default {
     addToQueue: 'إضافة إلى قائمة الانتظار',
     addedToQueue: 'تمت الإضافة إلى قائمة الانتظار',
     dragToReorder: 'اسحب لإعادة الترتيب',
-    visualizerStyleCycle: 'تغيير نمط التصور الصوتي',
+    visualizerStyleCycle: 'انقر لتبديل التصور الصوتي: {next}',
+    visualizerStyleEnable: 'انقر لتفعيل التصور الصوتي: {next}',
     volume: 'مستوى الصوت',
     orbitalPin: 'تثبيت أزرار المدار مفتوحة',
     orbitalUnpin: 'إلغاء تثبيت أزرار المدار',

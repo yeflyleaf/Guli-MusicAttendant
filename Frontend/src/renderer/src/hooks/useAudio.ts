@@ -135,12 +135,11 @@ function setupWatchers(
 
       // 如果有待恢复的进度，在歌曲加载后跳转
       if (pendingSeekTime !== null) {
-        const savedTime = pendingSeekTime
         const onCanPlay = () => {
-          if (globalAudio && savedTime > 0) {
-            console.log('[Audio] Seeking to saved position:', savedTime)
-            globalAudio.currentTime = savedTime
-            playerStore.setCurrentTime(savedTime)
+          if (globalAudio && pendingSeekTime !== null && pendingSeekTime > 0) {
+            console.log('[Audio] Seeking to saved position:', pendingSeekTime)
+            globalAudio.currentTime = pendingSeekTime
+            playerStore.setCurrentTime(pendingSeekTime)
           }
           // 清除 pending 标志
           pendingSeekTime = null
@@ -355,8 +354,22 @@ export function useAudio(isPrimary = false) {
 
   // 跳转到指定时间
   const seek = (time: number) => {
+    pendingSeekTime = null
     if (globalAudio) {
-      globalAudio.currentTime = time
+      if (globalAudio.readyState >= 1) {
+        globalAudio.currentTime = time
+      } else {
+        pendingSeekTime = time
+        const onReady = () => {
+          if (globalAudio && pendingSeekTime !== null) {
+            globalAudio.currentTime = pendingSeekTime
+            playerStore.setCurrentTime(pendingSeekTime)
+            pendingSeekTime = null
+          }
+          globalAudio?.removeEventListener('canplay', onReady)
+        }
+        globalAudio.addEventListener('canplay', onReady)
+      }
     }
   }
 

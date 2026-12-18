@@ -66,7 +66,7 @@ export default {
     close: '关闭',
     themeQuickSwitch: '快捷切换主题',
     switchToClassicLayout: '切换为经典面板布局',
-    switchToCreativeLayout: '切换为星轨唱盘 · 弧形空间布局'
+    switchToCreativeLayout: '切换为星轨唱盘布局'
   },
 
   // 迷你播放器
@@ -292,7 +292,9 @@ export default {
     greetingAfternoon: '午后聆听时光',
     greetingEvening: '暮色柔光里的旋律',
     greetingNight: '夜深人静，沉浸好音乐',
-    greetingSubtitle: '故里音乐工坊 · 桌面端',
+    greetingSubtitle: '经典面板台 · 音乐工坊',
+    classicPlaying: '工坊播放中',
+    classicStandby: '工坊待机',
     customize: '自定义布局',
     customizeTitle: '定制你的首页工坊',
     customizeDesc: '拖拽手柄调整模块顺序，或通过开关控制模块显示与隐藏',
@@ -323,6 +325,39 @@ export default {
       favoritesDesc: '紧凑直观的两行收藏快速播胶囊',
       playlists: '层叠歌单唱片盒',
       playlistsDesc: '支持悬停一键播的精品歌单'
+    },
+    orbital: {
+      eyebrow: '星轨观测台 · 空间声场',
+      nowOrbiting: '星轨运转中',
+      standbyOrbit: '星轨待机',
+      upNext: '下一轨星序',
+      quickJump: '星域跃迁',
+      playAllFavorites: '星群连播',
+      totalDuration: '曲库总时长',
+      recentOrbit: '星轨唱片回廊',
+      favoriteNebula: '挚爱星云',
+      playlistFolio: '黑胶歌单匣',
+      clickToSeek: '点击轨道跳转进度',
+      emptyQueueHint: '点击随心聆听或下方唱片开启星轨',
+      orbitalLyrics: '星轨诗行',
+      noLyricsHint: '此曲暂无同步诗行，静享纯音星轨'
+    },
+    orbitalModules: {
+      hero: '星轨星图主舞台',
+      heroDesc: '中央专辑星盘、伴星快切与星轨诗行翼',
+      stats: '星域遥测坐标带',
+      statsDesc: '曲库、挚爱、歌单与总时长的横向星历仪表',
+      recent: '星轨唱片回廊',
+      recentDesc: '沿轨道轴线展开的圆形黑胶近期播放廊道',
+      favorites: '挚爱星云观测舱',
+      favoritesDesc: '主星聚焦连播卡与双列轨道挚爱控制台',
+      playlists: '黑胶歌单唱片匣',
+      playlistsDesc: '横向露盘黑胶封套匣与悬停一键快捷播'
+    },
+    classicAside: {
+      lyricsPreview: '实时词幕',
+      liveWaveform: '声纹律动',
+      playCount: '已听 {count} 次'
     }
   },
 
@@ -437,7 +472,8 @@ export default {
     addToQueue: '添加到播放队列',
     addedToQueue: '已添加到播放队列',
     dragToReorder: '拖拽调整顺序',
-    visualizerStyleCycle: '点击切换可视化效果',
+    visualizerStyleCycle: '点击切换可视化效果：{next}',
+    visualizerStyleEnable: '点击开启可视化效果：{next}',
     volume: '音量控制',
     orbitalPin: '锁定展开轨道按键',
     orbitalUnpin: '解除轨道常驻展开',

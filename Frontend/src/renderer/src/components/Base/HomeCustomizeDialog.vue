@@ -100,13 +100,16 @@ const visible = computed({
   set: (val: boolean) => emit('update:modelValue', val)
 })
 
-const moduleMeta: Record<HomeModuleId, { icon: Component; labelKey: string; descKey: string }> = {
-  hero: { icon: VideoPlay, labelKey: 'home.modules.hero', descKey: 'home.modules.heroDesc' },
-  stats: { icon: DataBoard, labelKey: 'home.modules.stats', descKey: 'home.modules.statsDesc' },
-  recent: { icon: Clock, labelKey: 'home.modules.recent', descKey: 'home.modules.recentDesc' },
-  favorites: { icon: Star, labelKey: 'home.modules.favorites', descKey: 'home.modules.favoritesDesc' },
-  playlists: { icon: Tickets, labelKey: 'home.modules.playlists', descKey: 'home.modules.playlistsDesc' }
-}
+const moduleMeta = computed<Record<HomeModuleId, { icon: Component; labelKey: string; descKey: string }>>(() => {
+  const prefix = settingsStore.isCreativeSpatialLayout ? 'home.orbitalModules' : 'home.modules'
+  return {
+    hero: { icon: VideoPlay, labelKey: `${prefix}.hero`, descKey: `${prefix}.heroDesc` },
+    stats: { icon: DataBoard, labelKey: `${prefix}.stats`, descKey: `${prefix}.statsDesc` },
+    recent: { icon: Clock, labelKey: `${prefix}.recent`, descKey: `${prefix}.recentDesc` },
+    favorites: { icon: Star, labelKey: `${prefix}.favorites`, descKey: `${prefix}.favoritesDesc` },
+    playlists: { icon: Tickets, labelKey: `${prefix}.playlists`, descKey: `${prefix}.playlistsDesc` }
+  }
+})
 
 const orderedModules = ref<HomeModuleId[]>([...settingsStore.homeModules])
 const hiddenSet = ref<Set<HomeModuleId>>(new Set(settingsStore.hiddenHomeModules))

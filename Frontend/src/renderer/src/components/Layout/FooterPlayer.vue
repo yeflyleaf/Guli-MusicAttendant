@@ -108,6 +108,7 @@
             type="button"
             class="control-pill small"
             :class="{ active: settingsStore.visualizerEnabled }"
+            :aria-label="visualizerCycleTooltip"
             @click="cycleVisualizerStyle"
           >
             <el-icon><DataAnalysis /></el-icon>
@@ -163,7 +164,7 @@
           :class="{ active: playerStore.showLyrics }"
           @click="toggleLyrics"
         >
-          <el-icon><Reading /></el-icon>
+          <el-icon><LyricsStageIcon /></el-icon>
         </button>
       </el-tooltip>
 
@@ -183,10 +184,12 @@
 </template>
 
 <script setup lang="ts">
+import { LyricsStageIcon } from '@/components/Icons/LyricsStageIcon'
 import { VolumeHigh, VolumeLow, VolumeMedium, VolumeMute } from '@/components/Icons/VolumeIcons'
 import { useAudio } from '@/hooks/useAudio'
 import { paletteVersion } from '@/hooks/useDynamicTheme'
 import { isLowMemoryMode } from '@/hooks/useMemoryOptimization'
+import { useVisualizerControls } from '@/hooks/useVisualizerControls'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
@@ -199,7 +202,6 @@ import {
   Expand,
   Headset,
   List,
-  Reading,
   Refresh,
   RefreshRight,
   Sort,
@@ -211,8 +213,6 @@ import {
 } from '@element-plus/icons-vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-
-const VISUALIZER_STYLES = ['bars', 'wave', 'spectrum', 'mirror', 'mountain', 'orbit'] as const
 
 const playerStore = usePlayerStore()
 const libraryStore = useLibraryStore()
@@ -300,29 +300,7 @@ const volumeIcon = computed(() => {
   return VolumeHigh
 })
 
-const visualizerStyleLabelMap: Record<string, string> = {
-  bars: 'settings.appearance.styleBars',
-  wave: 'settings.appearance.styleWave',
-  spectrum: 'settings.appearance.styleSpectrum',
-  mirror: 'settings.appearance.styleMirror',
-  mountain: 'settings.appearance.styleMountain',
-  orbit: 'settings.appearance.styleOrbit'
-}
-
-const visualizerCycleTooltip = computed(() => {
-  const styleKey = visualizerStyleLabelMap[settingsStore.visualizationStyle] ?? 'settings.appearance.styleBars'
-  return `${t('player.visualizerStyleCycle')}: ${t(styleKey)}`
-})
-
-const cycleVisualizerStyle = async () => {
-  if (!settingsStore.visualizerEnabled) {
-    await settingsStore.saveSettings({ visualizerEnabled: true })
-    return
-  }
-  const idx = VISUALIZER_STYLES.indexOf(settingsStore.visualizationStyle as typeof VISUALIZER_STYLES[number])
-  const nextStyle = VISUALIZER_STYLES[(idx + 1) % VISUALIZER_STYLES.length]
-  await settingsStore.saveSettings({ visualizationStyle: nextStyle })
-}
+const { visualizerCycleTooltip, cycleVisualizerStyle } = useVisualizerControls()
 
 const handleVolumeWheel = (e: WheelEvent) => {
   const step = 0.05

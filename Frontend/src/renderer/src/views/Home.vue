@@ -1,9 +1,25 @@
 <template>
-  <div class="home-view">
+  <div class="home-stage-root">
+    <transition name="home-layout-morph" mode="out-in">
+      <OrbitalHome
+        v-if="settingsStore.isCreativeSpatialLayout"
+        key="orbital-home"
+        @open-customize="showCustomizeDialog = true"
+      />
+
+      <div v-else key="classic-home" class="home-view">
     <!-- 顶部诗意问候与快捷操作栏 -->
     <header class="home-editorial-header">
       <div class="greeting-block">
-        <p class="greeting-eyebrow">{{ $t('home.greetingSubtitle') }}</p>
+        <div class="greeting-eyebrow-row">
+          <span class="greeting-status-badge" :class="{ live: isActivelyPlaying }" aria-hidden="true">
+            <span class="badge-status-core"></span>
+          </span>
+          <span class="greeting-eyebrow">{{ $t('home.greetingSubtitle') }}</span>
+          <span class="greeting-state-pill" :class="{ live: isActivelyPlaying }">
+            {{ isActivelyPlaying ? $t('home.classicPlaying') : $t('home.classicStandby') }}
+          </span>
+        </div>
         <h1 class="greeting-title gradient-text">{{ greetingText }}</h1>
       </div>
 
@@ -45,7 +61,7 @@
     <template v-for="modId in visibleModules" :key="modId">
       <!-- 1. 正在播放 / 黑胶点唱机 Hero 舞台 -->
       <section v-if="modId === 'hero' && libraryStore.musicCount > 0" class="section hero-section">
-        <div class="hero-turntable-card craft-surface">
+        <div class="hero-turntable-card craft-surface" :class="{ 'has-aside': !!playerStore.currentSong }">
           <div class="hero-glow-orb" aria-hidden="true"></div>
 
           <div class="hero-vinyl-stage" @click="handleHeroDiscClick">
@@ -81,11 +97,29 @@
               </p>
 
               <div class="hero-mini-progress">
-                <div class="mini-bar-track">
-                  <div class="mini-bar-fill" :style="{ width: `${playerStore.progress}%` }"></div>
+                <div
+                  :ref="setTrackRef"
+                  class="mini-bar-hit"
+                  :class="{ dragging: isScrubbing }"
+                  dir="ltr"
+                  role="slider"
+                  tabindex="0"
+                  :aria-label="$t('home.orbital.clickToSeek')"
+                  :aria-valuemin="0"
+                  :aria-valuemax="Math.round(playerStore.duration || 0)"
+                  :aria-valuenow="Math.round(displayCurrentTime || 0)"
+                  :title="$t('home.orbital.clickToSeek')"
+                  @pointerdown="handlePointerDown"
+                  @keydown="handleKeydown"
+                >
+                  <div class="mini-bar-track">
+                    <div class="mini-bar-fill" :style="{ width: `${displayProgress}%` }">
+                      <span class="mini-bar-thumb"></span>
+                    </div>
+                  </div>
                 </div>
-                <span class="mini-time">
-                  {{ formatDuration(playerStore.currentTime) }} / {{ formatDuration(playerStore.duration) }}
+                <span class="mini-time" dir="ltr">
+                  {{ formatDuration(displayCurrentTime) }} / {{ formatDuration(playerStore.duration) }}
                 </span>
               </div>
 
@@ -98,12 +132,8 @@
                   <span>{{ playerStore.isPlaying ? $t('player.pause') : $t('player.play') }}</span>
                 </button>
                 <button type="button" class="hero-ghost-btn" @click="playerStore.toggleLyrics">
-                  <el-icon><Reading /></el-icon>
+                  <el-icon><LyricsStageIcon /></el-icon>
                   <span>{{ $t('nav.lyrics') }}</span>
-                </button>
-                <button type="button" class="hero-ghost-btn" @click="handleSpinRandom">
-                  <el-icon><Refresh /></el-icon>
-                  <span>{{ $t('home.spinRandom') }}</span>
                 </button>
               </div>
             </template>
@@ -123,6 +153,8 @@
               </div>
             </template>
           </div>
+
+          <ClassicHeroAside v-if="playerStore.currentSong" />
         </div>
       </section>
 
@@ -311,6 +343,8 @@
         </div>
       </section>
     </template>
+      </div>
+    </transition>
 
     <!-- 首页自定义弹窗 -->
     <HomeCustomizeDialog v-model="showCustomizeDialog" />
@@ -320,7 +354,11 @@
 <script setup lang="ts">
 import HomeCustomizeDialog from '@/components/Base/HomeCustomizeDialog.vue'
 import SongCard from '@/components/Base/SongCard.vue'
+import ClassicHeroAside from '@/components/Home/ClassicHeroAside.vue'
+import OrbitalHome from '@/components/Home/OrbitalHome.vue'
+import { LyricsStageIcon } from '@/components/Icons/LyricsStageIcon'
 import { useIpc } from '@/hooks/useIpc'
+import { useProgressScrub } from '@/hooks/useProgressScrub'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
@@ -333,7 +371,6 @@ import {
   Headset,
   Operation,
   Plus,
-  Reading,
   Refresh,
   StarFilled,
   Tickets,
@@ -351,9 +388,21 @@ const libraryStore = useLibraryStore()
 const playerStore = usePlayerStore()
 const settingsStore = useSettingsStore()
 const { selectFolder, scanFolder } = useIpc()
+const {
+  setTrackRef,
+  isScrubbing,
+  displayProgress,
+  displayCurrentTime,
+  handlePointerDown,
+  handleKeydown
+} = useProgressScrub()
 
 const showCustomizeDialog = ref(false)
 const isFullscreen = ref(false)
+
+const isActivelyPlaying = computed(() => {
+  return playerStore.isPlaying && !!playerStore.currentSong
+})
 
 const greetingText = computed(() => {
   const hour = new Date().getHours()
@@ -451,6 +500,25 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
 </script>
 
 <style lang="scss" scoped>
+.home-stage-root {
+  min-height: 100%;
+}
+
+.home-layout-morph-enter-active,
+.home-layout-morph-leave-active {
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-layout-morph-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.home-layout-morph-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
 .home-view {
   min-height: 100%;
   padding-bottom: $spacing-xl;
@@ -458,25 +526,82 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
 
 .home-editorial-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: $spacing-md;
-  margin-bottom: 28px;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
 }
 
 .greeting-block {
-  .greeting-eyebrow {
-    font-size: $font-size-xs;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: $text-muted;
+  min-width: 0;
+
+  .greeting-eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
     margin-bottom: 6px;
   }
 
+  .greeting-status-badge {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(var(--primary-color-rgb), 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    .badge-status-core {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--primary-color);
+    }
+
+    &.live {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 10px rgba(var(--primary-color-rgb), 0.55);
+
+      .badge-status-core {
+        animation: badge-ping 1.8s ease-in-out infinite;
+      }
+    }
+  }
+
+  .greeting-eyebrow {
+    font-size: 11px;
+    font-weight: $font-weight-semibold;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: $text-muted;
+  }
+
+  .greeting-state-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: $font-weight-medium;
+    color: $text-secondary;
+    background: rgba(var(--bg-secondary-rgb), 0.42);
+    border: 1px solid var(--surface-border);
+
+    &.live {
+      color: var(--primary-color);
+      background: rgba(var(--primary-color-rgb), 0.14);
+      border-color: rgba(var(--primary-color-rgb), 0.34);
+    }
+  }
+
   .greeting-title {
-    font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+    font-size: clamp(1.6rem, 2.5vw, 2.15rem);
     font-weight: $font-weight-bold;
-    line-height: 1.15;
+    line-height: 1.16;
   }
 }
 
@@ -484,6 +609,7 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .action-pill {
@@ -491,7 +617,7 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
   align-items: center;
   gap: 7px;
   height: 36px;
-  padding: 0 15px;
+  padding: 0 16px;
   border-radius: 9999px;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
@@ -562,6 +688,8 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
 
 // ==================== 1. Hero 黑胶点唱机 ====================
 .hero-section {
+  container-type: inline-size;
+  container-name: classic-hero;
   margin-bottom: 28px;
 }
 
@@ -574,6 +702,11 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
   padding: 26px 32px;
   border-radius: var(--surface-radius-lg);
   overflow: hidden;
+
+  &.has-aside {
+    grid-template-columns: auto minmax(260px, 1.08fr) minmax(240px, 0.92fr);
+    gap: clamp(20px, 3vw, 36px);
+  }
 
   .hero-glow-orb {
     position: absolute;
@@ -588,11 +721,43 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
   }
 }
 
-@media (max-width: 760px) {
-  .hero-turntable-card {
+@container classic-hero (max-width: 860px) {
+  .hero-turntable-card.has-aside {
+    grid-template-columns: auto 1fr;
+
+    :deep(.classic-hero-aside) {
+      grid-column: 1 / -1;
+      border-left: none;
+      border-top: 1px solid var(--border-color-light);
+      padding-left: 0;
+      padding-top: 16px;
+    }
+  }
+}
+
+@container classic-hero (max-width: 620px) {
+  .hero-turntable-card,
+  .hero-turntable-card.has-aside {
     grid-template-columns: 1fr;
     justify-items: center;
     text-align: center;
+    padding: 22px 20px;
+
+    .hero-copy {
+      width: 100%;
+    }
+
+    .hero-mini-progress {
+      margin-inline: auto;
+    }
+
+    .hero-controls {
+      justify-content: center;
+    }
+
+    :deep(.classic-hero-aside) {
+      width: 100%;
+    }
   }
 }
 
@@ -739,18 +904,66 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
     max-width: 420px;
     margin-bottom: 16px;
 
-    .mini-bar-track {
+    .mini-bar-hit {
       flex: 1;
+      padding: 8px 0;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+
+      &:hover,
+      &:focus-visible,
+      &.dragging {
+        outline: none;
+
+        .mini-bar-track {
+          height: 6px;
+        }
+
+        .mini-bar-thumb {
+          opacity: 1;
+          transform: translateY(-50%) scale(1.15);
+        }
+      }
+
+      &.dragging {
+        cursor: grabbing;
+
+        .mini-bar-fill {
+          transition: none;
+        }
+      }
+    }
+
+    .mini-bar-track {
+      position: relative;
       height: 4px;
       border-radius: 9999px;
       background: rgba(148, 163, 184, 0.22);
-      overflow: hidden;
+      transition: height 0.16s ease;
 
       .mini-bar-fill {
+        position: relative;
         height: 100%;
         border-radius: 9999px;
         background: $gradient-primary;
         transition: width 0.25s linear;
+
+        .mini-bar-thumb {
+          position: absolute;
+          right: -5px;
+          top: 50%;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          transform: translateY(-50%) scale(0.85);
+          opacity: 0.88;
+          background: #ffffff;
+          border: 2px solid var(--primary-color);
+          box-shadow: 0 0 8px rgba(var(--primary-color-rgb), 0.85);
+          pointer-events: none;
+          transition: opacity 0.16s ease, transform 0.16s ease;
+        }
       }
     }
 

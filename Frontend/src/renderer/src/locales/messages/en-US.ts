@@ -66,7 +66,7 @@ export default {
     close: 'Close',
     themeQuickSwitch: 'Quick Theme Switch',
     switchToClassicLayout: 'Switch to Classic Layout',
-    switchToCreativeLayout: 'Switch to Orbital Turntable · Arc Layout'
+    switchToCreativeLayout: 'Switch to Orbital Turntable Layout'
   },
 
   // Mini Player
@@ -292,7 +292,9 @@ export default {
     greetingAfternoon: 'Afternoon Listening Studio',
     greetingEvening: 'Warm Evening Melodies',
     greetingNight: 'Late Night Immersion',
-    greetingSubtitle: 'Guli Music Craft · Desktop',
+    greetingSubtitle: 'Classic Panel Desk · Music Studio',
+    classicPlaying: 'Studio Playing',
+    classicStandby: 'Studio Standby',
     customize: 'Customize',
     customizeTitle: 'Customize Home Dashboard',
     customizeDesc: 'Drag modules to reorder or toggle visibility switches below',
@@ -323,6 +325,39 @@ export default {
       favoritesDesc: 'Compact two-row pills for instant favorite playback',
       playlists: 'Layered Playlist Crates',
       playlistsDesc: 'Curated sleeves with direct hover quick play'
+    },
+    orbital: {
+      eyebrow: 'Orbital Observatory · Spatial Stage',
+      nowOrbiting: 'Orbiting Live',
+      standbyOrbit: 'Orbit Standby',
+      upNext: 'Next in Orbit',
+      quickJump: 'Quick Warp',
+      playAllFavorites: 'Play Constellation',
+      totalDuration: 'Total Duration',
+      recentOrbit: 'Orbital Disc Corridor',
+      favoriteNebula: 'Favorites Nebula',
+      playlistFolio: 'Vinyl Playlist Folios',
+      clickToSeek: 'Click track bar to seek',
+      emptyQueueHint: 'Tap Spin Random or choose a disc below',
+      orbitalLyrics: 'Orbital Verses',
+      noLyricsHint: 'No synced verses for this track — enjoy the pure orbit'
+    },
+    orbitalModules: {
+      hero: 'Celestial Observatory Stage',
+      heroDesc: 'Central orbital planet disc, moon picks, and live verse wing',
+      stats: 'Telemetry Coordinate Ribbon',
+      statsDesc: 'Horizontal ephemeris bar for tracks, favorites, playlists, and duration',
+      recent: 'Orbital Disc Corridor',
+      recentDesc: 'Circular vinyl platter carousel aligned along the orbital axis',
+      favorites: 'Favorites Nebula Pod',
+      favoritesDesc: 'Focused constellation spotlight with dual-column favorite console',
+      playlists: 'Vinyl Playlist Folios',
+      playlistsDesc: 'Landscape vinyl sleeves with peeking discs and hover quick play'
+    },
+    classicAside: {
+      lyricsPreview: 'Live Lyrics',
+      liveWaveform: 'Live Waveform',
+      playCount: '{count} plays'
     }
   },
 
@@ -437,7 +472,8 @@ export default {
     addToQueue: 'Add to Queue',
     addedToQueue: 'Added to play queue',
     dragToReorder: 'Drag to reorder',
-    visualizerStyleCycle: 'Cycle visualizer style',
+    visualizerStyleCycle: 'Switch visualizer style: {next}',
+    visualizerStyleEnable: 'Enable visualizer: {next}',
     volume: 'Volume',
     orbitalPin: 'Pin orbital satellites open',
     orbitalUnpin: 'Unpin orbital satellites',

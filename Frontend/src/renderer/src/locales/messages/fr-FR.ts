@@ -67,7 +67,7 @@ export default {
     close: 'Fermer',
     themeQuickSwitch: 'Changement rapide de thème',
     switchToClassicLayout: 'Passer à la disposition classique',
-    switchToCreativeLayout: 'Passer en platine orbitale · boussole en arc'
+    switchToCreativeLayout: 'Passer à la disposition platine orbitale'
   },
 
   // Mini Player
@@ -292,7 +292,9 @@ export default {
     greetingAfternoon: "Studio d'écoute de l'après-midi",
     greetingEvening: 'Mélodies douces du soir',
     greetingNight: 'Immersion nocturne',
-    greetingSubtitle: 'Atelier Musical Guli · Bureau',
+    greetingSubtitle: 'Console Classique · Atelier Musical',
+    classicPlaying: 'Atelier en lecture',
+    classicStandby: 'Atelier en veille',
     customize: 'Personnaliser',
     customizeTitle: "Personnaliser l'accueil",
     customizeDesc: 'Glissez pour réordonner ou utilisez les interrupteurs pour afficher ou masquer',
@@ -323,6 +325,39 @@ export default {
       favoritesDesc: 'Deux rangées compactes pour lire vos coups de cœur',
       playlists: 'Bacs vinyles de playlists',
       playlistsDesc: 'Pochettes superposées avec lecture directe au survol'
+    },
+    orbital: {
+      eyebrow: 'Observatoire Orbital · Scène Spatiale',
+      nowOrbiting: 'En orbite active',
+      standbyOrbit: 'Orbite en veille',
+      upNext: 'Suivant en orbite',
+      quickJump: 'Saut rapide',
+      playAllFavorites: 'Lire la constellation',
+      totalDuration: 'Durée totale',
+      recentOrbit: 'Galerie des disques orbitaux',
+      favoriteNebula: 'Nébuleuse des favoris',
+      playlistFolio: 'Étuis vinyles de playlists',
+      clickToSeek: 'Cliquer sur la barre pour avancer',
+      emptyQueueHint: 'Lancez une piste aléatoire ou choisissez un disque',
+      orbitalLyrics: 'Versets Orbitaux',
+      noLyricsHint: 'Aucun verset synchronisé pour ce titre — profitez de l’orbite'
+    },
+    orbitalModules: {
+      hero: 'Scène observatoire orbital',
+      heroDesc: 'Disque planétaire central, satellites rapides et aile de versets orbitaux',
+      stats: 'Ruban de coordonnées spatiales',
+      statsDesc: 'Barre horizontale des titres, favoris, playlists et durée totale',
+      recent: 'Galerie des disques orbitaux',
+      recentDesc: 'Carrousel circulaire de vinyles récents alignés sur l’axe orbital',
+      favorites: 'Capsule nébuleuse des favoris',
+      favoritesDesc: 'Carte constellation dédiée et console à deux colonnes',
+      playlists: 'Étuis vinyles de playlists',
+      playlistsDesc: 'Pochettes panoramiques avec disque visible et lecture au survol'
+    },
+    classicAside: {
+      lyricsPreview: 'Paroles en direct',
+      liveWaveform: 'Onde en direct',
+      playCount: '{count} écoutes'
     }
   },
 
@@ -437,7 +472,8 @@ export default {
     addToQueue: 'Ajouter à la file',
     addedToQueue: "Ajouté à la file d'attente",
     dragToReorder: 'Glisser pour réordonner',
-    visualizerStyleCycle: 'Changer le style du visualiseur',
+    visualizerStyleCycle: 'Changer le style du visualiseur : {next}',
+    visualizerStyleEnable: 'Activer le visualiseur : {next}',
     volume: 'Volume',
     orbitalPin: 'Épingler les satellites orbitaux',
     orbitalUnpin: 'Détacher les satellites orbitaux',
