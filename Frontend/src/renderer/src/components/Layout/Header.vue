@@ -1,10 +1,11 @@
 <template>
   <header
+    ref="headerRef"
     class="app-header app-drag-region"
     :class="{ 'arc-frameless': settingsStore.navLayout === 'arc' }"
   >
     <!-- Logo 与品牌徽章 -->
-    <div class="header-left app-no-drag">
+    <div class="header-left app-no-drag" :class="{ 'wide-brand': settingsStore.navLayout !== 'top' || effectiveNavDensity === 'icons' }">
       <div class="logo" @click="navigateTo('/')">
         <span class="logo-emblem" :class="{ playing: playerStore.isPlaying }" aria-hidden="true">
           <img
@@ -19,11 +20,12 @@
     </div>
 
     <!-- 中间区域：Top 模式渲染悬浮胶囊导航岛；Arc / Rail 模式将当前位置徽章居中于整个主界面顶部且保持空白可拖拽 -->
-    <div class="header-center">
+    <div ref="headerCenterRef" class="header-center">
       <nav
         v-if="settingsStore.navLayout === 'top'"
         ref="navCapsuleRef"
         class="nav-capsule app-no-drag craft-surface"
+        :class="`density-${effectiveNavDensity}`"
         :aria-label="$t('nav.primaryNavigation')"
       >
         <div
@@ -35,19 +37,26 @@
           }"
         ></div>
 
-        <button
+        <el-tooltip
           v-for="item in navItems"
           :key="item.key"
-          :ref="(el) => setNavItemRef(item.key, el as HTMLElement | null)"
-          type="button"
-          class="nav-pill-btn"
-          :class="{ active: isNavActive(item) }"
-          :title="$t(item.labelKey)"
-          @click="navigateTo(item.path)"
+          :content="$t(item.labelKey)"
+          placement="bottom"
+          :show-after="200"
+          :disabled="effectiveNavDensity !== 'icons'"
         >
-          <el-icon class="nav-icon"><component :is="item.icon" /></el-icon>
-          <span class="nav-label">{{ $t(item.labelKey) }}</span>
-        </button>
+          <button
+            :ref="(el) => setNavItemRef(item.key, el as HTMLElement | null)"
+            type="button"
+            class="nav-pill-btn"
+            :class="{ active: isNavActive(item) }"
+            :aria-label="$t(item.labelKey)"
+            @click="navigateTo(item.path)"
+          >
+            <el-icon class="nav-icon"><component :is="item.icon" /></el-icon>
+            <span v-if="!isIconOnlyTopNav" class="nav-label">{{ $t(item.labelKey) }}</span>
+          </button>
+        </el-tooltip>
       </nav>
 
       <button
@@ -144,7 +153,7 @@
 
       <div class="header-divider"></div>
 
-      <button type="button" class="window-btn" @click="handleMinimize" :title="$t('header.minimize')">
+      <button type="button" class="window-btn" @click="handleMinimize" v-tooltip.bottom="$t('header.minimize')" :aria-label="$t('header.minimize')">
         <el-icon><Minus /></el-icon>
       </button>
 
@@ -152,7 +161,8 @@
         type="button"
         class="window-btn"
         @click="handleMaximize"
-        :title="isMaximized ? $t('header.restore') : $t('header.maximize')"
+        v-tooltip.bottom="isMaximized ? $t('header.restore') : $t('header.maximize')"
+        :aria-label="isMaximized ? $t('header.restore') : $t('header.maximize')"
       >
         <el-icon>
           <FullScreen v-if="!isMaximized" />
@@ -160,7 +170,7 @@
         </el-icon>
       </button>
 
-      <button type="button" class="window-btn window-btn-close" @click="handleClose" :title="$t('header.close')">
+      <button type="button" class="window-btn window-btn-close" @click="handleClose" v-tooltip.bottom="$t('header.close')" :aria-label="$t('header.close')">
         <el-icon><Close /></el-icon>
       </button>
     </div>
@@ -211,14 +221,23 @@ const route = useRoute()
 const router = useRouter()
 const playerStore = usePlayerStore()
 const settingsStore = useSettingsStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const isMaximized = ref(false)
+const headerRef = ref<HTMLElement | null>(null)
+const headerCenterRef = ref<HTMLElement | null>(null)
 const navCapsuleRef = ref<HTMLElement | null>(null)
 const navItemRefs = ref<Record<string, HTMLElement | null>>({})
 const indicatorLeft = ref(0)
 const indicatorWidth = ref(0)
 const indicatorReady = ref(false)
+const navDensity = ref<'normal' | 'tight' | 'icons'>('normal')
+const isIconOnlyTopNav = computed(() => locale.value !== 'zh-CN')
+const effectiveNavDensity = computed<'normal' | 'tight' | 'icons'>(() =>
+  isIconOnlyTopNav.value ? 'icons' : navDensity.value
+)
+const cachedNavWidths = { normal: 0, tight: 0 }
+let layoutSeq = 0
 
 const setNavItemRef = (key: string, el: HTMLElement | null) => {
   navItemRefs.value[key] = el
@@ -251,10 +270,51 @@ const updateNavIndicator = async () => {
   const activeKey = navItems[idx]?.key
   const activeEl = activeKey ? navItemRefs.value[activeKey] : null
   if (activeEl) {
-    indicatorLeft.value = activeEl.offsetLeft
+    if (navCapsuleRef.value) {
+      indicatorLeft.value = Math.round(
+        activeEl.getBoundingClientRect().left - navCapsuleRef.value.getBoundingClientRect().left
+      )
+    } else {
+      indicatorLeft.value = activeEl.offsetLeft
+    }
     indicatorWidth.value = activeEl.offsetWidth
     indicatorReady.value = true
   }
+}
+
+const syncNavDensity = async () => {
+  if (settingsStore.navLayout !== 'top') return
+  if (isIconOnlyTopNav.value) {
+    navDensity.value = 'icons'
+    await updateNavIndicator()
+    return
+  }
+  const seq = ++layoutSeq
+  await nextTick()
+  if (seq !== layoutSeq || !headerCenterRef.value || !navCapsuleRef.value) return
+  const avail = headerCenterRef.value.clientWidth - 2
+  if (avail <= 0) return
+
+  if (!cachedNavWidths.normal) {
+    navDensity.value = 'normal'
+    await nextTick()
+    if (seq !== layoutSeq || !navCapsuleRef.value) return
+    cachedNavWidths.normal = navCapsuleRef.value.scrollWidth
+  }
+
+  if (cachedNavWidths.normal <= avail) {
+    navDensity.value = 'normal'
+  } else {
+    if (!cachedNavWidths.tight) {
+      navDensity.value = 'tight'
+      await nextTick()
+      if (seq !== layoutSeq || !navCapsuleRef.value) return
+      cachedNavWidths.tight = navCapsuleRef.value.scrollWidth
+    }
+    navDensity.value = cachedNavWidths.tight <= avail ? 'tight' : 'icons'
+  }
+
+  await updateNavIndicator()
 }
 
 const navigateTo = (path: string) => {
@@ -303,41 +363,61 @@ const handleBreadcrumbClick = () => {
 }
 
 watch(
-  [() => route.path, () => settingsStore.language, () => settingsStore.navLayout, () => settingsStore.fontSize],
+  [() => settingsStore.language, () => locale.value, () => settingsStore.fontSize, () => settingsStore.navLayout],
+  () => {
+    cachedNavWidths.normal = 0
+    cachedNavWidths.tight = 0
+    syncNavDensity()
+  },
+  { immediate: true }
+)
+
+watch(
+  () => route.path,
   () => {
     updateNavIndicator()
   },
   { immediate: true }
 )
 
-let resizeObserver: ResizeObserver | null = null
+let capsuleResizeObserver: ResizeObserver | null = null
+let headerResizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
   updateMaximizedState()
-  updateNavIndicator()
+  syncNavDensity()
   window.addEventListener('resize', updateMaximizedState)
 
   if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(() => {
+    capsuleResizeObserver = new ResizeObserver(() => {
       updateNavIndicator()
     })
     if (navCapsuleRef.value) {
-      resizeObserver.observe(navCapsuleRef.value)
+      capsuleResizeObserver.observe(navCapsuleRef.value)
+    }
+
+    headerResizeObserver = new ResizeObserver(() => {
+      syncNavDensity()
+    })
+    if (headerRef.value) {
+      headerResizeObserver.observe(headerRef.value)
     }
   }
 })
 
 watch(navCapsuleRef, (el) => {
-  if (el && resizeObserver) {
-    resizeObserver.observe(el)
-    updateNavIndicator()
+  if (el && capsuleResizeObserver) {
+    capsuleResizeObserver.observe(el)
+    syncNavDensity()
   }
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', updateMaximizedState)
-  resizeObserver?.disconnect()
-  resizeObserver = null
+  capsuleResizeObserver?.disconnect()
+  capsuleResizeObserver = null
+  headerResizeObserver?.disconnect()
+  headerResizeObserver = null
 })
 </script>
 
@@ -371,7 +451,13 @@ onUnmounted(() => {
   z-index: 2;
   display: flex;
   align-items: center;
-  min-width: 170px;
+  min-width: 0;
+  max-width: 32%;
+  flex-shrink: 0;
+
+  &.wide-brand {
+    max-width: 48%;
+  }
 }
 
 .logo {
@@ -379,8 +465,11 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  padding: 6px 10px 6px 4px;
+  padding-block: 6px;
+  padding-inline: 4px 10px;
   border-radius: 999px;
+  min-width: 0;
+  max-width: 100%;
   transition: transform 0.2s ease, opacity 0.2s ease;
 
   &:hover {
@@ -429,6 +518,9 @@ onUnmounted(() => {
     font-weight: $font-weight-bold;
     letter-spacing: 0.01em;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
   }
 }
 
@@ -448,12 +540,36 @@ onUnmounted(() => {
   border-radius: 9999px;
   gap: 2px;
   max-width: 100%;
+  overflow: hidden;
+
+  &.density-tight {
+    gap: 1px;
+
+    .nav-pill-btn {
+      padding: 0 10px;
+      gap: 5px;
+      font-size: $font-size-xs;
+    }
+  }
+
+  &.density-icons {
+    gap: 3px;
+
+    .nav-pill-btn {
+      padding: 0 12px;
+
+      .nav-label {
+        display: none;
+      }
+    }
+  }
 }
 
 .nav-active-pill {
   position: absolute;
   top: 4px;
   left: 0;
+  right: auto;
   height: calc(100% - 8px);
   border-radius: 9999px;
   background: rgba(var(--primary-color-rgb), 0.18);
@@ -523,6 +639,9 @@ onUnmounted(() => {
   color: $text-secondary;
   font-weight: $font-weight-medium;
   white-space: nowrap;
+  max-width: min(460px, max(160px, calc(100% - 600px)));
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 1px solid var(--surface-border);
   transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 
@@ -552,7 +671,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  min-width: 170px;
+  min-width: 0;
+  flex-shrink: 0;
 }
 
 .tool-pill-btn {

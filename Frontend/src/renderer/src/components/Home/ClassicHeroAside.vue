@@ -56,17 +56,17 @@
       v-if="activeViewMode === 'lyrics'"
       type="button"
       class="aside-lyrics-viewport"
-      :title="$t('nav.lyrics')"
+      v-tooltip="$t('nav.lyrics')"
       @click="playerStore.toggleLyrics"
     >
       <transition name="lyric-glide" mode="out-in">
         <div :key="currentLineIndex" class="lyrics-window">
-          <p class="lyric-row is-muted is-prev truncate">{{ prevLine?.text || '\u00A0' }}</p>
+          <p class="lyric-row is-muted is-prev truncate" dir="auto">{{ prevLine?.text || '\u00A0' }}</p>
           <div class="lyric-row is-active">
-            <span class="lyric-main line-clamp-2">{{ activeLine?.text }}</span>
-            <span v-if="activeLine?.translation" class="lyric-trans truncate">{{ activeLine.translation }}</span>
+            <span class="lyric-main line-clamp-2" dir="auto">{{ activeLine?.text }}</span>
+            <span v-if="activeLine?.translation" class="lyric-trans truncate" dir="auto">{{ activeLine.translation }}</span>
           </div>
-          <p class="lyric-row is-muted is-next truncate">{{ nextLine?.text || '\u00A0' }}</p>
+          <p class="lyric-row is-muted is-next truncate" dir="auto">{{ nextLine?.text || '\u00A0' }}</p>
         </div>
       </transition>
     </button>
@@ -75,7 +75,7 @@
       v-else
       type="button"
       class="aside-wave-viewport"
-      :title="$t('nav.lyrics')"
+      v-tooltip="$t('nav.lyrics')"
       @click="playerStore.toggleLyrics"
     >
       <div ref="waveContainerRef" class="aside-wave-stage">
@@ -98,7 +98,13 @@
         {{ formatFileSize(playerStore.currentSong.file_size) }}
       </span>
       <span class="spec-chip">
-        {{ $t('home.classicAside.playCount', { count: formatPlayCount(playerStore.currentSong.play_count || 0) }) }}
+        {{
+          $t(
+            'home.classicAside.playCount',
+            { count: formatPlayCount(playerStore.currentSong.play_count || 0) },
+            playerStore.currentSong.play_count || 0
+          )
+        }}
       </span>
     </div>
   </aside>
@@ -618,7 +624,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .aside-mode-group {
@@ -626,6 +633,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  max-width: 100%;
 
   .aside-dot {
     width: 5px;
@@ -646,8 +654,10 @@ onUnmounted(() => {
 .aside-mode-switch {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 2px;
+  max-width: 100%;
   border-radius: 9999px;
   background: rgba(var(--bg-secondary-rgb), 0.38);
   border: 1px solid var(--border-color-light);
@@ -661,6 +671,8 @@ onUnmounted(() => {
   font-weight: $font-weight-medium;
   padding: 2px 8px;
   border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   line-height: 1.4;
   transition: color 0.18s ease, background 0.18s ease, opacity 0.18s ease;

@@ -1328,7 +1328,7 @@ $obsidian: rgba(16, 5, 5, 0.9);
   text-align: center;
   max-width: 90vw;
   font-family: 'Impact', 'Arial Black', sans-serif;
-  font-size: 2.5rem;
+  font-size: clamp(24px, 3.2vw, 40px);
   font-weight: bold;
   letter-spacing: 4px;
   margin-bottom: 24px;

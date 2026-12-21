@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" :title="$t('source.managerTitle')" width="600px" :close-on-click-modal="false" class="source-manager-dialog">
+  <el-dialog v-model="visible" :title="$t('source.managerTitle')" width="600px" align-center append-to-body :close-on-click-modal="false" class="source-manager-dialog">
     <!-- 源列表 -->
     <div class="source-list">
       <div v-if="sources.length === 0" class="empty-sources">
@@ -55,8 +55,8 @@
     </template>
 
     <!-- 在线导入对话框 -->
-    <el-dialog v-model="onlineImportVisible" :title="$t('source.onlineImport')" width="500px" append-to-body>
-      <el-form>
+    <el-dialog v-model="onlineImportVisible" :title="$t('source.onlineImport')" width="500px" align-center append-to-body>
+      <el-form label-position="top">
         <el-form-item :label="$t('source.sourceUrl')">
           <el-input v-model="onlineImportUrl" :placeholder="$t('source.sourceUrlPlaceholder')" clearable />
         </el-form-item>
@@ -144,15 +144,17 @@ const confirmOnlineImport = async () => {
 }
 </script>
 
-<style lang="scss" scoped>
+<style lang="scss">
 .source-manager-dialog {
-  :deep(.el-dialog__body) {
+  .el-dialog__body {
     padding-top: 10px;
   }
 }
+</style>
 
+<style lang="scss" scoped>
 .source-list {
-  max-height: 300px;
+  max-height: min(300px, 42vh);
   overflow-y: auto;
   margin-bottom: $spacing-lg;
 }
@@ -195,12 +197,17 @@ const confirmOnlineImport = async () => {
 
 .source-info {
   display: flex;
+  flex: 1;
+  flex-wrap: wrap;
   align-items: center;
   gap: $spacing-sm;
+  min-width: 0;
 
   .source-name {
     font-weight: 500;
     font-size: $font-size-base;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .source-icon {
@@ -214,7 +221,7 @@ const confirmOnlineImport = async () => {
 }
 
 .source-options {
-  padding-left: $spacing-xs;
+  padding-inline-start: $spacing-xs;
 }
 
 .source-footer {
@@ -240,6 +247,7 @@ const confirmOnlineImport = async () => {
 
 .dialog-footer {
   display: flex;
+  flex-wrap: wrap;
   gap: $spacing-md;
   justify-content: center;
 

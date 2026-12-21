@@ -41,7 +41,7 @@ export default {
     daysAgo: 'il y a {count} j',
     weeksAgo: 'il y a {count} sem',
     monthsAgo: 'il y a {count} mois',
-    yearsAgo: 'il y a {count} an'
+    yearsAgo: 'il y a {count} an | il y a {count} ans'
   },
 
   // Navigation
@@ -134,7 +134,7 @@ export default {
       paletteOcean: 'Océan Cobalt',
       paletteCrimson: 'Pourpre',
       paletteSakura: 'Brume Sakura',
-      paletteIndigo: 'Indigo Cyan',
+      paletteIndigo: 'Cyan indigo',
       paletteGold: 'Or Solaire',
       paletteCustom: 'Personnalisée',
       customPrimaryColor: 'Couleur principale',
@@ -151,7 +151,7 @@ export default {
       swatchBg: 'Fond',
       swatchSurface: 'Surface',
       swatchPrimary: 'Principal',
-      swatchAccent: 'Accent',
+      swatchAccent: 'Accentuation',
       orbitalSyncLabel: 'Orbitale',
       switchToDarkStudio: 'Mode Sombre',
       switchToLightStudio: 'Mode Clair',
@@ -189,7 +189,7 @@ export default {
       lyricsStageStyleDesc: "Choisir la mise en scène visuelle de l'écran de paroles",
       listDensity: 'Densité des listes',
       listDensityDesc: "Ajuster l'espacement vertical des morceaux",
-      densityCompact: 'Compact',
+      densityCompact: 'Compacte',
       densityComfortable: 'Confortable',
       densitySpacious: 'Spacieux',
       cardHoverTilt: 'Inclinaison 3D au survol',
@@ -252,7 +252,7 @@ export default {
       confirmRemoveFolder: 'Êtes-vous sûr de vouloir retirer le dossier "{folder}" ?\n(Les données des chansons ne seront pas supprimées)',
       addFolderFirst: "Veuillez d'abord ajouter un dossier de musique",
       scanning: 'Analyse des fichiers musicaux...',
-      scanComplete: 'Analyse terminée : {count} nouvelles chansons ajoutées',
+      scanComplete: 'Analyse terminée : {count} nouvelle chanson ajoutée | Analyse terminée : {count} nouvelles chansons ajoutées',
       scanFailed: "Échec de l'analyse"
     },
     // About
@@ -357,7 +357,7 @@ export default {
     classicAside: {
       lyricsPreview: 'Paroles en direct',
       liveWaveform: 'Onde en direct',
-      playCount: '{count} écoutes'
+      playCount: '{count} écoute | {count} écoutes'
     }
   },
 
@@ -366,12 +366,12 @@ export default {
     title: 'Musique locale',
     playAll: 'Tout lire',
     addAll: 'Tout ajouter',
-    searchPlaceholder: 'Rechercher dans la musique locale...',
+    searchPlaceholder: 'Rechercher un titre...',
     noMusic: 'Aucune musique locale',
     noSearchResult: 'Aucune chanson correspondante trouvée',
-    confirmDelete: 'Êtes-vous sûr de vouloir retirer {count} chanson(s) de la musique locale ?',
+    confirmDelete: 'Êtes-vous sûr de vouloir retirer {count} chanson de la musique locale ? | Êtes-vous sûr de vouloir retirer {count} chansons de la musique locale ?',
     confirmDeleteSingle: 'Êtes-vous sûr de vouloir retirer cette chanson de la musique locale ?',
-    deleteSuccess: '{count} chanson(s) supprimée(s)',
+    deleteSuccess: '{count} chanson supprimée | {count} chansons supprimées',
     removeSuccess: 'Retiré de la liste de musique locale',
     removeSelected: 'Retirer la sélection',
     showInFolder: 'Afficher dans le dossier',
@@ -387,22 +387,22 @@ export default {
   // Favorites
   favoriteMusic: {
     title: 'Favoris',
-    searchPlaceholder: 'Rechercher dans les favoris...',
+    searchPlaceholder: 'Rechercher un favori...',
     noFavorites: 'Aucune chanson favorite pour le moment',
     noSearchResult: 'Aucune chanson correspondante trouvée',
-    confirmUnfavorite: 'Êtes-vous sûr de vouloir retirer {count} chanson(s) des favoris ?',
-    unfavoriteSuccess: '{count} chanson(s) retirée(s) des favoris',
+    confirmUnfavorite: 'Êtes-vous sûr de vouloir retirer {count} chanson des favoris ? | Êtes-vous sûr de vouloir retirer {count} chansons des favoris ?',
+    unfavoriteSuccess: '{count} chanson retirée des favoris | {count} chansons retirées des favoris',
     unfavoriteSelected: 'Retirer des favoris'
   },
 
   // Recently Played
   recentlyPlayed: {
     title: 'Écoutés récemment',
-    searchPlaceholder: "Rechercher dans l'historique...",
+    searchPlaceholder: 'Rechercher un récent...',
     noHistory: 'Aucun historique de lecture',
     noSearchResult: 'Aucune chanson correspondante trouvée',
-    confirmRemove: "Êtes-vous sûr de vouloir retirer {count} chanson(s) de l'historique ?",
-    removeSuccess: "{count} chanson(s) retirée(s) de l'historique",
+    confirmRemove: "Êtes-vous sûr de vouloir retirer {count} chanson de l'historique ? | Êtes-vous sûr de vouloir retirer {count} chansons de l'historique ?",
+    removeSuccess: "{count} chanson retirée de l'historique | {count} chansons retirées de l'historique",
     removeSelected: 'Retirer la sélection',
     clearAll: "Effacer l'historique",
     confirmClearAll: "Êtes-vous sûr de vouloir effacer tout l'historique de lecture ?",
@@ -430,8 +430,8 @@ export default {
     addSuccess: 'Ajouté à la playlist',
     removeFromPlaylist: 'Retirer de la playlist',
     removeSuccess: 'Retiré de la playlist',
-    confirmRemoveSongs: 'Êtes-vous sûr de vouloir retirer {count} chanson(s) sélectionnée(s) de la playlist ?',
-    songCount: '{count} chansons',
+    confirmRemoveSongs: 'Êtes-vous sûr de vouloir retirer {count} chanson sélectionnée de la playlist ? | Êtes-vous sûr de vouloir retirer {count} chansons sélectionnées de la playlist ?',
+    songCount: '{count} chanson | {count} chansons',
     playAll: 'Tout lire',
     importSongs: 'Importer des titres',
     editPlaylist: 'Modifier la playlist',
@@ -439,7 +439,7 @@ export default {
     emptySongs: 'Aucun morceau dans cette playlist',
     emptySongsHint: 'Ajoutez des titres depuis la musique locale ou importez ci-dessus',
     createdAt: 'Créée le {date}',
-    selectedCount: '{count} sélectionnée(s)',
+    selectedCount: '{count} sélectionnée | {count} sélectionnées',
     unselectAll: 'Tout désélectionner',
     importBtn: 'Importer ({count})',
     alreadyAdded: 'Ajouté',
@@ -449,7 +449,7 @@ export default {
     orSelectExisting: 'ou choisir une playlist existante',
     noPlaylistsHint: 'Cliquez ci-dessus pour créer votre première playlist',
     orderUpdated: 'Ordre des morceaux mis à jour',
-    importSuccess: '{count} morceau(x) importé(s)',
+    importSuccess: '{count} morceau importé | {count} morceaux importés',
     importFailed: "Échec de l'importation",
     nameRequired: 'Veuillez saisir un nom de playlist',
     saveSuccess: 'Enregistré',
@@ -506,7 +506,7 @@ export default {
     stageVinyl: 'Vinyle',
     stageHalo: 'Halo',
     stagePoster: 'Affiche',
-    stageMinimal: 'Minimal',
+    stageMinimal: 'Minimaliste',
     toggleTranslation: 'Traduction',
     dynamicColor: 'Couleur pochette',
     close: 'Fermer la scène',

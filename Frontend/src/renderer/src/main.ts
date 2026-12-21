@@ -10,6 +10,7 @@ import { createApp } from 'vue'
 
 import App from './App.vue'
 import './assets/styles/main.scss'
+import { tooltipDirective } from './directives/tooltip'
 import i18n from './locales'
 import router from './router'
 
@@ -27,6 +28,7 @@ app.use(pinia)
 app.use(router)
 app.use(i18n)
 app.use(ElementPlus, { size: 'default', zIndex: 3000 })
+app.directive('tooltip', tooltipDirective)
 
 // 在挂载前就开始预加载数据（与渲染并行）
 import { useLibraryStore } from './store/library.store'

@@ -29,7 +29,7 @@
             type="button"
             class="stage-toggle-btn"
             :class="{ active: showTranslation }"
-            :title="$t('lyrics.toggleTranslation')"
+            v-tooltip.bottom="$t('lyrics.toggleTranslation')"
             @click="showTranslation = !showTranslation"
           >
             {{ $t('lyrics.toggleTranslation') }}
@@ -40,7 +40,7 @@
             type="button"
             class="stage-toggle-btn"
             :class="{ active: settingsStore.dynamicCoverAccent }"
-            :title="$t('lyrics.dynamicColor')"
+            v-tooltip.bottom="$t('lyrics.dynamicColor')"
             @click="toggleDynamicCoverColor"
           >
             <span class="color-dot"></span>
@@ -60,9 +60,10 @@
         <!-- 左侧艺术舞台 -->
         <section v-if="stageStyle !== 'minimal'" class="art-stage">
           <div
+            dir="ltr"
             class="stage-visual-frame"
             :style="stageStyle === 'poster' ? tiltStyle : undefined"
-            :title="$t('lyrics.doubleClickFavorite')"
+            v-tooltip="$t('lyrics.doubleClickFavorite')"
             @mousemove="stageStyle === 'poster' ? onMouseMove($event) : undefined"
             @mouseleave="stageStyle === 'poster' ? onMouseLeave() : undefined"
             @dblclick="handleDoubleClickFavorite"
@@ -141,12 +142,12 @@
 
           <!-- 曲目元信息与快捷控制 -->
           <div class="track-meta">
-            <h2 class="track-title" :title="formatTrackTitle(playerStore.currentSong.title)">
+            <h2 class="track-title" dir="auto" v-tooltip="formatTrackTitle(playerStore.currentSong.title)">
               {{ formatTrackTitle(playerStore.currentSong.title) }}
             </h2>
             <div class="track-sub">
-              <span class="artist-name">{{ formatArtist(playerStore.currentSong.artist) }}</span>
-              <span v-if="playerStore.currentSong.album" class="album-pill">
+              <span class="artist-name" dir="auto">{{ formatArtist(playerStore.currentSong.artist) }}</span>
+              <span v-if="playerStore.currentSong.album" class="album-pill" dir="auto">
                 {{ formatAlbum(playerStore.currentSong.album) }}
               </span>
             </div>
@@ -183,8 +184,8 @@
         <!-- 右侧同步歌词流 -->
         <section class="lyrics-stage">
           <div v-if="stageStyle === 'minimal'" class="minimal-header">
-            <h2 class="track-title">{{ formatTrackTitle(playerStore.currentSong.title) }}</h2>
-            <p class="track-artist">{{ formatArtist(playerStore.currentSong.artist) }}</p>
+            <h2 class="track-title" dir="auto">{{ formatTrackTitle(playerStore.currentSong.title) }}</h2>
+            <p class="track-artist" dir="auto">{{ formatArtist(playerStore.currentSong.artist) }}</p>
           </div>
 
           <div
@@ -206,13 +207,13 @@
                   near: currentLineIndex >= 0 && Math.abs(index - currentLineIndex) <= 2 && index !== currentLineIndex,
                   'has-translation': showTranslation && !!line.translation
                 }"
-                :title="$t('lyrics.clickLineToSeek')"
+                v-tooltip="$t('lyrics.clickLineToSeek')"
                 @click="handleSeekToLine(line.time)"
               >
-                <span class="seek-time-pill">{{ formatDuration(line.time) }}</span>
+                <span class="seek-time-pill" dir="ltr">{{ formatDuration(line.time) }}</span>
                 <div class="lyric-text-group">
-                  <div class="lyric-main">{{ line.text }}</div>
-                  <div v-if="showTranslation && line.translation" class="lyric-translation">
+                  <div class="lyric-main" dir="auto">{{ line.text }}</div>
+                  <div v-if="showTranslation && line.translation" class="lyric-translation" dir="auto">
                     {{ line.translation }}
                   </div>
                 </div>
@@ -838,6 +839,7 @@ onUnmounted(() => {
   position: relative;
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
@@ -846,7 +848,10 @@ onUnmounted(() => {
 
 .stage-controls {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
+  max-width: calc(100% - 52px);
   gap: 4px;
   padding: 4px;
   border-radius: 9999px;
@@ -1287,7 +1292,7 @@ onUnmounted(() => {
 // ============ 歌曲信息与快捷操作 ============
 .track-meta {
   text-align: center;
-  max-width: 380px;
+  max-width: min(460px, 100%);
 
   .track-title {
     font-size: clamp(1.35rem, 2.2vw, 1.8rem);
@@ -1318,7 +1323,7 @@ onUnmounted(() => {
     border: 1px solid rgba(var(--primary-color-rgb), 0.24);
     color: $text-secondary;
     font-size: 11px;
-    max-width: 180px;
+    max-width: min(320px, 100%);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1327,6 +1332,8 @@ onUnmounted(() => {
 
 .stage-quick-actions {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 10px;
 }

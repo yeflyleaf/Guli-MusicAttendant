@@ -127,7 +127,7 @@
                     <span class="scene-disc" :style="{ borderColor: scene.accentHex }"></span>
                   </div>
                   <div class="scene-caption">
-                    <span class="truncate">{{ $t(scene.labelKey) }}</span>
+                    <span>{{ $t(scene.labelKey) }}</span>
                     <span v-if="theme === scene.value" class="active-indicator"></span>
                   </div>
                 </button>
@@ -255,7 +255,7 @@
                     <div
                       class="mini-orbital-preview"
                       :style="orbitalPreviewVars"
-                      :title="$t('settings.appearance.orbitalSyncLabel')"
+                      v-tooltip="$t('settings.appearance.orbitalSyncLabel')"
                     >
                       <span class="mini-orb-corona"></span>
                       <span class="mini-orb-ring"></span>
@@ -997,7 +997,7 @@
                   </span>
                 </div>
                 <div class="splash-caption">
-                  <span class="truncate">{{ $t(item.labelKey) }}</span>
+                  <span>{{ $t(item.labelKey) }}</span>
                   <span v-if="splashTheme === item.value" class="active-indicator"></span>
                 </div>
               </button>
@@ -1075,12 +1075,12 @@
                 </div>
                 <div class="folder-meta">
                   <div class="folder-name-row">
-                    <span class="folder-name truncate" :title="folder">{{ getFolderName(folder) }}</span>
+                    <span class="folder-name truncate" v-tooltip="folder">{{ getFolderName(folder) }}</span>
                     <span class="folder-count-pill">
                       {{ $t('playlist.songCount', { count: folderSongCounts[folder] ?? 0 }) }}
                     </span>
                   </div>
-                  <span class="folder-path truncate" dir="ltr" :title="folder">{{ folder }}</span>
+                  <span class="folder-path truncate" dir="ltr" v-tooltip="folder">{{ folder }}</span>
                 </div>
                 <div class="folder-card-actions">
                   <el-tooltip :content="$t('settings.library.openFolder')" placement="top">
@@ -2411,7 +2411,7 @@ const handleResetSettings = async () => {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 6px;
+  padding-inline-end: 6px;
 }
 
 .settings-canvas {
@@ -2490,7 +2490,7 @@ const handleResetSettings = async () => {
   }
 }
 
-@container settings-shell (min-width: 880px) {
+@container settings-shell (min-width: 960px) {
   .craft-visuals-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2528,7 +2528,7 @@ const handleResetSettings = async () => {
   }
 
   .splash-theme-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -2782,18 +2782,6 @@ const handleResetSettings = async () => {
   }
 }
 
-@container settings-shell (min-width: 900px) and (max-width: 1179px) {
-  .scene-theme-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
-@container settings-shell (min-width: 1180px) {
-  .scene-theme-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 .scene-theme-card {
   display: flex;
   flex-direction: column;
@@ -2849,6 +2837,13 @@ const handleResetSettings = async () => {
     font-size: $font-size-xs;
     font-weight: $font-weight-medium;
     color: $text-primary;
+
+    > span:first-child {
+      min-width: 0;
+      text-align: start;
+      line-height: 1.3;
+      overflow-wrap: break-word;
+    }
   }
 }
 
@@ -2872,8 +2867,8 @@ const handleResetSettings = async () => {
 
   .quick-theme-select {
     flex: 1;
-    min-width: 136px;
-    max-width: 210px;
+    min-width: 168px;
+    max-width: 240px;
   }
 }
 
@@ -3290,7 +3285,7 @@ const handleResetSettings = async () => {
 
 .palette-orbs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
   gap: 10px;
 
   &.dimmed {
@@ -3361,6 +3356,7 @@ const handleResetSettings = async () => {
     line-height: 1.25;
     text-align: center;
     color: $text-secondary;
+    overflow-wrap: break-word;
   }
 }
 
@@ -3581,6 +3577,7 @@ const handleResetSettings = async () => {
   &.horizontal {
     flex-direction: row;
     align-items: center;
+    flex-wrap: wrap;
   }
 }
 
@@ -3603,7 +3600,7 @@ const handleResetSettings = async () => {
 
 @container settings-shell (min-width: 540px) {
   .silhouette-grid.cols-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
   }
 }
 
@@ -3959,6 +3956,7 @@ const handleResetSettings = async () => {
   background: rgba(var(--bg-secondary-rgb), 0.38);
   border: 1px solid var(--surface-border);
   width: fit-content;
+  max-width: 100%;
 }
 
 .seg-pill {
@@ -4144,6 +4142,13 @@ const handleResetSettings = async () => {
     font-size: $font-size-xs;
     font-weight: $font-weight-medium;
     color: $text-primary;
+
+    > span:first-child {
+      min-width: 0;
+      text-align: start;
+      line-height: 1.3;
+      overflow-wrap: break-word;
+    }
   }
 }
 
@@ -4440,6 +4445,7 @@ const handleResetSettings = async () => {
     border: 1px solid var(--surface-border);
     word-break: break-all;
     max-width: 100%;
+    unicode-bidi: isolate;
   }
 }
 </style>

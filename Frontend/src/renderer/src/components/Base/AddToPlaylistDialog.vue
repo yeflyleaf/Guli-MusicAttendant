@@ -2,7 +2,9 @@
   <el-dialog
     v-model="visible"
     :title="$t('playlist.addToPlaylistTitle')"
-    width="430px"
+    width="470px"
+    align-center
+    append-to-body
     :close-on-click-modal="true"
     class="add-to-playlist-dialog"
   >
@@ -30,7 +32,9 @@
       </div>
     </transition>
 
-    <el-divider v-if="playlists.length > 0">{{ $t('playlist.orSelectExisting') }}</el-divider>
+    <div v-if="playlists.length > 0" class="section-divider">
+      <span>{{ $t('playlist.orSelectExisting') }}</span>
+    </div>
 
     <!-- 歌单列表 -->
     <div v-if="playlists.length > 0" class="playlist-list">
@@ -51,7 +55,7 @@
           <el-icon v-else><Tickets /></el-icon>
         </div>
         <div class="playlist-info">
-          <div class="playlist-name truncate" :title="playlist.name">{{ playlist.name }}</div>
+          <div class="playlist-name truncate" v-tooltip="playlist.name">{{ playlist.name }}</div>
           <div class="playlist-count">{{ playlist.song_count }} {{ $t('common.songs') }}</div>
         </div>
         <div class="playlist-status">
@@ -198,6 +202,7 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
 
 .create-form {
   display: flex;
+  flex-wrap: wrap;
   gap: $spacing-sm;
   margin-top: 12px;
   padding: 12px;
@@ -206,7 +211,7 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
   border-radius: 16px;
 
   :deep(.el-input) {
-    flex: 1;
+    flex: 1 1 200px;
   }
 }
 
@@ -230,14 +235,33 @@ const handleAddToPlaylist = async (playlist: Playlist) => {
   opacity: 1;
 }
 
-:deep(.el-divider__text) {
-  background: var(--surface-bg-elevated);
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 12px;
   color: $text-muted;
   font-size: $font-size-xs;
+  text-align: center;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    min-width: 20px;
+    height: 1px;
+    background: var(--border-color-light);
+  }
+
+  span {
+    max-width: 78%;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
 }
 
 .playlist-list {
-  max-height: 300px;
+  max-height: min(300px, 42vh);
   overflow-y: auto;
   padding-right: 4px;
 }

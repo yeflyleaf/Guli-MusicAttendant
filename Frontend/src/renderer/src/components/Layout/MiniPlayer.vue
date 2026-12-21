@@ -23,13 +23,13 @@
         <div class="cover-overlay">
           <!-- 窗口控制按钮组 - 悬停时显示 -->
           <div class="window-controls">
-            <button type="button" class="window-btn expand-btn" @click="handleSwitchToFull" :title="$t('miniPlayer.switchToFull')">
+            <button type="button" class="window-btn expand-btn" @click="handleSwitchToFull" v-tooltip.bottom="$t('miniPlayer.switchToFull')" :aria-label="$t('miniPlayer.switchToFull')">
               <el-icon><FullScreen /></el-icon>
             </button>
-            <button type="button" class="window-btn minimize-btn" @click="handleMinimize" :title="$t('header.minimize')">
+            <button type="button" class="window-btn minimize-btn" @click="handleMinimize" v-tooltip.bottom="$t('header.minimize')" :aria-label="$t('header.minimize')">
               <el-icon><Minus /></el-icon>
             </button>
-            <button type="button" class="window-btn close-btn" @click="handleClose" :title="$t('header.close')">
+            <button type="button" class="window-btn close-btn" @click="handleClose" v-tooltip.bottom="$t('header.close')" :aria-label="$t('header.close')">
               <el-icon><Close /></el-icon>
             </button>
           </div>
@@ -37,13 +37,15 @@
           <div class="song-info">
             <div
               class="song-title truncate"
-              :title="playerStore.currentSong ? formatTrackTitle(playerStore.currentSong.title) : $t('miniPlayer.noPlaying')"
+              dir="auto"
+              v-tooltip="playerStore.currentSong ? formatTrackTitle(playerStore.currentSong.title) : $t('miniPlayer.noPlaying')"
             >
               {{ playerStore.currentSong ? formatTrackTitle(playerStore.currentSong.title) : $t('miniPlayer.noPlaying') }}
             </div>
             <div
               class="song-artist truncate"
-              :title="playerStore.currentSong ? formatArtist(playerStore.currentSong.artist) : ''"
+              dir="auto"
+              v-tooltip="playerStore.currentSong ? formatArtist(playerStore.currentSong.artist) : ''"
             >
               {{ playerStore.currentSong ? formatArtist(playerStore.currentSong.artist) : '' }}
             </div>
@@ -53,7 +55,7 @@
     </div>
 
     <!-- 底部控制栏 300x60 -->
-    <div class="control-section">
+    <div class="control-section" dir="ltr">
       <div class="progress-bar">
         <el-slider
           v-model="localProgress"
@@ -92,8 +94,8 @@
                   :ref="el => setQueueItemRef(el, index)"
                   @click="handlePlayFromQueue(song)"
                 >
-                  <span class="queue-song-title truncate">{{ formatTrackTitle(song.title) }}</span>
-                  <span class="queue-song-artist truncate">{{ formatArtist(song.artist) }}</span>
+                  <span class="queue-song-title truncate" dir="auto">{{ formatTrackTitle(song.title) }}</span>
+                  <span class="queue-song-artist truncate" dir="auto">{{ formatArtist(song.artist) }}</span>
                 </div>
                 <div v-if="playerStore.queue.length === 0" class="mini-queue-empty">
                   {{ $t('player.emptyQueue') }}
@@ -679,6 +681,8 @@ onUnmounted(() => {
   font-weight: 600;
   color: $text-primary;
   border-bottom: 1px solid var(--border-color-light);
+  overflow-wrap: break-word;
+  line-height: 1.35;
 }
 
 .mini-queue-list {

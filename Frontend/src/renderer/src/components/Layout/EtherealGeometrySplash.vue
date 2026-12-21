@@ -1157,7 +1157,7 @@ $holographic-yellow: #ffff00;
 .app-name {
   font-size: 28px;
   font-weight: 300;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.16em;
   color: rgba(60, 65, 80, 0.9);
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   display: flex;

@@ -14,7 +14,7 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     resolve: {
       alias: {
-        '@main': resolve('src/main')
+        '@main': resolve(__dirname, 'src/main')
       }
     },
     build: {
@@ -40,7 +40,7 @@ export default defineConfig({
   },
   // 渲染进程配置 (Vue 前端)
   renderer: {
-    root: 'src/renderer',
+    root: resolve(__dirname, 'src/renderer'),
     build: {
       outDir: 'dist',
       rollupOptions: {
@@ -64,14 +64,14 @@ export default defineConfig({
     ],
     resolve: {
       alias: {
-        '@': resolve('src/renderer/src')
+        '@': resolve(__dirname, 'src/renderer/src')
       }
     },
     css: {
       preprocessorOptions: {
         scss: {
           api: 'modern-compiler',
-          additionalData: `@use "${resolve('src/renderer/src/assets/styles/variables.scss').replace(/\\/g, '/')}" as *;`
+          additionalData: `@use "${resolve(__dirname, 'src/renderer/src/assets/styles/variables.scss').replace(/\\/g, '/')}" as *;`
         }
       }
     }

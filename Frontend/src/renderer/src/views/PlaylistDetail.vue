@@ -92,7 +92,7 @@
             <el-icon class="drag-handle"><Menu /></el-icon>
           </span>
 
-          <span class="col-index">
+          <span class="col-index" dir="ltr">
             <el-checkbox
               v-if="isEditMode"
               :model-value="selectedIds.has(song.id)"
@@ -118,7 +118,7 @@
             </div>
             <div class="song-info">
               <div class="song-name-wrapper">
-                <span class="song-name truncate" :title="formatTrackTitle(song.title)">
+                <span class="song-name truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
                   {{ formatTrackTitle(song.title) }}
                 </span>
                 <el-tooltip
@@ -136,13 +136,13 @@
                   <el-icon class="invalid-icon"><WarningFilled /></el-icon>
                 </el-tooltip>
               </div>
-              <div class="song-artist truncate" :title="formatArtist(song.artist)">
+              <div class="song-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
                 {{ formatArtist(song.artist) }}
               </div>
             </div>
           </div>
 
-          <span class="col-duration">{{ formatDuration(song.duration) }}</span>
+          <span class="col-duration" dir="ltr">{{ formatDuration(song.duration) }}</span>
 
           <div class="col-actions">
             <button
@@ -187,7 +187,7 @@
     </div>
 
     <!-- 编辑对话框 -->
-    <el-dialog v-model="showEditDialog" :title="$t('playlist.editPlaylist')" width="420px">
+    <el-dialog v-model="showEditDialog" :title="$t('playlist.editPlaylist')" width="440px" align-center append-to-body>
       <el-form :model="editForm" label-position="top">
         <el-form-item :label="$t('playlist.playlistName')">
           <el-input v-model="editForm.name" :placeholder="$t('playlist.playlistName')" />
@@ -212,6 +212,8 @@
       v-model="showImportDialog"
       :title="$t('playlist.importSongs')"
       width="700px"
+      align-center
+      append-to-body
       :close-on-click-modal="false"
       class="import-dialog"
     >
@@ -262,14 +264,14 @@
             <el-icon v-else><Headset /></el-icon>
           </div>
           <div class="import-song-info">
-            <div class="import-song-title truncate" :title="formatTrackTitle(song.title)">
+            <div class="import-song-title truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
               {{ formatTrackTitle(song.title) }}
             </div>
-            <div class="import-song-artist truncate" :title="formatArtist(song.artist)">
+            <div class="import-song-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
               {{ formatArtist(song.artist) }}
             </div>
           </div>
-          <span class="import-song-duration">{{ formatDuration(song.duration) }}</span>
+          <span class="import-song-duration" dir="ltr">{{ formatDuration(song.duration) }}</span>
           <span v-if="existingSongIds.has(song.id)" class="import-existing-tag">
             {{ $t('playlist.alreadyAdded') }}
           </span>
@@ -835,23 +837,26 @@ const handleImportSongs = async () => {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
   margin-bottom: $spacing-md;
   padding: 10px 16px;
   border-radius: var(--surface-radius);
 
   .toolbar-left {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: $spacing-md;
+    gap: 8px $spacing-md;
   }
 }
 
 .songs-list {
   flex: 1;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-inline-end: 4px;
 }
 
 .list-item {
@@ -900,16 +905,42 @@ const handleImportSongs = async () => {
 
   &.invalid {
     opacity: 0.7;
-    border-left: 3px solid #e6a23c;
+    border-inline-start: 3px solid #e6a23c;
+
+    .invalid-icon {
+      color: #e6a23c;
+      font-size: 14px;
+      margin-inline-start: 6px;
+      flex-shrink: 0;
+      animation: pulse-warning 2s infinite;
+    }
   }
 
   &.missing {
     opacity: 0.5;
-    border-left: 3px solid #f56c6c;
+    border-inline-start: 3px solid #f56c6c;
 
     .song-name {
       text-decoration: line-through;
     }
+
+    .missing-icon {
+      color: #f56c6c;
+      font-size: 14px;
+      margin-inline-start: 6px;
+      flex-shrink: 0;
+      animation: pulse-warning 2s infinite;
+    }
+  }
+}
+
+@keyframes pulse-warning {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
   }
 }
 
@@ -956,6 +987,7 @@ const handleImportSongs = async () => {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding-inline-end: 12px;
 
   .song-cover-small {
     position: relative;
@@ -1015,8 +1047,9 @@ const handleImportSongs = async () => {
 }
 
 .col-duration {
-  width: 80px;
-  text-align: right;
+  width: 5.5em;
+  flex-shrink: 0;
+  text-align: end;
   color: $text-muted;
   font-size: $font-size-xs;
   font-variant-numeric: tabular-nums;
@@ -1024,6 +1057,7 @@ const handleImportSongs = async () => {
 
 .col-actions {
   width: 84px;
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   gap: 6px;
@@ -1099,12 +1133,13 @@ const handleImportSongs = async () => {
 // ==================== 导入歌曲对话框 ====================
 .import-search {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: $spacing-md;
   margin-bottom: $spacing-md;
 
   :deep(.el-input) {
-    flex: 1;
+    flex: 1 1 220px;
   }
 
   .import-stats {
@@ -1118,7 +1153,7 @@ const handleImportSongs = async () => {
 }
 
 .import-list {
-  height: 380px;
+  height: min(380px, 46vh);
   overflow-y: auto;
   border: 1px solid var(--surface-border);
   border-radius: 16px;
@@ -1186,8 +1221,10 @@ const handleImportSongs = async () => {
   .import-song-duration {
     font-size: $font-size-xs;
     color: $text-muted;
-    width: 56px;
-    text-align: right;
+    width: 4.5em;
+    flex-shrink: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
   }
 
   .import-existing-tag {
@@ -1196,6 +1233,8 @@ const handleImportSongs = async () => {
     background: rgba(var(--bg-secondary-rgb), 0.6);
     padding: 2px 8px;
     border-radius: 9999px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 }
 

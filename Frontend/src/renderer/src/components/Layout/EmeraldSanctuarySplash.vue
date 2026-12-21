@@ -1421,7 +1421,7 @@ $crystal-green: rgba(20, 50, 30, 0.5);
 
 // ==================== 应用名称 ====================
 .app-name {
-  font-size: 42px;
+  font-size: clamp(24px, 3.4vw, 42px);
   font-weight: 800;
   margin-bottom: 40px;
   display: flex;

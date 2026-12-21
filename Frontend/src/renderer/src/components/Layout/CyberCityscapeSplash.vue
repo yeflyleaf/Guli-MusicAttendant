@@ -1148,17 +1148,24 @@ $neon-magenta: #ff00ff;
   &.breach-warning {
     left: 8%;
     top: 25%;
-    width: 100px;
-    height: 80px;
+    min-width: 116px;
+    width: auto;
+    max-width: 190px;
+    min-height: 76px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
     .warning-text {
-      position: absolute;
-      inset: 0;
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
-      font-size: 14px;
+      font-size: 12px;
+      line-height: 1.25;
+      overflow-wrap: break-word;
       font-weight: bold;
       color: $warning-orange;
       text-shadow: 0 0 20px $warning-orange;
@@ -2009,14 +2016,19 @@ $neon-magenta: #ff00ff;
   }
 
   span {
-    font-size: 24px;
+    padding: 0 20px;
+    text-align: center;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    font-size: clamp(16px, 2.2vw, 22px);
     font-weight: bold;
     color: $acid-green;
     text-shadow:
       0 0 10px $acid-green,
       0 0 30px $acid-green,
       0 0 60px $acid-green;
-    letter-spacing: 8px;
+    letter-spacing: 0.16em;
+    line-height: 1.3;
     animation: accessFlash 0.1s infinite;
   }
 }

@@ -69,7 +69,8 @@
               <button
                 type="button"
                 class="crate-quick-play"
-                :title="$t('playlist.playAll')"
+                v-tooltip="$t('playlist.playAll')"
+                :aria-label="$t('playlist.playAll')"
                 @click.stop="handleQuickPlay(playlist)"
               >
                 <el-icon><VideoPlay /></el-icon>
@@ -82,8 +83,8 @@
           </div>
 
           <div class="playlist-info">
-            <div class="playlist-name truncate" :title="playlist.name">{{ playlist.name }}</div>
-            <div v-if="playlist.description" class="playlist-desc truncate">{{ playlist.description }}</div>
+            <div class="playlist-name truncate" dir="auto" v-tooltip="playlist.name">{{ playlist.name }}</div>
+            <div v-if="playlist.description" class="playlist-desc truncate" dir="auto">{{ playlist.description }}</div>
             <div class="playlist-meta">
               <span class="meta-item">
                 <el-icon><Calendar /></el-icon>
@@ -108,7 +109,7 @@
     </div>
 
     <!-- 创建歌单对话框 -->
-    <el-dialog v-model="showCreateDialog" :title="$t('playlist.createNew')" width="420px" :close-on-click-modal="false">
+    <el-dialog v-model="showCreateDialog" :title="$t('playlist.createNew')" width="440px" align-center append-to-body :close-on-click-modal="false">
       <el-form :model="newPlaylist" label-position="top">
         <el-form-item :label="$t('playlist.playlistName')">
           <el-input v-model="newPlaylist.name" :placeholder="$t('playlist.playlistName')" maxlength="50" />
@@ -264,6 +265,7 @@ const formatDate = (dateStr: string): string => {
     display: flex;
     align-items: center;
     gap: 16px;
+    min-width: 0;
   }
 
   .header-badge {
@@ -297,6 +299,7 @@ const formatDate = (dateStr: string): string => {
   .header-right {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
   }
@@ -306,14 +309,16 @@ const formatDate = (dateStr: string): string => {
   position: relative;
   display: flex;
   align-items: center;
-  width: 210px;
+  width: clamp(250px, 27vw, 340px);
+  max-width: 100%;
   height: 36px;
   padding: 0 14px;
   border-radius: 9999px;
 
   .search-icon {
     color: $text-muted;
-    margin-right: 8px;
+    margin-inline-end: 8px;
+    flex-shrink: 0;
   }
 
   .search-input {
@@ -467,6 +472,10 @@ const formatDate = (dateStr: string): string => {
     position: absolute;
     bottom: 8px;
     right: 8px;
+    max-width: calc(100% - 16px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     padding: 3px 9px;
     font-size: 11px;
     color: #ffffff;

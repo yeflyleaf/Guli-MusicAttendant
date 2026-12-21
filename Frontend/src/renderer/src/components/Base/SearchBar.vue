@@ -59,7 +59,8 @@ const clearSearch = () => {
   .search-icon {
     color: $text-muted;
     font-size: 16px;
-    margin-right: 8px;
+    margin-inline-end: 8px;
+    flex-shrink: 0;
   }
 
   .search-input {

@@ -252,7 +252,7 @@ export default {
       confirmRemoveFolder: 'Are you sure you want to remove folder "{folder}"?\n(This will not delete song data)',
       addFolderFirst: 'Please add a music folder first',
       scanning: 'Scanning music files...',
-      scanComplete: 'Scan complete: {count} new songs added',
+      scanComplete: 'Scan complete: {count} new song added | Scan complete: {count} new songs added',
       scanFailed: 'Scan failed'
     },
     // About
@@ -357,7 +357,7 @@ export default {
     classicAside: {
       lyricsPreview: 'Live Lyrics',
       liveWaveform: 'Live Waveform',
-      playCount: '{count} plays'
+      playCount: '{count} play | {count} plays'
     }
   },
 
@@ -369,9 +369,9 @@ export default {
     searchPlaceholder: 'Search local music...',
     noMusic: 'No local music',
     noSearchResult: 'No matching songs found',
-    confirmDelete: 'Are you sure you want to remove {count} selected song(s) from local music?',
+    confirmDelete: 'Are you sure you want to remove {count} selected song from local music? | Are you sure you want to remove {count} selected songs from local music?',
     confirmDeleteSingle: 'Are you sure you want to remove this song from local music?',
-    deleteSuccess: 'Deleted {count} song(s)',
+    deleteSuccess: 'Deleted {count} song | Deleted {count} songs',
     removeSuccess: 'Removed from local music list',
     removeSelected: 'Remove Selected',
     showInFolder: 'Show in Folder',
@@ -390,8 +390,8 @@ export default {
     searchPlaceholder: 'Search favorites...',
     noFavorites: 'No favorite songs yet',
     noSearchResult: 'No matching songs found',
-    confirmUnfavorite: 'Are you sure you want to unfavorite {count} selected song(s)?',
-    unfavoriteSuccess: 'Unfavorited {count} song(s)',
+    confirmUnfavorite: 'Are you sure you want to unfavorite {count} selected song? | Are you sure you want to unfavorite {count} selected songs?',
+    unfavoriteSuccess: 'Unfavorited {count} song | Unfavorited {count} songs',
     unfavoriteSelected: 'Unfavorite Selected'
   },
 
@@ -401,8 +401,8 @@ export default {
     searchPlaceholder: 'Search recently played...',
     noHistory: 'No playback history',
     noSearchResult: 'No matching songs found',
-    confirmRemove: 'Are you sure you want to remove {count} selected song(s) from history?',
-    removeSuccess: 'Removed {count} song(s) from history',
+    confirmRemove: 'Are you sure you want to remove {count} selected song from history? | Are you sure you want to remove {count} selected songs from history?',
+    removeSuccess: 'Removed {count} song from history | Removed {count} songs from history',
     removeSelected: 'Remove Selected',
     clearAll: 'Clear History',
     confirmClearAll: 'Are you sure you want to clear all playback history?',
@@ -430,8 +430,8 @@ export default {
     addSuccess: 'Added to playlist',
     removeFromPlaylist: 'Remove from Playlist',
     removeSuccess: 'Removed from playlist',
-    confirmRemoveSongs: 'Are you sure you want to remove {count} selected song(s) from the playlist?',
-    songCount: '{count} songs',
+    confirmRemoveSongs: 'Are you sure you want to remove {count} selected song from the playlist? | Are you sure you want to remove {count} selected songs from the playlist?',
+    songCount: '{count} song | {count} songs',
     playAll: 'Play All',
     importSongs: 'Import Songs',
     editPlaylist: 'Edit Playlist',
@@ -449,7 +449,7 @@ export default {
     orSelectExisting: 'or choose existing playlist',
     noPlaylistsHint: 'Click above to create your first playlist',
     orderUpdated: 'Playlist order updated',
-    importSuccess: 'Imported {count} song(s)',
+    importSuccess: 'Imported {count} song | Imported {count} songs',
     importFailed: 'Import failed',
     nameRequired: 'Please enter a playlist name',
     saveSuccess: 'Saved',

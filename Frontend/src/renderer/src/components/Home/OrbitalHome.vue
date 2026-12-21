@@ -136,10 +136,10 @@
               </div>
 
               <template v-if="playerStore.currentSong">
-                <h2 class="arena-song-title line-clamp-2" :title="formatTrackTitle(playerStore.currentSong.title)">
+                <h2 class="arena-song-title line-clamp-2" dir="auto" v-tooltip="formatTrackTitle(playerStore.currentSong.title)">
                   {{ formatTrackTitle(playerStore.currentSong.title) }}
                 </h2>
-                <p class="arena-song-meta truncate">
+                <p class="arena-song-meta truncate" dir="auto">
                   <span>{{ formatArtist(playerStore.currentSong.artist) }}</span>
                   <template v-if="playerStore.currentSong.album">
                     <span class="meta-dot">·</span>
@@ -159,7 +159,7 @@
                     :aria-valuemin="0"
                     :aria-valuemax="Math.round(playerStore.duration || 0)"
                     :aria-valuenow="Math.round(displayCurrentTime || 0)"
-                    :title="$t('home.orbital.clickToSeek')"
+                    v-tooltip="$t('home.orbital.clickToSeek')"
                     @pointerdown="handlePointerDown"
                     @keydown="handleKeydown"
                   >
@@ -495,7 +495,8 @@
                   <button
                     type="button"
                     class="disc-mini-btn"
-                    :title="$t('player.playNext')"
+                    v-tooltip="$t('player.playNext')"
+                    :aria-label="$t('player.playNext')"
                     @click.stop="handlePlayNext(song)"
                   >
                     <el-icon><Plus /></el-icon>
@@ -510,7 +511,8 @@
                     type="button"
                     class="disc-mini-btn"
                     :class="{ 'is-fav': song.is_favorite === 1 }"
-                    :title="$t('nav.favorites')"
+                    v-tooltip="$t('nav.favorites')"
+                    :aria-label="$t('nav.favorites')"
                     @click.stop="handleToggleFavorite(song)"
                   >
                     <el-icon>
@@ -522,10 +524,10 @@
               </div>
 
               <div class="orbit-disc-caption">
-                <div class="disc-title truncate" :title="formatTrackTitle(song.title)">
+                <div class="disc-title truncate" v-tooltip="formatTrackTitle(song.title)">
                   {{ formatTrackTitle(song.title) }}
                 </div>
-                <div class="disc-artist truncate" :title="formatArtist(song.artist)">
+                <div class="disc-artist truncate" v-tooltip="formatArtist(song.artist)">
                   {{ formatArtist(song.artist) }}
                 </div>
               </div>
@@ -622,10 +624,10 @@
                 </div>
 
                 <div class="nebula-row-meta">
-                  <div class="nebula-row-title truncate" :title="formatTrackTitle(song.title)">
+                  <div class="nebula-row-title truncate" v-tooltip="formatTrackTitle(song.title)">
                     {{ formatTrackTitle(song.title) }}
                   </div>
-                  <div class="nebula-row-artist truncate" :title="formatArtist(song.artist)">
+                  <div class="nebula-row-artist truncate" v-tooltip="formatArtist(song.artist)">
                     {{ formatArtist(song.artist) }}
                   </div>
                 </div>
@@ -636,7 +638,8 @@
                   <button
                     type="button"
                     class="nebula-action-btn"
-                    :title="$t('player.playNext')"
+                    v-tooltip="$t('player.playNext')"
+                    :aria-label="$t('player.playNext')"
                     @click.stop="handlePlayNext(song)"
                   >
                     <el-icon><Plus /></el-icon>
@@ -644,7 +647,8 @@
                   <button
                     type="button"
                     class="nebula-action-btn fav-active"
-                    :title="$t('nav.favorites')"
+                    v-tooltip="$t('nav.favorites')"
+                    :aria-label="$t('nav.favorites')"
                     @click.stop="handleToggleFavorite(song)"
                   >
                     <el-icon><StarFilled /></el-icon>
@@ -696,7 +700,7 @@
             </div>
 
             <div class="folio-info">
-              <h3 class="folio-name truncate" :title="playlist.name">{{ playlist.name }}</h3>
+              <h3 class="folio-name truncate" v-tooltip="playlist.name">{{ playlist.name }}</h3>
               <p class="folio-desc truncate">
                 {{ playlist.description || formatDate(playlist.created_at) }}
               </p>
@@ -708,7 +712,8 @@
             <button
               type="button"
               class="folio-quick-play"
-              :title="$t('localMusic.playAll')"
+              v-tooltip="$t('localMusic.playAll')"
+              :aria-label="$t('localMusic.playAll')"
               @click.stop="handleQuickPlayPlaylist(playlist)"
             >
               <el-icon><VideoPlay /></el-icon>
@@ -1347,7 +1352,10 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
 }
 
 .arena-scrub-bar {
-  padding: 7px 0;
+  display: flex;
+  align-items: center;
+  height: 18px;
+  padding: 0;
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -1376,6 +1384,7 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
 
   .scrub-track-rail {
     position: relative;
+    width: 100%;
     height: 4px;
     border-radius: 9999px;
     background: rgba(148, 163, 184, 0.22);
@@ -1860,9 +1869,8 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
   .telemetry-label {
     font-size: 11.5px;
     color: $text-muted;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.3;
+    overflow-wrap: break-word;
   }
 }
 
@@ -2300,7 +2308,10 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
     justify-content: center;
     gap: 7px;
     width: 100%;
-    height: 36px;
+    min-height: 36px;
+    padding: 7px 14px;
+    line-height: 1.25;
+    text-align: center;
     border: none;
     border-radius: 9999px;
     background: $gradient-primary;

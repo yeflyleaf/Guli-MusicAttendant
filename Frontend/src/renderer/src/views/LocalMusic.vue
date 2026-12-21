@@ -148,7 +148,7 @@
             }"
             @dblclick="handlePlay(song, index)"
           >
-            <span class="col-index">
+            <span class="col-index" dir="ltr">
               <el-checkbox
                 v-if="isEditMode"
                 :model-value="selectedIds.has(song.id)"
@@ -178,7 +178,7 @@
               </div>
               <div class="song-info">
                 <div class="song-name-wrapper">
-                  <span class="song-name truncate" :title="formatTrackTitle(song.title)">
+                  <span class="song-name truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
                     {{ formatTrackTitle(song.title) }}
                   </span>
                   <el-tooltip
@@ -202,18 +202,20 @@
             <span
               v-if="settingsStore.localMusicHeaders.includes('artist')"
               class="col-artist truncate"
-              :title="formatArtist(song.artist)"
+              dir="auto"
+              v-tooltip="formatArtist(song.artist)"
             >
               {{ formatArtist(song.artist) }}
             </span>
             <span
               v-if="settingsStore.localMusicHeaders.includes('album')"
               class="col-album truncate"
-              :title="formatAlbum(song.album)"
+              dir="auto"
+              v-tooltip="formatAlbum(song.album)"
             >
               {{ formatAlbum(song.album) }}
             </span>
-            <span v-if="settingsStore.localMusicHeaders.includes('duration')" class="col-duration">
+            <span v-if="settingsStore.localMusicHeaders.includes('duration')" class="col-duration" dir="ltr">
               {{ formatDuration(song.duration) }}
             </span>
             <span v-if="settingsStore.localMusicHeaders.includes('created_at')" class="col-created">
@@ -619,6 +621,7 @@ const handleCommand = async (command: string, song: Music) => {
     display: flex;
     align-items: center;
     gap: 14px;
+    min-width: 0;
   }
 
   .header-badge {
@@ -636,6 +639,7 @@ const handleCommand = async (command: string, song: Music) => {
   .title-row {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
   }
 
@@ -661,7 +665,8 @@ const handleCommand = async (command: string, song: Music) => {
     align-items: center;
 
     .local-search {
-      width: 210px;
+      width: clamp(250px, 27vw, 340px);
+      max-width: 100%;
     }
   }
 }
@@ -701,8 +706,10 @@ const handleCommand = async (command: string, song: Music) => {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
   margin-bottom: $spacing-md;
   padding: 10px 16px;
   border-radius: var(--surface-radius);
@@ -719,7 +726,7 @@ const handleCommand = async (command: string, song: Music) => {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 4px;
+  padding-inline-end: 4px;
 }
 
 .list-header {
@@ -736,6 +743,17 @@ const handleCommand = async (command: string, song: Music) => {
   color: $text-muted;
   z-index: 10;
   flex-shrink: 0;
+
+  > span {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .col-artist,
+  .col-album {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   .sortable {
     cursor: pointer;
@@ -805,7 +823,7 @@ const handleCommand = async (command: string, song: Music) => {
 
   &.invalid {
     opacity: 0.7;
-    border-left: 3px solid #e6a23c;
+    border-inline-start: 3px solid #e6a23c;
 
     .song-name {
       color: $text-muted;
@@ -814,14 +832,15 @@ const handleCommand = async (command: string, song: Music) => {
     .invalid-icon {
       color: #e6a23c;
       font-size: 14px;
-      margin-left: 6px;
+      margin-inline-start: 6px;
+      flex-shrink: 0;
       animation: pulse-warning 2s infinite;
     }
   }
 
   &.missing {
     opacity: 0.5;
-    border-left: 3px solid #f56c6c;
+    border-inline-start: 3px solid #f56c6c;
 
     .song-name {
       color: $text-muted;
@@ -831,7 +850,8 @@ const handleCommand = async (command: string, song: Music) => {
     .missing-icon {
       color: #f56c6c;
       font-size: 14px;
-      margin-left: 6px;
+      margin-inline-start: 6px;
+      flex-shrink: 0;
       animation: pulse-warning 2s infinite;
     }
   }
@@ -848,7 +868,8 @@ const handleCommand = async (command: string, song: Music) => {
 }
 
 .col-index {
-  width: 56px;
+  width: 52px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: $spacing-sm;
@@ -863,6 +884,7 @@ const handleCommand = async (command: string, song: Music) => {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding-inline-end: 12px;
 
   .song-cover-small {
     position: relative;
@@ -917,37 +939,46 @@ const handleCommand = async (command: string, song: Music) => {
 
 .col-artist {
   flex: 2;
+  min-width: 0;
   color: $text-secondary;
   font-size: $font-size-sm;
-  padding-right: 10px;
+  padding-inline-end: 10px;
 }
 
 .col-album {
   flex: 2;
+  min-width: 0;
   color: $text-muted;
   font-size: $font-size-sm;
-  padding-right: 10px;
+  padding-inline-end: 10px;
 }
 
 .col-duration {
-  width: 78px;
+  width: 9.2em;
+  flex-shrink: 0;
+  padding: 0 6px;
   text-align: center;
   justify-content: center;
   color: $text-muted;
   font-size: $font-size-xs;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .col-created {
-  width: 120px;
+  width: 10.8em;
+  flex-shrink: 0;
+  padding: 0 6px;
   text-align: center;
   justify-content: center;
   color: $text-muted;
   font-size: $font-size-xs;
+  white-space: nowrap;
 }
 
 .col-actions {
   width: 84px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;

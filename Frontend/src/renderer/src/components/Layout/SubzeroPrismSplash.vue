@@ -1336,9 +1336,9 @@ $glacial-glass: rgba(5, 19, 39, 0.75);
 // 应用名称
 .app-name {
     font-family: 'Roboto', 'Microsoft YaHei', sans-serif;
-    font-size: 2rem;
+    font-size: clamp(22px, 2.8vw, 32px);
     font-weight: 100;
-    letter-spacing: 0.3em;
+    letter-spacing: 0.16em;
     color: $glacier-white;
     text-shadow:
         0 0 20px rgba($quantum-cyan, 0.5),

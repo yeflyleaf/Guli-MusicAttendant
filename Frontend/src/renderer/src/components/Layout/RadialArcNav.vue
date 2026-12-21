@@ -1,6 +1,7 @@
 <template>
   <aside
     ref="navRootRef"
+    dir="ltr"
     class="radial-arc-nav"
     :class="{
       open: isOpen,
@@ -75,7 +76,7 @@
         class="arc-crescent-label craft-surface"
       >
         <span class="crescent-dot"></span>
-        <span class="crescent-text">{{ displayLabel }}</span>
+        <span class="crescent-text" dir="auto">{{ displayLabel }}</span>
       </div>
     </transition>
 

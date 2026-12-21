@@ -64,7 +64,7 @@
         <div class="hero-turntable-card craft-surface" :class="{ 'has-aside': !!playerStore.currentSong }">
           <div class="hero-glow-orb" aria-hidden="true"></div>
 
-          <div class="hero-vinyl-stage" @click="handleHeroDiscClick">
+          <div class="hero-vinyl-stage" dir="ltr" @click="handleHeroDiscClick">
             <div class="hero-tonearm" :class="{ active: playerStore.isPlaying && !!playerStore.currentSong }"></div>
             <div class="hero-disc" :class="{ spinning: playerStore.isPlaying && !!playerStore.currentSong }">
               <div class="disc-grooves"></div>
@@ -88,10 +88,10 @@
             </span>
 
             <template v-if="playerStore.currentSong">
-              <h2 class="hero-song-title truncate" :title="formatTrackTitle(playerStore.currentSong.title)">
+              <h2 class="hero-song-title truncate" dir="auto" v-tooltip="formatTrackTitle(playerStore.currentSong.title)">
                 {{ formatTrackTitle(playerStore.currentSong.title) }}
               </h2>
-              <p class="hero-song-sub truncate">
+              <p class="hero-song-sub truncate" dir="auto">
                 {{ formatArtist(playerStore.currentSong.artist) }}
                 <template v-if="playerStore.currentSong.album"> · {{ formatAlbum(playerStore.currentSong.album) }}</template>
               </p>
@@ -108,7 +108,7 @@
                   :aria-valuemin="0"
                   :aria-valuemax="Math.round(playerStore.duration || 0)"
                   :aria-valuenow="Math.round(displayCurrentTime || 0)"
-                  :title="$t('home.orbital.clickToSeek')"
+                  v-tooltip="$t('home.orbital.clickToSeek')"
                   @pointerdown="handlePointerDown"
                   @keydown="handleKeydown"
                 >
@@ -254,10 +254,10 @@
             </div>
 
             <div class="capsule-info">
-              <div class="capsule-title truncate" :title="formatTrackTitle(song.title)">
+              <div class="capsule-title truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
                 {{ formatTrackTitle(song.title) }}
               </div>
-              <div class="capsule-artist truncate" :title="formatArtist(song.artist)">
+              <div class="capsule-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
                 {{ formatArtist(song.artist) }} · {{ formatDuration(song.duration) }}
               </div>
             </div>
@@ -266,7 +266,8 @@
               <button
                 type="button"
                 class="capsule-action-btn"
-                :title="$t('player.playNext')"
+                v-tooltip="$t('player.playNext')"
+                :aria-label="$t('player.playNext')"
                 @click.stop="handlePlayNext(song)"
               >
                 <el-icon><Plus /></el-icon>
@@ -320,7 +321,8 @@
                   <button
                     type="button"
                     class="crate-quick-play"
-                    :title="$t('localMusic.playAll')"
+                    v-tooltip="$t('localMusic.playAll')"
+                    :aria-label="$t('localMusic.playAll')"
                     @click.stop="handleQuickPlayPlaylist(playlist)"
                   >
                     <el-icon><VideoPlay /></el-icon>
@@ -333,7 +335,7 @@
               </div>
 
               <div class="playlist-info">
-                <div class="playlist-name truncate" :title="playlist.name">{{ playlist.name }}</div>
+                <div class="playlist-name truncate" v-tooltip="playlist.name">{{ playlist.name }}</div>
                 <div class="playlist-meta truncate">
                   {{ playlist.description || formatDate(playlist.created_at) }}
                 </div>
@@ -906,7 +908,11 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
 
     .mini-bar-hit {
       flex: 1;
-      padding: 8px 0;
+      min-width: 0;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      padding: 0;
       cursor: pointer;
       touch-action: none;
       user-select: none;
@@ -937,6 +943,7 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
 
     .mini-bar-track {
       position: relative;
+      width: 100%;
       height: 4px;
       border-radius: 9999px;
       background: rgba(148, 163, 184, 0.22);

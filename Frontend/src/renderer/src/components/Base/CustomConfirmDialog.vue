@@ -188,6 +188,7 @@ watch(visible, (val) => {
 
 .dialog-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 24px 18px;
@@ -196,6 +197,7 @@ watch(visible, (val) => {
 }
 
 .dialog-btn {
+  max-width: 100%;
   padding: 9px 22px;
   border-radius: 9999px;
   font-size: $font-size-sm;

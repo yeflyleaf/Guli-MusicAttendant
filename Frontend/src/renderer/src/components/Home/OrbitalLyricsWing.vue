@@ -8,7 +8,7 @@
           :class="{ live: playerStore.isPlaying && hasValidLyrics }"
           aria-hidden="true"
         ></span>
-        <h3 class="lyrics-wing-title truncate">
+        <h3 class="lyrics-wing-title">
           {{ $t('home.orbital.orbitalLyrics') }}
         </h3>
       </div>
@@ -63,7 +63,7 @@
             active: idx === currentLineIndex,
             near: currentLineIndex >= 0 && Math.abs(idx - currentLineIndex) === 1
           }"
-          :title="$t('lyrics.clickLineToSeek')"
+          v-tooltip="$t('lyrics.clickLineToSeek')"
           @click="handleSeekToLine(line.time)"
         >
           <span class="lyric-line-main">{{ line.text }}</span>
@@ -242,9 +242,10 @@ onUnmounted(() => {
 
 .lyrics-wing-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 10px;
   flex-shrink: 0;
 }
 
@@ -276,6 +277,8 @@ onUnmounted(() => {
   font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
   color: $text-primary;
+  line-height: 1.25;
+  overflow-wrap: break-word;
 }
 
 .lyrics-wing-actions {
@@ -283,6 +286,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-inline-start: auto;
 }
 
 .lyrics-action-pill,
@@ -290,7 +294,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 26px;
+  min-height: 26px;
   border-radius: 9999px;
   border: 1px solid var(--surface-border);
   background: rgba(var(--bg-secondary-rgb), 0.42);

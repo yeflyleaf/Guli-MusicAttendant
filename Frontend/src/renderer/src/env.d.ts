@@ -15,3 +15,9 @@ interface ImportMeta {
 }
 
 declare const __APP_VERSION__: string
+
+declare module 'vue' {
+  export interface GlobalDirectives {
+    vTooltip: import('./directives/tooltip').TooltipDirective
+  }
+}

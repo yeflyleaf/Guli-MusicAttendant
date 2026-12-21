@@ -102,6 +102,20 @@
   --el-color-primary-light-8: color-mix(in srgb, var(--primary-color) 20%, #121324);
   --el-color-primary-light-9: color-mix(in srgb, var(--primary-color) 10%, #121324);
   --el-color-primary-dark-2: var(--primary-dark);
+
+  // 自定义主题悬浮提示 Token
+  --tooltip-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, rgba(var(--bg-secondary-rgb), 0.94) 82%, var(--primary-color) 18%) 0%,
+    color-mix(in srgb, rgba(var(--bg-primary-rgb), 0.96) 86%, var(--accent-color) 14%) 100%
+  );
+  --tooltip-solid-bg: color-mix(in srgb, rgb(var(--bg-secondary-rgb)) 82%, var(--primary-color) 18%);
+  --tooltip-border: rgba(var(--primary-color-rgb), 0.38);
+  --tooltip-text: var(--text-primary);
+  --tooltip-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.56),
+    0 0 18px -6px rgba(var(--primary-color-rgb), 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 html.light {
@@ -157,6 +171,20 @@ html.light {
   --el-color-primary-light-8: color-mix(in srgb, var(--primary-color) 20%, #ffffff);
   --el-color-primary-light-9: color-mix(in srgb, var(--primary-color) 10%, #ffffff);
   --el-color-primary-dark-2: var(--primary-dark);
+
+  // 自定义主题悬浮提示 Token - 浅色模式
+  --tooltip-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, rgba(var(--bg-secondary-rgb), 0.96) 84%, var(--primary-color) 16%) 0%,
+    color-mix(in srgb, rgba(var(--bg-primary-rgb), 0.97) 86%, var(--accent-color) 14%) 100%
+  );
+  --tooltip-solid-bg: color-mix(in srgb, rgb(var(--bg-secondary-rgb)) 84%, var(--primary-color) 16%);
+  --tooltip-border: rgba(var(--primary-color-rgb), 0.34);
+  --tooltip-text: var(--text-primary);
+  --tooltip-shadow:
+    0 10px 26px -8px rgba(var(--primary-color-rgb), 0.24),
+    0 4px 12px -4px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 // ==================== Studio 调色板 (仅作用于 dark / light Studio 模式) ====================
@@ -651,6 +679,20 @@ html.sugarland {
   // 滚动条 - 粉色风格
   --scrollbar-thumb: rgba(255, 107, 157, 0.3);
   --scrollbar-thumb-hover: rgba(255, 107, 157, 0.45);
+
+  // 自定义主题悬浮提示 Token - 糖果乐园浅色
+  --tooltip-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, rgba(var(--bg-secondary-rgb), 0.96) 84%, var(--primary-color) 16%) 0%,
+    color-mix(in srgb, rgba(var(--bg-primary-rgb), 0.97) 86%, var(--accent-color) 14%) 100%
+  );
+  --tooltip-solid-bg: color-mix(in srgb, rgb(var(--bg-secondary-rgb)) 84%, var(--primary-color) 16%);
+  --tooltip-border: rgba(var(--primary-color-rgb), 0.34);
+  --tooltip-text: var(--text-primary);
+  --tooltip-shadow:
+    0 10px 26px -8px rgba(var(--primary-color-rgb), 0.24),
+    0 4px 12px -4px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 // 废土余晖主题 - 后启示录工业废墟风格
@@ -1024,7 +1066,6 @@ a {
 
 .el-popper.el-select__popper,
 .el-popper.el-dropdown__popper,
-.el-popper.is-light,
 .el-popover.el-popper,
 .el-color-picker__panel.el-popper {
   --el-bg-color-overlay: var(--surface-bg-elevated);
@@ -1036,6 +1077,137 @@ a {
   border-radius: 16px !important;
   box-shadow: var(--shadow-lg) !important;
   color: var(--text-primary);
+
+  .el-popper__arrow::before {
+    background: var(--surface-bg-elevated) !important;
+    border-color: var(--surface-border) !important;
+  }
+}
+
+.el-popper.is-dark,
+.el-popper.is-light:not(.el-select__popper):not(.el-dropdown__popper):not(.el-popover):not(.el-color-picker__panel) {
+  background: var(--tooltip-bg) !important;
+  color: var(--tooltip-text) !important;
+  border: 1px solid var(--tooltip-border) !important;
+  border-radius: 10px !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0.01em;
+  max-width: min(340px, 85vw);
+  overflow-wrap: break-word;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: var(--tooltip-shadow) !important;
+
+  .el-popper__arrow::before {
+    background: var(--tooltip-solid-bg) !important;
+    border-color: var(--tooltip-border) !important;
+  }
+}
+
+.guli-theme-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0) scale(0.96);
+  transition:
+    opacity 0.16s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  border: 1px solid var(--tooltip-border);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  max-width: min(340px, 85vw);
+  overflow-wrap: break-word;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: var(--tooltip-shadow);
+  will-change: opacity, transform;
+
+  &.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  &[data-placement='bottom'] {
+    transform: translate3d(0, -4px, 0) scale(0.96);
+
+    &.is-visible {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  &[data-placement='left'] {
+    transform: translate3d(4px, 0, 0) scale(0.96);
+
+    &.is-visible {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  &[data-placement='right'] {
+    transform: translate3d(-4px, 0, 0) scale(0.96);
+
+    &.is-visible {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  .guli-theme-tooltip__text {
+    display: block;
+    max-width: 100%;
+  }
+
+  .guli-theme-tooltip__arrow {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--tooltip-solid-bg);
+    border: 1px solid var(--tooltip-border);
+    transform: rotate(45deg);
+  }
+
+  &[data-placement='top'] .guli-theme-tooltip__arrow {
+    bottom: -5px;
+    left: var(--arrow-x, 50%);
+    margin-left: -4px;
+    border-top-color: transparent;
+    border-left-color: transparent;
+  }
+
+  &[data-placement='bottom'] .guli-theme-tooltip__arrow {
+    top: -5px;
+    left: var(--arrow-x, 50%);
+    margin-left: -4px;
+    border-bottom-color: transparent;
+    border-right-color: transparent;
+  }
+
+  &[data-placement='left'] .guli-theme-tooltip__arrow {
+    right: -5px;
+    top: var(--arrow-y, 50%);
+    margin-top: -4px;
+    border-bottom-color: transparent;
+    border-left-color: transparent;
+  }
+
+  &[data-placement='right'] .guli-theme-tooltip__arrow {
+    left: -5px;
+    top: var(--arrow-y, 50%);
+    margin-top: -4px;
+    border-top-color: transparent;
+    border-right-color: transparent;
+  }
 }
 
 .el-color-dropdown {
@@ -1088,6 +1260,7 @@ a {
 .el-dialog {
   --el-dialog-bg-color: var(--surface-bg-elevated);
   --el-dialog-border-radius: var(--surface-radius-lg);
+  max-width: calc(100vw - 32px);
   background: var(--surface-bg-elevated);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
@@ -1109,6 +1282,49 @@ a {
 
   .el-dialog__body {
     color: var(--text-primary);
+  }
+
+  .el-dialog__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+
+    .el-button + .el-button {
+      margin-inline-start: 0;
+      margin-left: 0;
+    }
+  }
+}
+
+html[dir='rtl'] {
+  .app-name,
+  .loading-text,
+  .kanji,
+  .warning-text,
+  .access-granted span,
+  .boot-text,
+  .logo-text,
+  .now-playing-label,
+  .guli-theme-tooltip,
+  .el-popper.is-dark {
+    letter-spacing: 0 !important;
+  }
+
+  .el-dialog {
+    .el-dialog__header.show-close {
+      padding-inline-end: 48px;
+    }
+
+    .el-dialog__headerbtn {
+      right: auto;
+      left: 0;
+    }
+  }
+
+  .home-view .bento-arrow,
+  .home-view .section-more .el-icon {
+    transform: scaleX(-1);
   }
 }
 

@@ -17,6 +17,7 @@
     <transition name="orbital-fade">
       <div
         v-if="showScrubPreview"
+        dir="ltr"
         class="orbital-time-halo craft-surface"
       >
         <span class="time-current">{{ formatDuration(previewTime) }}</span>
@@ -27,6 +28,7 @@
 
     <!-- 中心唱盘与星轨舞台 -->
     <div
+      dir="ltr"
       class="orbital-stage"
       @pointerdown="handleIslandPointerDown"
     >
@@ -327,7 +329,7 @@
       <div
         class="orbital-vinyl-core"
         :class="{ playing: playerStore.isPlaying && !!playerStore.currentSong }"
-        :title="playerStore.currentSong ? undefined : $t('home.spinRandom')"
+        v-tooltip="playerStore.currentSong ? undefined : $t('home.spinRandom')"
         @click.stop="handleDiscClick"
       >
         <div class="micro-tonearm" :class="{ active: playerStore.isPlaying && !!playerStore.currentSong }"></div>
@@ -362,7 +364,7 @@
     <!-- 唱盘下方悬浮铭牌（曲名 / 歌手 / 图钉锁定 / 归位） -->
     <div
       class="orbital-crest craft-surface"
-      :title="$t('player.orbitalDragHint')"
+      v-tooltip="$t('player.orbitalDragHint')"
       @pointerdown.stop="handleIslandPointerDown"
       @dblclick.stop="resetCustomPosition"
     >
@@ -376,10 +378,10 @@
         class="crest-track-btn"
         @click.stop="handleCrestTrackClick"
       >
-        <span class="crest-title truncate">
+        <span class="crest-title truncate" dir="auto">
           {{ playerStore.currentSong ? formatTrackTitle(playerStore.currentSong.title) : $t('home.spinRandom') }}
         </span>
-        <span v-if="playerStore.currentSong" class="crest-artist truncate">
+        <span v-if="playerStore.currentSong" class="crest-artist truncate" dir="auto">
           {{ formatArtist(playerStore.currentSong.artist) }}
         </span>
       </button>

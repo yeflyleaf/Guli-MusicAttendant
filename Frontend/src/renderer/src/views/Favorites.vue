@@ -78,7 +78,7 @@
         }"
         @dblclick="handlePlay(index)"
       >
-        <span class="col-index">
+        <span class="col-index" dir="ltr">
           <el-checkbox
             v-if="isEditMode"
             :model-value="selectedIds.has(song.id)"
@@ -105,7 +105,7 @@
           </div>
           <div class="song-info">
             <div class="song-name-wrapper">
-              <span class="song-name truncate" :title="formatTrackTitle(song.title)">
+              <span class="song-name truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
                 {{ formatTrackTitle(song.title) }}
               </span>
               <el-tooltip
@@ -123,13 +123,13 @@
                 <el-icon class="invalid-icon"><WarningFilled /></el-icon>
               </el-tooltip>
             </div>
-            <div class="song-artist truncate" :title="formatArtist(song.artist)">
+            <div class="song-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
               {{ formatArtist(song.artist) }}
             </div>
           </div>
         </div>
 
-        <span class="col-duration">{{ formatDuration(song.duration) }}</span>
+        <span class="col-duration" dir="ltr">{{ formatDuration(song.duration) }}</span>
 
         <div class="col-actions">
           <button type="button" class="action-pill-btn active" @click.stop="handleToggleFavorite(song.id)">
@@ -377,6 +377,7 @@ const handleCommand = (command: string, song: Music) => {
     display: flex;
     align-items: center;
     gap: 20px;
+    min-width: 0;
   }
 
   .header-right {
@@ -458,14 +459,16 @@ const handleCommand = (command: string, song: Music) => {
   position: relative;
   display: flex;
   align-items: center;
-  width: 210px;
+  width: clamp(250px, 27vw, 340px);
+  max-width: 100%;
   height: 36px;
   padding: 0 14px;
   border-radius: 9999px;
 
   .search-icon {
     color: $text-muted;
-    margin-right: 8px;
+    margin-inline-end: 8px;
+    flex-shrink: 0;
   }
 
   .search-input {
@@ -498,23 +501,26 @@ const handleCommand = (command: string, song: Music) => {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
   margin-bottom: $spacing-md;
   padding: 10px 16px;
   border-radius: var(--surface-radius);
 
   .toolbar-left {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: $spacing-md;
+    gap: 8px $spacing-md;
   }
 }
 
 .music-list {
   flex: 1;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-inline-end: 4px;
 }
 
 .list-item {
@@ -559,16 +565,42 @@ const handleCommand = (command: string, song: Music) => {
 
   &.invalid {
     opacity: 0.7;
-    border-left: 3px solid #e6a23c;
+    border-inline-start: 3px solid #e6a23c;
+
+    .invalid-icon {
+      color: #e6a23c;
+      font-size: 14px;
+      margin-inline-start: 6px;
+      flex-shrink: 0;
+      animation: pulse-warning 2s infinite;
+    }
   }
 
   &.missing {
     opacity: 0.5;
-    border-left: 3px solid #f56c6c;
+    border-inline-start: 3px solid #f56c6c;
 
     .song-name {
       text-decoration: line-through;
     }
+
+    .missing-icon {
+      color: #f56c6c;
+      font-size: 14px;
+      margin-inline-start: 6px;
+      flex-shrink: 0;
+      animation: pulse-warning 2s infinite;
+    }
+  }
+}
+
+@keyframes pulse-warning {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
   }
 }
 
@@ -588,6 +620,7 @@ const handleCommand = (command: string, song: Music) => {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding-inline-end: 12px;
 
   .song-cover-small {
     position: relative;
@@ -647,8 +680,9 @@ const handleCommand = (command: string, song: Music) => {
 }
 
 .col-duration {
-  width: 80px;
-  text-align: right;
+  width: 5.5em;
+  flex-shrink: 0;
+  text-align: end;
   color: $text-muted;
   font-size: $font-size-xs;
   font-variant-numeric: tabular-nums;
@@ -656,6 +690,7 @@ const handleCommand = (command: string, song: Music) => {
 
 .col-actions {
   width: 84px;
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   gap: 6px;

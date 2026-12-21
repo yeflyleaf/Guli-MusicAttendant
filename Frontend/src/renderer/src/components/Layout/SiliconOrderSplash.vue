@@ -2239,6 +2239,8 @@ $error-red: #ff0055;
   bottom: 30%;
   left: 50%;
   transform: translateX(-50%);
+  max-width: 90vw;
+  text-align: center;
   font-size: 18px;
   opacity: 0;
   transition: opacity 0.3s ease;

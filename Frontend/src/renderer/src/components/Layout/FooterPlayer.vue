@@ -34,7 +34,7 @@
 
         <div class="song-detail">
           <div class="song-title-row">
-            <div class="song-title truncate" :title="formatTrackTitle(playerStore.currentSong.title)">
+            <div class="song-title truncate" dir="auto" v-tooltip="formatTrackTitle(playerStore.currentSong.title)">
               {{ formatTrackTitle(playerStore.currentSong.title) }}
             </div>
             <button
@@ -49,7 +49,7 @@
               </el-icon>
             </button>
           </div>
-          <div class="song-artist truncate" :title="formatArtist(playerStore.currentSong.artist)">
+          <div class="song-artist truncate" dir="auto" v-tooltip="formatArtist(playerStore.currentSong.artist)">
             {{ formatArtist(playerStore.currentSong.artist) }}
           </div>
         </div>
@@ -62,7 +62,7 @@
     </div>
 
     <!-- 中间：控制岛 + 悬浮时间提示进度条 -->
-    <div class="player-center">
+    <div class="player-center" dir="ltr">
       <div class="control-buttons">
         <el-tooltip :content="playModeText" placement="top">
           <button type="button" class="control-pill small" @click="playerStore.togglePlayMode">
@@ -151,7 +151,7 @@
             <el-icon><component :is="volumeIcon" /></el-icon>
           </button>
         </template>
-        <div class="volume-slider" @wheel.prevent="handleVolumeWheel">
+        <div class="volume-slider" dir="ltr" @wheel.prevent="handleVolumeWheel">
           <el-slider v-model="volumePercent" vertical height="100px" :show-tooltip="false" />
           <span class="volume-value">{{ volumePercent }}%</span>
         </div>
@@ -884,6 +884,7 @@ onUnmounted(() => {
   .idle-disc {
     width: 44px;
     height: 44px;
+    flex-shrink: 0;
     border-radius: 50%;
     background: radial-gradient(circle, var(--surface-bg-elevated) 28%, rgba(var(--primary-color-rgb), 0.18) 100%);
     border: 1px dashed var(--surface-border);

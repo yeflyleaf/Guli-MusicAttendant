@@ -43,7 +43,7 @@
               <Tickets />
             </el-icon>
           </div>
-          <span class="nav-text truncate" :title="playlist.name">{{ playlist.name }}</span>
+          <span class="nav-text truncate" v-tooltip="playlist.name">{{ playlist.name }}</span>
           <span class="nav-count">{{ playlist.song_count }}</span>
         </router-link>
         <div v-if="libraryStore.playlists.length === 0" class="empty-playlists">

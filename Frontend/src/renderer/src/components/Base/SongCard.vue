@@ -12,7 +12,7 @@
     @contextmenu.prevent="showContextMenu"
   >
     <!-- 封面与黑胶侧露工艺区 -->
-    <div class="card-stage">
+    <div class="card-stage" dir="ltr">
       <div class="vinyl-peek" :class="{ spinning: isCurrentSong && playerStore.isPlaying }" aria-hidden="true">
         <span class="vinyl-peek-ring"></span>
         <span class="vinyl-peek-center"></span>
@@ -75,10 +75,10 @@
 
     <!-- 曲目信息 -->
     <div class="card-info">
-      <div class="card-title truncate" :title="formatTrackTitle(song.title)">
+      <div class="card-title truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
         {{ formatTrackTitle(song.title) }}
       </div>
-      <div class="card-artist truncate" :title="formatArtist(song.artist)">
+      <div class="card-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
         {{ formatArtist(song.artist) }}
       </div>
     </div>

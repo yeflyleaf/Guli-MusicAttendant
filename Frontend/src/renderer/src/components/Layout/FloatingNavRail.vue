@@ -15,7 +15,7 @@
         v-for="item in primaryItems"
         :key="item.path"
         :content="$t(item.labelKey)"
-        placement="right"
+        :placement="settingsStore.language === 'ar-SA' ? 'left' : 'right'"
         :show-after="250"
       >
         <button
@@ -32,7 +32,7 @@
 
     <div class="rail-footer">
       <div class="rail-divider"></div>
-      <el-tooltip :content="$t('nav.settings')" placement="right" :show-after="250">
+      <el-tooltip :content="$t('nav.settings')" :placement="settingsStore.language === 'ar-SA' ? 'left' : 'right'" :show-after="250">
         <button
           type="button"
           class="rail-item"
@@ -133,7 +133,8 @@ onUnmounted(() => {
 .floating-nav-rail {
   width: 66px;
   flex-shrink: 0;
-  margin: 12px 0 12px 14px;
+  margin: 12px 0;
+  margin-inline-start: 14px;
   padding: 12px 8px;
   border-radius: 26px;
   display: flex;

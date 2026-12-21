@@ -2,7 +2,9 @@
   <el-dialog
     v-model="visible"
     :title="$t('home.customizeTitle')"
-    width="500px"
+    width="520px"
+    align-center
+    append-to-body
     :close-on-click-modal="true"
     class="home-customize-dialog"
   >
@@ -15,7 +17,7 @@
         class="module-row craft-surface"
         :class="{ hidden: isHidden(modId) }"
       >
-        <span class="module-drag-handle" :title="$t('player.dragToReorder')">
+        <span class="module-drag-handle" v-tooltip="$t('player.dragToReorder')">
           <el-icon><Rank /></el-icon>
         </span>
 
@@ -209,6 +211,9 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  max-height: min(56vh, 460px);
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .module-row {
@@ -304,7 +309,9 @@ onUnmounted(() => {
 
 .dialog-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
 }
 </style>

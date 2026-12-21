@@ -2086,7 +2086,7 @@ $ink-black: #1a1a2e;
   text-shadow:
     1px 1px 0 rgba(255, 255, 255, 0.5),
     -1px -1px 0 rgba(0, 0, 0, 0.1);
-  letter-spacing: 8px;
+  letter-spacing: 4px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

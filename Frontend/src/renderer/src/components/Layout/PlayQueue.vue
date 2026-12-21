@@ -47,10 +47,10 @@
           </div>
         </div>
         <div class="song-detail">
-          <div class="song-title truncate" :title="formatTrackTitle(playerStore.currentSong.title)">
+          <div class="song-title truncate" dir="auto" v-tooltip="formatTrackTitle(playerStore.currentSong.title)">
             {{ formatTrackTitle(playerStore.currentSong.title) }}
           </div>
-          <div class="song-artist truncate" :title="formatArtist(playerStore.currentSong.artist)">
+          <div class="song-artist truncate" dir="auto" v-tooltip="formatArtist(playerStore.currentSong.artist)">
             {{ formatArtist(playerStore.currentSong.artist) }}
           </div>
         </div>
@@ -72,7 +72,7 @@
           :class="{ active: playerStore.currentSong?.id === song.id }"
           @click="handlePlaySong(song)"
         >
-          <span class="drag-handle" :title="$t('player.dragToReorder')" @click.stop>
+          <span class="drag-handle" v-tooltip="$t('player.dragToReorder')" @click.stop>
             <el-icon><Rank /></el-icon>
           </span>
 
@@ -90,15 +90,15 @@
           </div>
 
           <div class="item-info">
-            <div class="item-title truncate" :title="formatTrackTitle(song.title)">
+            <div class="item-title truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
               {{ formatTrackTitle(song.title) }}
             </div>
-            <div class="item-artist truncate" :title="formatArtist(song.artist)">
+            <div class="item-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
               {{ formatArtist(song.artist) }}
             </div>
           </div>
 
-          <span class="item-duration">{{ formatDuration(song.duration) }}</span>
+          <span class="item-duration" dir="ltr">{{ formatDuration(song.duration) }}</span>
 
           <button type="button" class="item-remove" @click.stop="handleRemoveSong(song.id)">
             <el-icon><Close /></el-icon>
@@ -313,6 +313,12 @@ $queue-width: 332px;
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
+    flex: 1;
+
+    > div {
+      min-width: 0;
+    }
   }
 
   .queue-badge-icon {
@@ -334,7 +340,7 @@ $queue-width: 332px;
   }
 
   .queue-count {
-    margin-left: 6px;
+    margin-inline-start: 6px;
     font-size: $font-size-xs;
     color: $text-muted;
   }
@@ -343,6 +349,7 @@ $queue-width: 332px;
     display: flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
   }
 }
 
@@ -620,8 +627,10 @@ $queue-width: 332px;
 
 .queue-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 6px 10px;
   padding: 10px 14px;
   border-top: 1px solid var(--border-color-light);
   background: rgba(var(--bg-secondary-rgb), 0.35);
@@ -642,6 +651,8 @@ $queue-width: 332px;
     background: transparent;
     font-size: 11px;
     color: $text-secondary;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     transition: all 0.18s ease;
 
