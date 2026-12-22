@@ -9,7 +9,7 @@ import { getAllSettings } from './db/repositories/setting.repo'
 import { setupAllIpc } from './ipc'
 import { registerLocalAudioProtocol, setupProtocolHandlers } from './services/protocol.service'
 import { scanAllFolders } from './services/scanner.service'
-import { createTray, destroyTray } from './services/tray.service'
+import { createTray, destroyTray, markForceQuit } from './services/tray.service'
 import { createMainWindow, getMainWindow } from './services/window.service'
 
 // 禁用 Windows 7 的 GPU 加速（解决兼容性问题）
@@ -69,8 +69,8 @@ if (!gotTheLock) {
   app.whenReady().then(async () => {
     console.log('[Main] Starting application...')
 
-    // 设置 Windows 应用用户模型 ID
-    electronApp.setAppUserModelId('com.guli.music-attendant')
+    // 设置 Windows 应用用户模型 ID（与 electron-builder.yml 的 appId 保持一致）
+    electronApp.setAppUserModelId('com.guli.music')
 
     // 注册自定义协议处理器（必须在 app.ready 之后调用）
     setupProtocolHandlers()
@@ -140,6 +140,9 @@ if (!gotTheLock) {
   // 应用退出前清理
   app.on('before-quit', () => {
     console.log('[Main] Application exiting, cleaning up resources...')
+
+    // 标记为强制退出，防止 closeToTray 拦截窗口关闭导致进程驻留
+    markForceQuit()
 
     // 注销全局快捷键
     globalShortcut.unregisterAll()

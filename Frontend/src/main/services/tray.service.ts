@@ -260,6 +260,13 @@ export function isForceQuit(): boolean {
 }
 
 /**
+ * 标记正在强制退出（不直接调用 app.quit，供 before-quit 等生命周期使用）
+ */
+export function markForceQuit(): void {
+  isForceQuitting = true
+}
+
+/**
  * 强制退出应用
  */
 export function forceQuitApp(): void {
