@@ -37,8 +37,8 @@
         <router-link v-for="playlist in libraryStore.playlists" :key="playlist.id" :to="`/playlist/${playlist.id}`"
           class="nav-item playlist-item" :class="{ active: $route.path === `/playlist/${playlist.id}` }">
           <div class="playlist-cover-small">
-            <img v-if="playlist.first_cover && playlist.first_cover.length > 5"
-              :src="`local-image://${playlist.first_cover.replace(/\\\\/g, '/')}`" alt="" loading="lazy" />
+            <img v-if="getLocalImageUrl(playlist.first_cover)"
+              :src="getLocalImageUrl(playlist.first_cover)!" alt="" loading="lazy" decoding="async" />
             <el-icon v-else class="nav-icon">
               <Tickets />
             </el-icon>
@@ -83,6 +83,7 @@
 
 <script setup lang="ts">
 import { useLibraryStore } from '@/store/library.store'
+import { getLocalImageUrl } from '@/utils/media-url'
 import {
   Clock,
   Headset,

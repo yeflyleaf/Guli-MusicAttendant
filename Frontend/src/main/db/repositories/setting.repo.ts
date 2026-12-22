@@ -13,7 +13,18 @@ import type {
   Settings,
   SurfaceStyle
 } from '../../types/settings';
-import { execute, queryAll, queryOne, transaction } from '../index';
+import { cache, CACHE_KEYS, execute, invalidateSettingsCache, queryAll, queryOne, transaction } from '../index';
+
+function cloneSettings(settings: Settings): Settings {
+  return {
+    ...settings,
+    localMusicHeaders: [...settings.localMusicHeaders],
+    musicFolders: [...settings.musicFolders],
+    quickSwitchThemes: [...settings.quickSwitchThemes] as Settings['quickSwitchThemes'],
+    homeModules: [...settings.homeModules],
+    hiddenHomeModules: [...settings.hiddenHomeModules]
+  }
+}
 
 const DEFAULT_HOME_MODULES: HomeModuleId[] = ['hero', 'stats', 'recent', 'favorites', 'playlists']
 const VALID_PALETTES: readonly AccentPalette[] = [
@@ -72,6 +83,11 @@ function parseHomeModules(raw: string, includeMissing: boolean): HomeModuleId[] 
  * 获取所有设置
  */
 export function getAllSettings(): Settings {
+  const cached = cache.get<Settings>(CACHE_KEYS.SETTINGS)
+  if (cached) {
+    return cloneSettings(cached)
+  }
+
   const rows = queryAll<{ key: string; value: string }>('SELECT key, value FROM settings')
 
   const settings: Settings = {
@@ -267,6 +283,9 @@ export function getAllSettings(): Settings {
     settings.navLayout = 'arc'
   }
 
+  cache.set(CACHE_KEYS.SETTINGS, cloneSettings(settings))
+  cache.set(CACHE_KEYS.MUSIC_FOLDERS, [...settings.musicFolders])
+
   return settings
 }
 
@@ -289,6 +308,9 @@ export function setSetting(key: SettingKey, value: string): boolean {
       value = excluded.value,
       updated_at = datetime('now', 'localtime')
   `, [key, value])
+  if (result.changes > 0) {
+    invalidateSettingsCache()
+  }
   return result.changes > 0
 }
 
@@ -296,7 +318,7 @@ export function setSetting(key: SettingKey, value: string): boolean {
  * 批量设置配置项
  */
 export function setSettings(settings: Partial<Settings>): boolean {
-  return transaction(() => {
+  const ok = transaction(() => {
     for (const [key, value] of Object.entries(settings)) {
       let strValue: string
       if (typeof value === 'object') {
@@ -317,20 +339,36 @@ export function setSettings(settings: Partial<Settings>): boolean {
     }
     return true
   })
+  if (ok) {
+    invalidateSettingsCache()
+  }
+  return ok
 }
 
 /**
  * 获取音乐文件夹列表
  */
 export function getMusicFolders(): string[] {
-  const value = getSetting('musicFolders')
-  if (!value) return []
-
-  try {
-    return JSON.parse(value)
-  } catch {
-    return []
+  const cached = cache.get<string[]>(CACHE_KEYS.MUSIC_FOLDERS)
+  if (cached) {
+    return [...cached]
   }
+
+  const value = getSetting('musicFolders')
+  let folders: string[] = []
+  if (value) {
+    try {
+      const parsed = JSON.parse(value)
+      if (Array.isArray(parsed)) {
+        folders = parsed
+      }
+    } catch {
+      folders = []
+    }
+  }
+
+  cache.set(CACHE_KEYS.MUSIC_FOLDERS, [...folders])
+  return folders
 }
 
 /**
@@ -402,10 +440,12 @@ export function resetSettings(): boolean {
     ['hiddenHomeModules', '[]']
   ]
 
-  return transaction(() => {
+  const ok = transaction(() => {
     for (const [key, value] of defaults) {
       execute('INSERT INTO settings (key, value) VALUES (?, ?)', [key, value])
     }
     return true
   })
+  invalidateSettingsCache()
+  return ok
 }

@@ -20,10 +20,11 @@
 
       <div class="card-cover">
         <img
-          v-if="song.cover_path && song.cover_path.length > 5"
-          :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`"
+          v-if="coverUrl"
+          :src="coverUrl"
           alt=""
           loading="lazy"
+          decoding="async"
         />
         <div v-else class="cover-placeholder">
           <el-icon><Headset /></el-icon>
@@ -48,11 +49,15 @@
         <!-- 悬停快捷操作浮层 -->
         <div class="cover-overlay">
           <div v-if="showQuickActions" class="quick-top-actions">
-            <el-tooltip :content="$t('player.playNext')" placement="top" :show-after="250">
-              <button type="button" class="quick-pill-btn" @click.stop="emit('playNext', song)">
-                <el-icon><Plus /></el-icon>
-              </button>
-            </el-tooltip>
+            <button
+              type="button"
+              class="quick-pill-btn"
+              v-tooltip="$t('player.playNext')"
+              :aria-label="$t('player.playNext')"
+              @click.stop="emit('playNext', song)"
+            >
+              <el-icon><Plus /></el-icon>
+            </button>
             <button
               type="button"
               class="quick-pill-btn"
@@ -90,6 +95,7 @@ import { useCardTilt } from '@/hooks/useCardTilt'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
 import { formatArtist, formatTrackTitle } from '@/utils/format'
+import { getLocalImageUrl } from '@/utils/media-url'
 import { Headset, Plus, Star, StarFilled, VideoPlay } from '@element-plus/icons-vue'
 import { computed } from 'vue'
 
@@ -115,6 +121,7 @@ const playerStore = usePlayerStore()
 const { tiltStyle, onMouseMove, onMouseLeave } = useCardTilt(6)
 
 const isCurrentSong = computed(() => playerStore.currentSong?.id === props.song.id)
+const coverUrl = computed(() => getLocalImageUrl(props.song.cover_path))
 
 const handlePlay = () => {
   emit('play', props.song)

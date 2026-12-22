@@ -4,14 +4,44 @@
  * 使用内存缓存加速检索
  */
 import type { Music, MusicCreateDTO, MusicQueryParams } from '../../types/music'
-import { cache, CACHE_KEYS, execute, invalidateMusicCache, queryAll, queryOne, transaction } from '../index'
+import {
+  cache,
+  CACHE_KEYS,
+  execute,
+  invalidateMusicCache,
+  invalidatePlaylistCache,
+  queryAll,
+  queryOne,
+  transaction
+} from '../index'
+
+const ALLOWED_ORDER_BY = new Set([
+  'title',
+  'artist',
+  'album',
+  'created_at',
+  'play_count',
+  'duration'
+])
+const ALLOWED_ORDER = new Set(['ASC', 'DESC'])
+const SQLITE_CHUNK_SIZE = 500
 
 /**
  * 获取所有歌曲（使用缓存）
  */
 export function getAllMusic(params?: MusicQueryParams): Music[] {
-  // 无参数查询使用缓存
-  const useCache = !params || (!params.keyword && params.isFavorite === undefined && !params.limit)
+  const isDefaultOrder =
+    (!params?.orderBy || params.orderBy === 'created_at') &&
+    (!params?.order || params.order === 'DESC')
+
+  // 仅无筛选、无分页且默认排序时使用主缓存
+  const useCache =
+    !params ||
+    (!params.keyword?.trim() &&
+      params.isFavorite === undefined &&
+      !params.limit &&
+      !params.offset &&
+      isDefaultOrder)
 
   if (useCache) {
     const cached = cache.get<Music[]>(CACHE_KEYS.ALL_MUSIC)
@@ -24,10 +54,14 @@ export function getAllMusic(params?: MusicQueryParams): Music[] {
   let sql = 'SELECT * FROM music WHERE hidden_from_local = 0'
   const bindParams: unknown[] = []
 
-  if (params?.keyword) {
-    sql += ' AND (title LIKE ? OR artist LIKE ? OR album LIKE ?)'
-    const keyword = `%${params.keyword}%`
-    bindParams.push(keyword, keyword, keyword)
+  if (params?.keyword?.trim()) {
+    const tokens = params.keyword.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    for (const token of tokens) {
+      sql +=
+        " AND (LOWER(title) LIKE ? OR LOWER(artist) LIKE ? OR LOWER(album) LIKE ? OR LOWER(file_path) LIKE ? OR LOWER(COALESCE(format, '')) LIKE ?)"
+      const pattern = `%${token}%`
+      bindParams.push(pattern, pattern, pattern, pattern, pattern)
+    }
   }
 
   if (params?.isFavorite !== undefined) {
@@ -35,9 +69,10 @@ export function getAllMusic(params?: MusicQueryParams): Music[] {
     bindParams.push(params.isFavorite ? 1 : 0)
   }
 
-  // 排序
-  const orderBy = params?.orderBy || 'created_at'
-  const order = params?.order || 'DESC'
+  // 排序（白名单校验）
+  const orderBy =
+    params?.orderBy && ALLOWED_ORDER_BY.has(params.orderBy) ? params.orderBy : 'created_at'
+  const order = params?.order && ALLOWED_ORDER.has(params.order) ? params.order : 'DESC'
   sql += ` ORDER BY ${orderBy} ${order}`
 
   // 分页
@@ -53,13 +88,30 @@ export function getAllMusic(params?: MusicQueryParams): Music[] {
 
   const result = queryAll<Music>(sql, bindParams)
 
-  // 无参数查询存入缓存
+  // 默认查询存入缓存
   if (useCache) {
     cache.set(CACHE_KEYS.ALL_MUSIC, result)
     console.log(`[Cache] Set: ${CACHE_KEYS.ALL_MUSIC} (${result.length} songs)`)
   }
 
   return result
+}
+
+/**
+ * 批量根据 ID 获取歌曲（分块避免超出 SQLite 参数上限）
+ */
+export function getMusicByIds(ids: number[]): Music[] {
+  const uniqueIds = Array.from(new Set(ids.filter((id) => Number.isFinite(id))))
+  if (uniqueIds.length === 0) return []
+
+  const results: Music[] = []
+  for (let i = 0; i < uniqueIds.length; i += SQLITE_CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + SQLITE_CHUNK_SIZE)
+    const placeholders = chunk.map(() => '?').join(',')
+    const rows = queryAll<Music>(`SELECT * FROM music WHERE id IN (${placeholders})`, chunk)
+    results.push(...rows)
+  }
+  return results
 }
 
 /**
@@ -191,6 +243,7 @@ export function updateMusic(id: number, data: Partial<MusicCreateDTO>): boolean 
 
   if (result.changes > 0) {
     invalidateMusicCache()
+    invalidatePlaylistCache()
   }
 
   return result.changes > 0
@@ -204,6 +257,7 @@ export function deleteMusic(id: number): boolean {
 
   if (result.changes > 0) {
     invalidateMusicCache()
+    invalidatePlaylistCache()
   }
 
   return result.changes > 0
@@ -213,11 +267,26 @@ export function deleteMusic(id: number): boolean {
  * 批量删除歌曲
  */
 export function deleteMusicBatch(ids: number[]): number {
-  if (ids.length === 0) return 0
+  const uniqueIds = Array.from(new Set(ids))
+  if (uniqueIds.length === 0) return 0
 
-  const placeholders = ids.map(() => '?').join(',')
-  const result = execute(`DELETE FROM music WHERE id IN (${placeholders})`, ids)
-  return result.changes
+  const totalChanges = transaction(() => {
+    let changes = 0
+    for (let i = 0; i < uniqueIds.length; i += SQLITE_CHUNK_SIZE) {
+      const chunk = uniqueIds.slice(i, i + SQLITE_CHUNK_SIZE)
+      const placeholders = chunk.map(() => '?').join(',')
+      const result = execute(`DELETE FROM music WHERE id IN (${placeholders})`, chunk)
+      changes += result.changes
+    }
+    return changes
+  })
+
+  if (totalChanges > 0) {
+    invalidateMusicCache()
+    invalidatePlaylistCache()
+  }
+
+  return totalChanges
 }
 
 /**
@@ -228,6 +297,7 @@ export function deleteAllMusic(): number {
 
   if (result.changes > 0) {
     invalidateMusicCache()
+    invalidatePlaylistCache()
   }
 
   return result.changes
@@ -243,7 +313,43 @@ export function toggleFavorite(id: number): boolean {
         updated_at = datetime('now', 'localtime')
     WHERE id = ?
   `, [id])
+
+  if (result.changes > 0) {
+    invalidateMusicCache()
+    invalidatePlaylistCache()
+  }
+
   return result.changes > 0
+}
+
+/**
+ * 批量设置收藏状态
+ */
+export function setFavoriteBatch(ids: number[], isFavorite: boolean): number {
+  const uniqueIds = Array.from(new Set(ids))
+  if (uniqueIds.length === 0) return 0
+
+  const flag = isFavorite ? 1 : 0
+  const totalChanges = transaction(() => {
+    let changes = 0
+    for (let i = 0; i < uniqueIds.length; i += SQLITE_CHUNK_SIZE) {
+      const chunk = uniqueIds.slice(i, i + SQLITE_CHUNK_SIZE)
+      const placeholders = chunk.map(() => '?').join(',')
+      const result = execute(
+        `UPDATE music SET is_favorite = ?, updated_at = datetime('now', 'localtime') WHERE id IN (${placeholders})`,
+        [flag, ...chunk]
+      )
+      changes += result.changes
+    }
+    return changes
+  })
+
+  if (totalChanges > 0) {
+    invalidateMusicCache()
+    invalidatePlaylistCache()
+  }
+
+  return totalChanges
 }
 
 /**
@@ -257,6 +363,11 @@ export function incrementPlayCount(id: number): boolean {
         updated_at = datetime('now', 'localtime')
     WHERE id = ?
   `, [id])
+
+  if (result.changes > 0) {
+    invalidateMusicCache()
+  }
+
   return result.changes > 0
 }
 
@@ -272,35 +383,59 @@ export function getMusicCount(): number {
  * 获取收藏歌曲
  */
 export function getFavoriteMusic(): Music[] {
-  return queryAll<Music>('SELECT * FROM music WHERE is_favorite = 1 ORDER BY updated_at DESC')
+  return queryAll<Music>(
+    'SELECT * FROM music WHERE is_favorite = 1 ORDER BY updated_at DESC',
+    [],
+    CACHE_KEYS.FAVORITES
+  )
 }
 
 /**
  * 获取最近播放
  */
-export function getRecentlyPlayed(limit = 50): Music[] {
-  return queryAll<Music>(`
+export function getRecentlyPlayed(limit = 500): Music[] {
+  return queryAll<Music>(
+    `
     SELECT * FROM music
     WHERE last_played_at IS NOT NULL
     ORDER BY last_played_at DESC
     LIMIT ?
-  `, [limit])
+  `,
+    [limit],
+    `${CACHE_KEYS.RECENTLY_PLAYED}:${limit}`
+  )
 }
 
 /**
  * 移除最近播放记录（不删除歌曲，仅清除播放时间）
  */
 export function removeRecentlyPlayed(ids: number[]): boolean {
-  if (ids.length === 0) return false
+  const uniqueIds = Array.from(new Set(ids))
+  if (uniqueIds.length === 0) return false
 
-  const placeholders = ids.map(() => '?').join(',')
-  const result = execute(`
-    UPDATE music
-    SET last_played_at = NULL
-    WHERE id IN (${placeholders})
-  `, ids)
+  const totalChanges = transaction(() => {
+    let changes = 0
+    for (let i = 0; i < uniqueIds.length; i += SQLITE_CHUNK_SIZE) {
+      const chunk = uniqueIds.slice(i, i + SQLITE_CHUNK_SIZE)
+      const placeholders = chunk.map(() => '?').join(',')
+      const result = execute(
+        `
+        UPDATE music
+        SET last_played_at = NULL
+        WHERE id IN (${placeholders})
+      `,
+        chunk
+      )
+      changes += result.changes
+    }
+    return changes
+  })
 
-  return result.changes > 0
+  if (totalChanges > 0) {
+    invalidateMusicCache()
+  }
+
+  return totalChanges > 0
 }
 
 /**
@@ -312,6 +447,10 @@ export function clearRecentlyPlayed(): boolean {
     SET last_played_at = NULL
     WHERE last_played_at IS NOT NULL
   `)
+
+  if (result.changes > 0) {
+    invalidateMusicCache()
+  }
 
   return result.changes > 0
 }

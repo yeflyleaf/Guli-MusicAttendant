@@ -1,840 +1,909 @@
 /**
  * 播放器状态管理
- * 管理当前播放状态、播放队列、音量等
+ * - 使用 shallowRef 避免千级播放队列产生深层 Proxy 开销
+ * - 拆分轻量化持久化快照：进度/音量/模式单独存储 (~120B)，队列仅保存 ID 与路径且仅在结构变更时写入
  */
 import type { Music } from '../types/music'
 import { defineStore } from 'pinia'
-// 播放模式
+import { computed, ref, shallowRef } from 'vue'
+
 export type PlayMode = 'sequence' | 'loop' | 'single' | 'random'
 
-// 辅助函数：Fisher-Yates 随机打乱数组
-function shuffleArray<T>(array: T[]): T[] {
-  const arr = [...array]
+const STORAGE_QUEUE_KEY = 'player_queue_v2'
+const STORAGE_PROGRESS_KEY = 'player_progress_v2'
+const STORAGE_LEGACY_KEY = 'player_status'
+const MAX_PERSISTED_QUEUE = 1000
+
+interface QueueSnapshotV2 {
+  version: 2
+  queueIds: number[]
+  queuePaths: string[]
+  originalQueueIds?: number[]
+  originalQueuePaths?: string[]
+  playMode: PlayMode
+}
+
+interface ProgressSnapshotV2 {
+  version: 2
+  currentSongId: number | null
+  currentSongPath: string | null
+  currentIndex: number
+  currentTime: number
+  playMode: PlayMode
+  volume: number
+  isMuted: boolean
+}
+
+function shuffleArray<T>(array: readonly T[]): T[] {
+  const arr = array.slice()
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]]
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
   }
   return arr
 }
 
-interface PlayerState {
-  // 当前播放的歌曲
-  currentSong: Music | null
-  // 播放状态
-  isPlaying: boolean
-  // 当前播放时间（秒）
-  currentTime: number
-  // 总时长（秒）
-  duration: number
-  // 音量 0-1
-  volume: number
-  // 是否静音
-  isMuted: boolean
-  // 播放模式
-  playMode: PlayMode
-  // 播放队列
-  queue: Music[]
-  // 原始播放队列（非随机排序）
-  originalQueue: Music[]
-  // 当前播放索引
-  currentIndex: number
-  // 历史播放记录（用于随机播放时回退）
-  playHistory: number[]
-  // 是否显示歌词
-  showLyrics: boolean
-  // 是否显示播放队列侧边栏
-  showQueue: boolean
-  // 低内存模式标志
-  isLowMemoryMode: boolean
-}
+export const usePlayerStore = defineStore('player', () => {
+  // ==================== 浅层响应式核心状态 ====================
+  const currentSong = shallowRef<Music | null>(null)
+  const isPlaying = ref(false)
+  const currentTime = ref(0)
+  const duration = ref(0)
+  const volume = ref(0.7)
+  const isMuted = ref(false)
+  const playMode = ref<PlayMode>('sequence')
+  const queue = shallowRef<Music[]>([])
+  const originalQueue = shallowRef<Music[]>([])
+  const currentIndex = ref(-1)
+  const playHistory = shallowRef<number[]>([])
+  const showLyrics = ref(false)
+  const showQueue = ref(false)
+  const isLowMemoryMode = ref(false)
+  const queueVersion = ref(0)
 
-export const usePlayerStore = defineStore('player', {
-  state: (): PlayerState => ({
-    currentSong: null,
-    isPlaying: false,
-    currentTime: 0,
-    duration: 0,
-    volume: 0.7,
-    isMuted: false,
-    playMode: 'sequence',
-    queue: [],
-    originalQueue: [],
-    currentIndex: -1,
-    playHistory: [],
-    showLyrics: false,
-    showQueue: false,
-    isLowMemoryMode: false
-  }),
+  let isQueueDirty = false
 
-  getters: {
-    // 播放进度百分比
-    progress: (state: PlayerState): number => {
-      if (state.duration === 0) return 0
-      return (state.currentTime / state.duration) * 100
-    },
+  // ==================== 计算属性 ====================
+  const progress = computed(() => {
+    if (duration.value === 0) return 0
+    return (currentTime.value / duration.value) * 100
+  })
 
-    // 是否有上一首
-    hasPrevious: (state: PlayerState): boolean => {
-      if (state.playMode === 'loop' || state.playMode === 'random') {
-        return state.queue.length > 0
-      }
-      return state.currentIndex > 0
-    },
-
-    // 是否有下一首
-    hasNext: (state: PlayerState): boolean => {
-      if (state.playMode === 'loop' || state.playMode === 'random') {
-        return state.queue.length > 0
-      }
-      return state.currentIndex < state.queue.length - 1
-    },
-
-    // 队列中的歌曲数量
-    queueLength: (state: PlayerState): number => state.queue.length,
-
-    // 当前歌曲是否收藏
-    isFavorite: (state: PlayerState): boolean => {
-      return state.currentSong?.is_favorite === 1
+  const hasPrevious = computed(() => {
+    if (playMode.value === 'loop' || playMode.value === 'random') {
+      return queue.value.length > 0
     }
-  },
+    return currentIndex.value > 0
+  })
 
-  actions: {
-    /**
-     * 播放指定歌曲
-     * @param song 要播放的歌曲
-     * @param addToQueue 是否添加到队列
-     * @param skipValidation 是否跳过路径验证（内部使用）
-     */
-    async play(song: Music, addToQueue = true, skipValidation = false) {
-      // 验证歌曲路径：优先检查文件是否存在
-      if (!skipValidation && window.electron?.dialog) {
-        try {
-          // 首先检查文件是否存在
-          const fileExists = await window.electron.dialog.checkFileExists(song.file_path)
+  const hasNext = computed(() => {
+    if (playMode.value === 'loop' || playMode.value === 'random') {
+      return queue.value.length > 0
+    }
+    return currentIndex.value < queue.value.length - 1
+  })
 
-          if (!fileExists) {
-            // 文件不存在，直接触发警告事件
-            window.dispatchEvent(new CustomEvent('music-path-validation-failed', {
-              detail: {
-                song,
-                fileExists: false,
-                musicFolders: await window.electron.settings.getMusicFolders()
-              }
-            }))
-            return
-          }
+  const queueLength = computed(() => queue.value.length)
 
-          // 如果文件存在，再检查是否在有效音乐文件夹中
-          if (window.electron.dialog.validateMusicPath) {
-            const result = await window.electron.dialog.validateMusicPath(song.file_path)
+  const totalQueueDuration = computed(() =>
+    queue.value.reduce((acc, song) => acc + (song.duration || 0), 0)
+  )
 
-            if (!result.valid) {
-              // 歌曲不在音乐文件夹中，触发警告事件
-              window.dispatchEvent(new CustomEvent('music-path-validation-failed', {
+  const isFavorite = computed(() => currentSong.value?.is_favorite === 1)
+
+  // ==================== 内部辅助 ====================
+  function markQueueChanged() {
+    isQueueDirty = true
+    queueVersion.value += 1
+  }
+
+  function recordPlay(musicId: number) {
+    window.electron?.music?.incrementPlayCount(musicId).then(() => {
+      import('./library.store').then(({ useLibraryStore }) => {
+        const libraryStore = useLibraryStore()
+        libraryStore.refreshRecentlyPlayed()
+      })
+    })
+  }
+
+  function resolveSongFromMaps(
+    id: number | undefined,
+    filePath: string | undefined,
+    byId: Map<number, Music>,
+    byPath: Map<string, Music>
+  ): Music | undefined {
+    if (filePath) {
+      const hitByPath = byPath.get(filePath)
+      if (hitByPath) return hitByPath
+    }
+    if (typeof id === 'number') {
+      return byId.get(id)
+    }
+    return undefined
+  }
+
+  function applyFallbackRecentSong(recent: readonly Music[]) {
+    if (recent.length > 0) {
+      const recentSong = recent[0]
+      currentSong.value = recentSong
+      queue.value = [recentSong]
+      originalQueue.value = [recentSong]
+      currentIndex.value = 0
+      currentTime.value = 0
+      console.log('[Player] Falling back to most recent song:', recentSong.title)
+    }
+  }
+
+  // ==================== 播放控制 Actions ====================
+  async function play(song: Music, addToQueueFlag = true, skipValidation = false) {
+    if (!skipValidation && window.electron?.dialog) {
+      try {
+        if (window.electron.dialog.validateMusicPath) {
+          // 单次 IPC 同时返回文件存在性与文件夹归属
+          const result = await window.electron.dialog.validateMusicPath(song.file_path)
+          if (!result.valid) {
+            window.dispatchEvent(
+              new CustomEvent('music-path-validation-failed', {
                 detail: {
                   song,
                   fileExists: result.fileExists,
                   musicFolders: result.musicFolders
                 }
-              }))
-              return
+              })
+            )
+            return
+          }
+        } else {
+          const fileExists = await window.electron.dialog.checkFileExists(song.file_path)
+          if (!fileExists) {
+            window.dispatchEvent(
+              new CustomEvent('music-path-validation-failed', {
+                detail: {
+                  song,
+                  fileExists: false,
+                  musicFolders: await window.electron.settings.getMusicFolders()
+                }
+              })
+            )
+            return
+          }
+        }
+      } catch (error) {
+        console.error('[Player] Failed to validate music path:', error)
+      }
+    }
+
+    if (addToQueueFlag) {
+      let structuralChange = false
+      if (!originalQueue.value.some((s) => s.id === song.id)) {
+        originalQueue.value = [...originalQueue.value, song]
+        structuralChange = true
+      }
+      const existingIdx = queue.value.findIndex((s) => s.id === song.id)
+      if (existingIdx === -1) {
+        queue.value = [...queue.value, song]
+        currentIndex.value = queue.value.length - 1
+        structuralChange = true
+      } else {
+        currentIndex.value = existingIdx
+      }
+      if (structuralChange) {
+        markQueueChanged()
+      }
+    } else {
+      const index = queue.value.findIndex((s) => s.id === song.id)
+      if (index !== -1) {
+        currentIndex.value = index
+      }
+    }
+
+    currentSong.value = song
+    isPlaying.value = true
+    currentTime.value = 0
+
+    recordPlay(song.id)
+  }
+
+  function playNow(song: Music) {
+    console.log('[Player] Playing online music:', song.title)
+    currentSong.value = song
+    isPlaying.value = true
+    currentTime.value = 0
+  }
+
+  function togglePlay() {
+    if (!currentSong.value && queue.value.length > 0) {
+      play(queue.value[0], false)
+    } else {
+      isPlaying.value = !isPlaying.value
+    }
+  }
+
+  function pause() {
+    isPlaying.value = false
+  }
+
+  function resume() {
+    if (currentSong.value) {
+      isPlaying.value = true
+    }
+  }
+
+  function stop() {
+    isPlaying.value = false
+    currentTime.value = 0
+  }
+
+  function previous() {
+    if (queue.value.length === 0) return
+
+    if (currentIndex.value > 0) {
+      currentIndex.value--
+    } else if (playMode.value === 'loop' || playMode.value === 'random') {
+      currentIndex.value = queue.value.length - 1
+    } else {
+      return
+    }
+
+    currentSong.value = queue.value[currentIndex.value]
+    isPlaying.value = true
+    currentTime.value = 0
+    recordPlay(currentSong.value.id)
+  }
+
+  function next() {
+    if (queue.value.length === 0) return
+
+    if (playMode.value === 'single') {
+      currentTime.value = 0
+      isPlaying.value = true
+      return
+    }
+
+    if (currentIndex.value < queue.value.length - 1) {
+      currentIndex.value++
+    } else if (playMode.value === 'loop' || playMode.value === 'random') {
+      currentIndex.value = 0
+    } else {
+      isPlaying.value = false
+      return
+    }
+
+    currentSong.value = queue.value[currentIndex.value]
+    isPlaying.value = true
+    currentTime.value = 0
+    recordPlay(currentSong.value.id)
+  }
+
+  function setQueue(songs: Music[], startIndex = 0) {
+    originalQueue.value = songs.slice()
+    playHistory.value = []
+
+    if (songs.length > 0 && startIndex >= 0 && startIndex < songs.length) {
+      const startSong = songs[startIndex]
+      if (playMode.value === 'random') {
+        const remaining = songs.filter((s) => s.id !== startSong.id)
+        queue.value = [startSong, ...shuffleArray(remaining)]
+        currentIndex.value = 0
+      } else {
+        queue.value = songs.slice()
+        currentIndex.value = startIndex
+      }
+      markQueueChanged()
+      play(startSong, false)
+    } else {
+      queue.value = []
+      currentIndex.value = -1
+      markQueueChanged()
+    }
+  }
+
+  function addToQueue(song: Music) {
+    let changed = false
+    if (!originalQueue.value.some((s) => s.id === song.id)) {
+      originalQueue.value = [...originalQueue.value, song]
+      changed = true
+    }
+    if (!queue.value.some((s) => s.id === song.id)) {
+      queue.value = [...queue.value, song]
+      changed = true
+    }
+    if (changed) {
+      markQueueChanged()
+    }
+  }
+
+  function insertPlayNext(song: Music) {
+    if (queue.value.length === 0) {
+      originalQueue.value = [song]
+      queue.value = [song]
+      currentIndex.value = 0
+      markQueueChanged()
+      play(song, false)
+      return
+    }
+
+    if (currentSong.value && currentSong.value.id === song.id) {
+      return
+    }
+
+    // 活跃队列
+    const nextQueue = queue.value.slice()
+    const oldIndex = nextQueue.findIndex((s) => s.id === song.id)
+    if (oldIndex !== -1) {
+      nextQueue.splice(oldIndex, 1)
+      if (oldIndex < currentIndex.value) {
+        currentIndex.value--
+      }
+    }
+    const targetIndex = currentIndex.value + 1
+    nextQueue.splice(targetIndex, 0, song)
+    queue.value = nextQueue
+
+    // 原始队列
+    const nextOriginal = originalQueue.value.slice()
+    let currentOrigIndex = currentSong.value
+      ? nextOriginal.findIndex((s) => s.id === currentSong.value!.id)
+      : -1
+    const oldOrigIndex = nextOriginal.findIndex((s) => s.id === song.id)
+    if (oldOrigIndex !== -1) {
+      nextOriginal.splice(oldOrigIndex, 1)
+      if (oldOrigIndex < currentOrigIndex) {
+        currentOrigIndex--
+      }
+    }
+    const targetOrigIndex = currentOrigIndex !== -1 ? currentOrigIndex + 1 : nextOriginal.length
+    nextOriginal.splice(targetOrigIndex, 0, song)
+    originalQueue.value = nextOriginal
+
+    markQueueChanged()
+  }
+
+  function addToQueueBatch(songs: Music[]) {
+    if (songs.length === 0) return
+
+    const origIds = new Set(originalQueue.value.map((s) => s.id))
+    const queueIds = new Set(queue.value.map((s) => s.id))
+    const origToAdd: Music[] = []
+    const queueToAdd: Music[] = []
+
+    for (const song of songs) {
+      if (!origIds.has(song.id)) {
+        origIds.add(song.id)
+        origToAdd.push(song)
+      }
+      if (!queueIds.has(song.id)) {
+        queueIds.add(song.id)
+        queueToAdd.push(song)
+      }
+    }
+
+    if (origToAdd.length > 0) {
+      originalQueue.value = [...originalQueue.value, ...origToAdd]
+    }
+    if (queueToAdd.length > 0) {
+      queue.value = [...queue.value, ...queueToAdd]
+    }
+    if (origToAdd.length > 0 || queueToAdd.length > 0) {
+      markQueueChanged()
+    }
+  }
+
+  function removeFromQueue(songId: number) {
+    const nextOriginal = originalQueue.value.filter((s) => s.id !== songId)
+    if (nextOriginal.length !== originalQueue.value.length) {
+      originalQueue.value = nextOriginal
+    }
+
+    const index = queue.value.findIndex((s) => s.id === songId)
+    if (index === -1) return
+
+    const nextQueue = queue.value.slice()
+    nextQueue.splice(index, 1)
+    queue.value = nextQueue
+
+    if (index < currentIndex.value) {
+      currentIndex.value--
+    } else if (index === currentIndex.value) {
+      if (nextQueue.length === 0) {
+        currentSong.value = null
+        isPlaying.value = false
+        currentIndex.value = -1
+      } else if (index >= nextQueue.length) {
+        currentIndex.value = nextQueue.length - 1
+        currentSong.value = nextQueue[currentIndex.value]
+      } else {
+        currentSong.value = nextQueue[currentIndex.value]
+      }
+    }
+
+    markQueueChanged()
+  }
+
+  function reorderQueue(oldIndex: number, newIndex: number) {
+    if (
+      oldIndex < 0 ||
+      newIndex < 0 ||
+      oldIndex >= queue.value.length ||
+      newIndex >= queue.value.length ||
+      oldIndex === newIndex
+    ) {
+      return
+    }
+
+    const nextQueue = queue.value.slice()
+    const [moved] = nextQueue.splice(oldIndex, 1)
+    if (!moved) return
+    nextQueue.splice(newIndex, 0, moved)
+    queue.value = nextQueue
+
+    if (currentIndex.value === oldIndex) {
+      currentIndex.value = newIndex
+    } else if (oldIndex < currentIndex.value && newIndex >= currentIndex.value) {
+      currentIndex.value--
+    } else if (oldIndex > currentIndex.value && newIndex <= currentIndex.value) {
+      currentIndex.value++
+    }
+
+    if (playMode.value !== 'random') {
+      originalQueue.value = nextQueue.slice()
+    }
+
+    markQueueChanged()
+  }
+
+  function clearQueue() {
+    queue.value = []
+    originalQueue.value = []
+    currentSong.value = null
+    currentIndex.value = -1
+    isPlaying.value = false
+    currentTime.value = 0
+    playHistory.value = []
+    markQueueChanged()
+  }
+
+  function setCurrentTime(time: number) {
+    currentTime.value = time
+  }
+
+  function setDuration(nextDuration: number) {
+    duration.value = nextDuration
+  }
+
+  function setVolume(nextVolume: number) {
+    volume.value = Math.max(0, Math.min(1, nextVolume))
+    if (volume.value > 0) {
+      isMuted.value = false
+    }
+  }
+
+  function toggleMute() {
+    isMuted.value = !isMuted.value
+  }
+
+  function volumeUp(step = 0.05) {
+    setVolume(Math.min(1, volume.value + step))
+  }
+
+  function volumeDown(step = 0.05) {
+    setVolume(Math.max(0, volume.value - step))
+  }
+
+  function togglePlayMode() {
+    const modes: PlayMode[] = ['sequence', 'loop', 'single', 'random']
+    const idx = modes.indexOf(playMode.value)
+    setPlayMode(modes[(idx + 1) % modes.length])
+  }
+
+  function setPlayMode(mode: PlayMode) {
+    const oldMode = playMode.value
+    playMode.value = mode
+
+    if (mode === 'random' && oldMode !== 'random') {
+      if (originalQueue.value.length === 0 && queue.value.length > 0) {
+        originalQueue.value = queue.value.slice()
+      }
+      if (queue.value.length > 0) {
+        const current = currentSong.value
+        if (current) {
+          const remaining = queue.value.filter((s) => s.id !== current.id)
+          queue.value = [current, ...shuffleArray(remaining)]
+          currentIndex.value = 0
+        } else {
+          queue.value = shuffleArray(queue.value)
+          currentIndex.value = 0
+        }
+        markQueueChanged()
+      }
+    } else if (oldMode === 'random' && mode !== 'random') {
+      if (originalQueue.value.length > 0) {
+        const current = currentSong.value
+        const restored = originalQueue.value.slice()
+        queue.value = restored
+        if (current) {
+          const index = restored.findIndex((s) => s.id === current.id)
+          currentIndex.value = index !== -1 ? index : 0
+        }
+        markQueueChanged()
+      }
+    }
+  }
+
+  function toggleLyrics() {
+    if (!showLyrics.value) {
+      showQueue.value = false
+    }
+    showLyrics.value = !showLyrics.value
+  }
+
+  function toggleQueue() {
+    if (!showQueue.value) {
+      showLyrics.value = false
+    }
+    showQueue.value = !showQueue.value
+  }
+
+  function updateSongFavorite(musicId: number, nextFavorite: boolean) {
+    const flag: 0 | 1 = nextFavorite ? 1 : 0
+
+    if (currentSong.value && currentSong.value.id === musicId) {
+      currentSong.value = {
+        ...currentSong.value,
+        is_favorite: flag
+      }
+    }
+
+    const qIdx = queue.value.findIndex((s) => s.id === musicId)
+    if (qIdx !== -1 && queue.value[qIdx].is_favorite !== flag) {
+      const nextQueue = queue.value.slice()
+      nextQueue[qIdx] = { ...nextQueue[qIdx], is_favorite: flag }
+      queue.value = nextQueue
+    }
+
+    const origIdx = originalQueue.value.findIndex((s) => s.id === musicId)
+    if (origIdx !== -1 && originalQueue.value[origIdx].is_favorite !== flag) {
+      const nextOrig = originalQueue.value.slice()
+      nextOrig[origIdx] = { ...nextOrig[origIdx], is_favorite: flag }
+      originalQueue.value = nextOrig
+    }
+  }
+
+  function updateCurrentSongFavorite(nextFavorite: boolean) {
+    if (currentSong.value) {
+      updateSongFavorite(currentSong.value.id, nextFavorite)
+    }
+  }
+
+  // ==================== 拆分轻量化持久化 ====================
+  function saveQueueSnapshot() {
+    const queueSlice =
+      queue.value.length > MAX_PERSISTED_QUEUE
+        ? queue.value.slice(0, MAX_PERSISTED_QUEUE)
+        : queue.value
+
+    const payload: QueueSnapshotV2 = {
+      version: 2,
+      queueIds: queueSlice.map((s) => s.id),
+      queuePaths: queueSlice.map((s) => s.file_path),
+      playMode: playMode.value
+    }
+
+    if (playMode.value === 'random') {
+      const origSlice =
+        originalQueue.value.length > MAX_PERSISTED_QUEUE
+          ? originalQueue.value.slice(0, MAX_PERSISTED_QUEUE)
+          : originalQueue.value
+      payload.originalQueueIds = origSlice.map((s) => s.id)
+      payload.originalQueuePaths = origSlice.map((s) => s.file_path)
+    }
+
+    try {
+      localStorage.setItem(STORAGE_QUEUE_KEY, JSON.stringify(payload))
+      isQueueDirty = false
+    } catch (e) {
+      console.error('[Player] Failed to save queue snapshot', e)
+    }
+  }
+
+  function saveProgressSnapshot() {
+    const payload: ProgressSnapshotV2 = {
+      version: 2,
+      currentSongId: currentSong.value?.id ?? null,
+      currentSongPath: currentSong.value?.file_path ?? null,
+      currentIndex: currentIndex.value,
+      currentTime: currentTime.value,
+      playMode: playMode.value,
+      volume: volume.value,
+      isMuted: isMuted.value
+    }
+
+    try {
+      localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(payload))
+    } catch (e) {
+      console.error('[Player] Failed to save progress snapshot', e)
+    }
+  }
+
+  function savePlaybackStatus() {
+    saveProgressSnapshot()
+    if (isQueueDirty) {
+      saveQueueSnapshot()
+    }
+  }
+
+  async function restorePlaybackStatus() {
+    const { useLibraryStore } = await import('./library.store')
+    const libraryStore = useLibraryStore()
+
+    const byId = new Map<number, Music>()
+    const byPath = new Map<string, Music>()
+    const registerSongs = (songs: readonly Music[]) => {
+      for (const song of songs) {
+        if (!byId.has(song.id)) byId.set(song.id, song)
+        if (!byPath.has(song.file_path)) byPath.set(song.file_path, song)
+      }
+    }
+    registerSongs(libraryStore.allMusic)
+    registerSongs(libraryStore.favorites)
+    registerSongs(libraryStore.recentlyPlayed)
+
+    try {
+      const queueRaw = localStorage.getItem(STORAGE_QUEUE_KEY)
+      const progressRaw = localStorage.getItem(STORAGE_PROGRESS_KEY)
+
+      // 优先读取轻量化 v2 快照
+      if (queueRaw || progressRaw) {
+        const queueData = queueRaw ? (JSON.parse(queueRaw) as Partial<QueueSnapshotV2>) : null
+        const progressData = progressRaw
+          ? (JSON.parse(progressRaw) as Partial<ProgressSnapshotV2>)
+          : null
+
+        const savedMode = progressData?.playMode ?? queueData?.playMode
+        if (savedMode) playMode.value = savedMode
+        if (typeof progressData?.volume === 'number') volume.value = progressData.volume
+        if (typeof progressData?.isMuted === 'boolean') isMuted.value = progressData.isMuted
+
+        const qIds = Array.isArray(queueData?.queueIds) ? queueData!.queueIds : []
+        const qPaths = Array.isArray(queueData?.queuePaths) ? queueData!.queuePaths : []
+        const origIds = Array.isArray(queueData?.originalQueueIds)
+          ? queueData!.originalQueueIds
+          : []
+        const origPaths = Array.isArray(queueData?.originalQueuePaths)
+          ? queueData!.originalQueuePaths
+          : []
+
+        // 补充查询可能已在本地隐藏但仍在队列中的歌曲
+        const missingIds = new Set<number>()
+        for (let i = 0; i < qIds.length; i++) {
+          if (!resolveSongFromMaps(qIds[i], qPaths[i], byId, byPath) && typeof qIds[i] === 'number') {
+            missingIds.add(qIds[i])
+          }
+        }
+        for (let i = 0; i < origIds.length; i++) {
+          if (
+            !resolveSongFromMaps(origIds[i], origPaths[i], byId, byPath) &&
+            typeof origIds[i] === 'number'
+          ) {
+            missingIds.add(origIds[i])
+          }
+        }
+        if (missingIds.size > 0 && window.electron?.music?.getByIds) {
+          const extraSongs = await window.electron.music.getByIds(Array.from(missingIds))
+          registerSongs(extraSongs)
+        }
+
+        const validQueue: Music[] = []
+        const count = Math.max(qIds.length, qPaths.length)
+        for (let i = 0; i < count; i++) {
+          const song = resolveSongFromMaps(qIds[i], qPaths[i], byId, byPath)
+          if (song) validQueue.push(song)
+        }
+
+        if (validQueue.length > 0) {
+          const validOriginal: Music[] = []
+          if (origIds.length > 0 || origPaths.length > 0) {
+            const origCount = Math.max(origIds.length, origPaths.length)
+            for (let i = 0; i < origCount; i++) {
+              const song = resolveSongFromMaps(origIds[i], origPaths[i], byId, byPath)
+              if (song) validOriginal.push(song)
             }
           }
-        } catch (error) {
-          console.error('[Player] Failed to validate music path:', error)
-          // 验证失败时继续播放（容错处理）
+
+          queue.value = validQueue
+          originalQueue.value = validOriginal.length > 0 ? validOriginal : validQueue.slice()
+
+          let targetIndex = -1
+          if (progressData?.currentSongPath) {
+            targetIndex = validQueue.findIndex((s) => s.file_path === progressData.currentSongPath)
+          }
+          if (targetIndex === -1 && typeof progressData?.currentSongId === 'number') {
+            targetIndex = validQueue.findIndex((s) => s.id === progressData.currentSongId)
+          }
+          if (
+            targetIndex === -1 &&
+            typeof progressData?.currentIndex === 'number' &&
+            progressData.currentIndex >= 0 &&
+            progressData.currentIndex < validQueue.length
+          ) {
+            targetIndex = progressData.currentIndex
+          }
+
+          if (targetIndex !== -1) {
+            currentIndex.value = targetIndex
+            currentSong.value = validQueue[targetIndex]
+            if (typeof progressData?.currentTime === 'number') {
+              currentTime.value = progressData.currentTime
+            }
+          } else {
+            currentIndex.value = 0
+            currentSong.value = validQueue[0]
+            currentTime.value = 0
+          }
+
+          isQueueDirty = false
+          console.log('[Player] Restored playback status from v2 snapshots:', {
+            currentSong: currentSong.value?.title,
+            queueLength: queue.value.length
+          })
+          return
         }
+
+        applyFallbackRecentSong(libraryStore.recentlyPlayed)
+        return
       }
 
-      // 如果需要添加到队列
-      if (addToQueue) {
-        if (!this.originalQueue.find(s => s.id === song.id)) {
-          this.originalQueue.push(song)
-        }
-        if (!this.queue.find(s => s.id === song.id)) {
-          this.queue.push(song)
-          this.currentIndex = this.queue.length - 1
-        } else {
-          const index = this.queue.findIndex(s => s.id === song.id)
-          if (index !== -1) {
-            this.currentIndex = index
+      // 兼容旧版 player_status 并一次性迁移为轻量化 v2 快照
+      const legacyStr = localStorage.getItem(STORAGE_LEGACY_KEY)
+      if (!legacyStr) {
+        applyFallbackRecentSong(libraryStore.recentlyPlayed)
+        return
+      }
+
+      const legacy = JSON.parse(legacyStr) as {
+        queue?: Music[]
+        originalQueue?: Music[]
+        currentIndex?: number
+        currentTime?: number
+        playMode?: PlayMode
+        volume?: number
+        isMuted?: boolean
+      }
+
+      if (legacy.playMode) playMode.value = legacy.playMode
+      if (typeof legacy.volume === 'number') volume.value = legacy.volume
+      if (typeof legacy.isMuted === 'boolean') isMuted.value = legacy.isMuted
+
+      if (Array.isArray(legacy.queue) && legacy.queue.length > 0) {
+        const missingIds = new Set<number>()
+        for (const s of legacy.queue) {
+          if (!resolveSongFromMaps(s.id, s.file_path, byId, byPath) && typeof s.id === 'number') {
+            missingIds.add(s.id)
           }
         }
-      } else {
-        // 找到歌曲在队列中的位置
-        const index = this.queue.findIndex(s => s.id === song.id)
-        if (index !== -1) {
-          this.currentIndex = index
+        if (missingIds.size > 0 && window.electron?.music?.getByIds) {
+          const extraSongs = await window.electron.music.getByIds(Array.from(missingIds))
+          registerSongs(extraSongs)
         }
-      }
 
-      this.currentSong = song
-      this.isPlaying = true
-      this.currentTime = 0
+        const validQueue: Music[] = []
+        for (const savedSong of legacy.queue) {
+          const hit = resolveSongFromMaps(savedSong.id, savedSong.file_path, byId, byPath)
+          if (hit) validQueue.push(hit)
+        }
 
-      // 记录播放并刷新最近播放列表
-      this._recordPlay(song.id)
-    },
+        const validOriginal: Music[] = []
+        const legacyOrig = Array.isArray(legacy.originalQueue) ? legacy.originalQueue : legacy.queue
+        for (const savedSong of legacyOrig) {
+          const hit = resolveSongFromMaps(savedSong.id, savedSong.file_path, byId, byPath)
+          if (hit) validOriginal.push(hit)
+        }
 
-    /**
-     * 立即播放歌曲（用于在线音乐）
-     * 跳过路径验证，不记录播放历史，不污染本地数据
-     * @param song 要播放的歌曲（可以是临时构造的对象）
-     */
-    playNow(song: Music) {
-      console.log('[Player] Playing online music:', song.title)
+        if (validQueue.length > 0) {
+          queue.value = validQueue
+          originalQueue.value = validOriginal.length > 0 ? validOriginal : validQueue.slice()
 
-      // 直接设置当前歌曲，不添加到队列（保持本地队列干净）
-      this.currentSong = song
-      this.isPlaying = true
-      this.currentTime = 0
+          const savedCurrent =
+            typeof legacy.currentIndex === 'number' ? legacy.queue[legacy.currentIndex] : undefined
+          const foundIndex = savedCurrent
+            ? validQueue.findIndex((s) => s.file_path === savedCurrent.file_path)
+            : -1
 
-      // 不调用 _recordPlay，避免污染播放记录
-      // 不添加到 queue，避免与本地音乐混合
-    },
+          if (foundIndex !== -1) {
+            currentIndex.value = foundIndex
+            currentSong.value = validQueue[foundIndex]
+            currentTime.value = typeof legacy.currentTime === 'number' ? legacy.currentTime : 0
+          } else {
+            currentIndex.value = 0
+            currentSong.value = validQueue[0]
+            currentTime.value = 0
+          }
 
-    /**
-     * 播放/暂停切换
-     */
-    togglePlay() {
-      if (!this.currentSong && this.queue.length > 0) {
-        // 没有当前歌曲但队列有歌曲，播放第一首
-        this.play(this.queue[0], false)
-      } else {
-        this.isPlaying = !this.isPlaying
-      }
-    },
-
-    /**
-     * 暂停
-     */
-    pause() {
-      this.isPlaying = false
-    },
-
-    /**
-     * 继续播放
-     */
-    resume() {
-      if (this.currentSong) {
-        this.isPlaying = true
-      }
-    },
-
-    /**
-     * 停止播放
-     */
-    stop() {
-      this.isPlaying = false
-      this.currentTime = 0
-    },
-
-    /**
-     * 上一首
-     */
-    previous() {
-      if (this.queue.length === 0) return
-
-      if (this.currentIndex > 0) {
-        this.currentIndex--
-      } else if (this.playMode === 'loop' || this.playMode === 'random') {
-        // 循环模式或随机模式，跳到最后一首
-        this.currentIndex = this.queue.length - 1
-      } else {
-        return
-      }
-
-      this.currentSong = this.queue[this.currentIndex]
-      this.isPlaying = true
-      this.currentTime = 0
-      // 记录播放并刷新最近播放
-      this._recordPlay(this.currentSong.id)
-    },
-
-    /**
-     * 下一首
-     */
-    next() {
-      if (this.queue.length === 0) return
-
-      if (this.playMode === 'single') {
-        // 单曲循环，保持当前歌曲
-        this.currentTime = 0
-        this.isPlaying = true
-        return
-      } else {
-        // 顺序播放、列表循环或随机播放
-        if (this.currentIndex < this.queue.length - 1) {
-          this.currentIndex++
-        } else if (this.playMode === 'loop' || this.playMode === 'random') {
-          this.currentIndex = 0
-        } else {
-          // 顺序播放完毕
-          this.isPlaying = false
+          // 迁移完成后移除臃肿的旧版 key
+          isQueueDirty = true
+          savePlaybackStatus()
+          localStorage.removeItem(STORAGE_LEGACY_KEY)
+          console.log('[Player] Migrated legacy player_status to compact v2 snapshots')
           return
         }
       }
 
-      this.currentSong = this.queue[this.currentIndex]
-      this.isPlaying = true
-      this.currentTime = 0
-      // 记录播放并刷新最近播放
-      this._recordPlay(this.currentSong.id)
-    },
-
-    /**
-     * 设置播放队列
-     */
-    setQueue(songs: Music[], startIndex = 0) {
-      this.originalQueue = [...songs]
-      this.playHistory = []
-
-      if (songs.length > 0 && startIndex < songs.length) {
-        const startSong = songs[startIndex]
-        if (this.playMode === 'random') {
-          // 随机播放模式下，生成随机排序的播放列表，但保证被点击的歌曲处于第一首
-          const remaining = songs.filter(s => s.id !== startSong.id)
-          const shuffled = shuffleArray(remaining)
-          this.queue = [startSong, ...shuffled]
-          this.currentIndex = 0
-        } else {
-          this.queue = [...songs]
-          this.currentIndex = startIndex
-        }
-        this.play(startSong, false)
-      } else {
-        this.queue = []
-        this.currentIndex = -1
-      }
-    },
-
-    /**
-     * 添加到队列
-     */
-    addToQueue(song: Music) {
-      if (!this.originalQueue.find(s => s.id === song.id)) {
-        this.originalQueue.push(song)
-      }
-      if (!this.queue.find(s => s.id === song.id)) {
-        this.queue.push(song)
-      }
-    },
-
-    /**
-     * 下一首播放（插队播放）
-     */
-    insertPlayNext(song: Music) {
-      // 1. 如果队列为空
-      if (this.queue.length === 0) {
-        this.originalQueue = [song]
-        this.queue = [song]
-        this.currentIndex = 0
-        this.play(song, false)
-        return
-      }
-
-      // 2. 如果歌曲已经是当前播放曲目，不做动作
-      if (this.currentSong && this.currentSong.id === song.id) {
-        return
-      }
-
-      // 3. 处理活跃播放队列
-      const oldIndex = this.queue.findIndex(s => s.id === song.id)
-      if (oldIndex !== -1) {
-        // 从旧位置移除
-        this.queue.splice(oldIndex, 1)
-        // 如果旧位置在当前播放曲目之前，由于元素移除，currentIndex会向前移，需要递减 currentIndex 保持同步
-        if (oldIndex < this.currentIndex) {
-          this.currentIndex--
-        }
-      }
-      // 插入到当前播放索引的下一位
-      const targetIndex = this.currentIndex + 1
-      this.queue.splice(targetIndex, 0, song)
-
-      // 4. 处理原始队列
-      let currentOrigIndex = -1
-      if (this.currentSong) {
-        currentOrigIndex = this.originalQueue.findIndex(s => s.id === this.currentSong!.id)
-      }
-      
-      const oldOrigIndex = this.originalQueue.findIndex(s => s.id === song.id)
-      if (oldOrigIndex !== -1) {
-        this.originalQueue.splice(oldOrigIndex, 1)
-        if (oldOrigIndex < currentOrigIndex) {
-          currentOrigIndex--
-        }
-      }
-
-      const targetOrigIndex = currentOrigIndex !== -1 ? currentOrigIndex + 1 : this.originalQueue.length
-      this.originalQueue.splice(targetOrigIndex, 0, song)
-    },
-
-    /**
-     * 批量添加到队列
-     */
-    addToQueueBatch(songs: Music[]) {
-      for (const song of songs) {
-        if (!this.originalQueue.find(s => s.id === song.id)) {
-          this.originalQueue.push(song)
-        }
-        if (!this.queue.find(s => s.id === song.id)) {
-          this.queue.push(song)
-        }
-      }
-    },
-
-    /**
-     * 从队列中移除
-     */
-    removeFromQueue(songId: number) {
-      // 从 originalQueue 中移除
-      const origIndex = this.originalQueue.findIndex(s => s.id === songId)
-      if (origIndex !== -1) {
-        this.originalQueue.splice(origIndex, 1)
-      }
-
-      // 从 active queue 中移除
-      const index = this.queue.findIndex(s => s.id === songId)
-      if (index === -1) return
-
-      this.queue.splice(index, 1)
-
-      // 更新当前索引
-      if (index < this.currentIndex) {
-        this.currentIndex--
-      } else if (index === this.currentIndex) {
-        // 移除的是当前歌曲
-        if (this.queue.length === 0) {
-          this.currentSong = null
-          this.isPlaying = false
-          this.currentIndex = -1
-        } else if (index >= this.queue.length) {
-          this.currentIndex = this.queue.length - 1
-          this.currentSong = this.queue[this.currentIndex]
-        } else {
-          this.currentSong = this.queue[this.currentIndex]
-        }
-      }
-    },
-
-    /**
-     * 拖拽重新排序播放队列
-     */
-    reorderQueue(oldIndex: number, newIndex: number) {
-      if (
-        oldIndex < 0 ||
-        newIndex < 0 ||
-        oldIndex >= this.queue.length ||
-        newIndex >= this.queue.length ||
-        oldIndex === newIndex
-      ) {
-        return
-      }
-
-      const [moved] = this.queue.splice(oldIndex, 1)
-      if (!moved) return
-      this.queue.splice(newIndex, 0, moved)
-
-      if (this.currentIndex === oldIndex) {
-        this.currentIndex = newIndex
-      } else if (oldIndex < this.currentIndex && newIndex >= this.currentIndex) {
-        this.currentIndex--
-      } else if (oldIndex > this.currentIndex && newIndex <= this.currentIndex) {
-        this.currentIndex++
-      }
-
-      if (this.playMode !== 'random') {
-        this.originalQueue = [...this.queue]
-      }
-    },
-
-    /**
-     * 清空队列
-     */
-    clearQueue() {
-      this.queue = []
-      this.originalQueue = []
-      this.currentSong = null
-      this.currentIndex = -1
-      this.isPlaying = false
-      this.currentTime = 0
-      this.playHistory = []
-    },
-
-    /**
-     * 设置播放进度
-     */
-    setCurrentTime(time: number) {
-      this.currentTime = time
-    },
-
-    /**
-     * 设置总时长
-     */
-    setDuration(duration: number) {
-      this.duration = duration
-    },
-
-    /**
-     * 设置音量
-     */
-    setVolume(volume: number) {
-      this.volume = Math.max(0, Math.min(1, volume))
-      if (this.volume > 0) {
-        this.isMuted = false
-      }
-    },
-
-    /**
-     * 切换静音
-     */
-    toggleMute() {
-      this.isMuted = !this.isMuted
-    },
-
-    /**
-     * 音量增大（蓝牙耳机/媒体键控制）
-     */
-    volumeUp(step = 0.05) {
-      this.setVolume(Math.min(1, this.volume + step))
-    },
-
-    /**
-     * 音量减小（蓝牙耳机/媒体键控制）
-     */
-    volumeDown(step = 0.05) {
-      this.setVolume(Math.max(0, this.volume - step))
-    },
-
-    /**
-     * 切换播放模式
-     */
-    togglePlayMode() {
-      const modes: PlayMode[] = ['sequence', 'loop', 'single', 'random']
-      const currentIndex = modes.indexOf(this.playMode)
-      const nextMode = modes[(currentIndex + 1) % modes.length]
-      this.setPlayMode(nextMode)
-    },
-
-    /**
-     * 设置播放模式
-     */
-    setPlayMode(mode: PlayMode) {
-      const oldMode = this.playMode
-      this.playMode = mode
-
-      if (mode === 'random' && oldMode !== 'random') {
-        // 进入随机播放模式：打乱当前队列
-        if (this.originalQueue.length === 0 && this.queue.length > 0) {
-          this.originalQueue = [...this.queue]
-        }
-        if (this.queue.length > 0) {
-          const current = this.currentSong
-          if (current) {
-            const remaining = this.queue.filter(s => s.id !== current.id)
-            const shuffled = shuffleArray(remaining)
-            this.queue = [current, ...shuffled]
-            this.currentIndex = 0
-          } else {
-            this.queue = shuffleArray(this.queue)
-            this.currentIndex = 0
-          }
-        }
-      } else if (oldMode === 'random' && mode !== 'random') {
-        // 退出随机播放模式：恢复原始队列
-        if (this.originalQueue.length > 0) {
-          const current = this.currentSong
-          this.queue = [...this.originalQueue]
-          if (current) {
-            const index = this.queue.findIndex(s => s.id === current.id)
-            if (index !== -1) {
-              this.currentIndex = index
-            } else {
-              this.currentIndex = 0
-            }
-          }
-        }
-      }
-    },
-
-    /**
-     * 切换歌词显示
-     */
-    toggleLyrics() {
-      // 打开歌词时关闭队列
-      if (!this.showLyrics) {
-        this.showQueue = false
-      }
-      this.showLyrics = !this.showLyrics
-    },
-
-    /**
-     * 切换播放队列侧边栏显示
-     */
-    toggleQueue() {
-      // 打开队列时关闭歌词
-      if (!this.showQueue) {
-        this.showLyrics = false
-      }
-      this.showQueue = !this.showQueue
-    },
-
-    /**
-     * 更新歌曲的收藏状态
-     */
-    updateSongFavorite(musicId: number, isFavorite: boolean) {
-      // 1. 更新当前歌曲
-      if (this.currentSong && this.currentSong.id === musicId) {
-        this.currentSong = {
-          ...this.currentSong,
-          is_favorite: isFavorite ? 1 : 0
-        }
-      }
-
-      // 2. 更新队列中的歌曲
-      const index = this.queue.findIndex(s => s.id === musicId)
-      if (index !== -1) {
-        // 创建新对象以触发响应式更新
-        const newSong = { ...this.queue[index], is_favorite: isFavorite ? 1 : 0 }
-        this.queue.splice(index, 1, newSong)
-      }
-    },
-
-    /**
-     * 更新当前歌曲的收藏状态 (Deprecated: use updateSongFavorite instead)
-     */
-    updateCurrentSongFavorite(isFavorite: boolean) {
-      if (this.currentSong) {
-        this.updateSongFavorite(this.currentSong.id, isFavorite)
-      }
-    },
-
-    /**
-     * 记录播放并刷新最近播放列表（内部辅助方法）
-     */
-    _recordPlay(musicId: number) {
-      window.electron?.music?.incrementPlayCount(musicId).then(() => {
-        // 延迟导入避免循环依赖
-        import('./library.store').then(({ useLibraryStore }) => {
-          const libraryStore = useLibraryStore()
-          libraryStore.refreshRecentlyPlayed()
-        })
-      })
-    },
-
-    /**
-     * 保存播放状态
-     */
-    savePlaybackStatus() {
-      // 限制保存的队列长度，防止 localStorage 溢出
-      const queueToSave = this.queue.length > 1000 ? this.queue.slice(0, 1000) : this.queue
-      const originalQueueToSave = this.originalQueue.length > 1000 ? this.originalQueue.slice(0, 1000) : this.originalQueue
-
-      const status = {
-        queue: queueToSave,
-        originalQueue: originalQueueToSave,
-        currentIndex: this.currentIndex,
-        currentTime: this.currentTime,
-        playMode: this.playMode,
-        volume: this.volume,
-        isMuted: this.isMuted
-      }
-      try {
-        localStorage.setItem('player_status', JSON.stringify(status))
-        console.log('[Player] Saved playback status:', {
-          queueLength: queueToSave.length,
-          originalQueueLength: originalQueueToSave.length,
-          currentIndex: this.currentIndex,
-          currentTime: this.currentTime,
-          playMode: this.playMode,
-          volume: this.volume,
-          isMuted: this.isMuted
-        })
-      } catch (e) {
-        console.error('[Player] Failed to save playback status', e)
-      }
-    },
-
-    /**
-     * 恢复播放状态
-     */
-    async restorePlaybackStatus() {
-      const statusStr = localStorage.getItem('player_status')
-      console.log('[Player] Attempting to restore playback status, found:', !!statusStr)
-
-      // 获取 libraryStore 来访问最近播放
-      const { useLibraryStore } = await import('./library.store')
-      const libraryStore = useLibraryStore()
-
-      if (!statusStr) {
-        // 没有保存的状态，尝试使用最近播放的第一首歌
-        if (libraryStore.recentlyPlayed.length > 0) {
-          const recentSong = libraryStore.recentlyPlayed[0]
-          this.currentSong = recentSong
-          this.queue = [recentSong]
-          this.originalQueue = [recentSong]
-          this.currentIndex = 0
-          this.currentTime = 0
-          console.log('[Player] No saved status, using most recent song:', recentSong.title)
-        }
-        return
-      }
-
-      try {
-        const status = JSON.parse(statusStr)
-        console.log('[Player] Parsed status:', {
-          queueLength: status.queue?.length,
-          originalQueueLength: status.originalQueue?.length,
-          currentIndex: status.currentIndex,
-          currentTime: status.currentTime,
-          playMode: status.playMode,
-          volume: status.volume,
-          isMuted: status.isMuted
-        })
-
-        if (status.playMode) {
-          this.playMode = status.playMode
-        }
-
-        // 恢复音量设置
-        if (typeof status.volume === 'number') {
-          this.volume = status.volume
-        }
-        if (typeof status.isMuted === 'boolean') {
-          this.isMuted = status.isMuted
-        }
-
-        if (status.queue && Array.isArray(status.queue) && status.queue.length > 0) {
-          // 使用 file_path 匹配歌曲，比 ID 更可靠（ID 可能在重置数据库后改变）
-          // 同时使用库中的最新数据替换保存的数据（确保元数据最新）
-          const libraryMap = new Map<string, Music>()
-          for (const song of libraryStore.allMusic) {
-            libraryMap.set(song.file_path, song)
-          }
-
-          const queue = status.queue as Music[]
-          const validQueue: Music[] = []
-
-          for (const savedSong of queue) {
-            const librarySong = libraryMap.get(savedSong.file_path)
-            if (librarySong) {
-              validQueue.push(librarySong)
-            }
-          }
-
-          // 恢复 originalQueue
-          const originalQueue = (status.originalQueue || status.queue) as Music[]
-          const validOriginalQueue: Music[] = []
-          for (const savedSong of originalQueue) {
-            const librarySong = libraryMap.get(savedSong.file_path)
-            if (librarySong) {
-              validOriginalQueue.push(librarySong)
-            }
-          }
-
-          if (validQueue.length > 0) {
-            this.queue = validQueue
-            this.originalQueue = validOriginalQueue.length > 0 ? validOriginalQueue : [...validQueue]
-
-            // 尝试恢复当前播放位置
-            let newIndex = 0
-            const savedCurrentSong = queue[status.currentIndex]
-
-            // 如果原来的当前歌曲还在有效队列中
-            if (savedCurrentSong) {
-              // 通过路径查找新位置
-              const foundIndex = validQueue.findIndex(s => s.file_path === savedCurrentSong.file_path)
-
-              if (foundIndex !== -1) {
-                newIndex = foundIndex
-                this.currentSong = validQueue[newIndex]
-
-                // 恢复进度
-                if (typeof status.currentTime === 'number') {
-                  this.currentTime = status.currentTime
-                }
-              } else {
-                // 原来的歌曲不在了，重置为第一首
-                this.currentSong = validQueue[0]
-                this.currentTime = 0
-                console.log('[Player] Saved current song no longer exists in library, resetting to start')
-              }
-            } else {
-              // 索引无效，重置
-              this.currentSong = validQueue[0]
-              this.currentTime = 0
-            }
-
-            this.currentIndex = newIndex
-
-            console.log('[Player] Restored playback status successfully:', {
-              currentSong: this.currentSong?.title,
-              currentTime: this.currentTime,
-              queueLength: this.queue.length,
-              originalQueueLength: this.originalQueue.length
-            })
-            return
-          } else {
-            console.log('[Player] No valid songs found in saved queue (matched by path)')
-          }
-        }
-
-        // 保存的状态无效，回退到最近播放
-        if (libraryStore.recentlyPlayed.length > 0) {
-          const recentSong = libraryStore.recentlyPlayed[0]
-          this.currentSong = recentSong
-          this.queue = [recentSong]
-          this.originalQueue = [recentSong]
-          this.currentIndex = 0
-          this.currentTime = 0
-          console.log('[Player] Falling back to most recent song:', recentSong.title)
-        }
-      } catch (e) {
-        console.error('[Player] Failed to restore playback status', e)
-
-        // 出错时也尝试使用最近播放
-        if (libraryStore.recentlyPlayed.length > 0) {
-          const recentSong = libraryStore.recentlyPlayed[0]
-          this.currentSong = recentSong
-          this.queue = [recentSong]
-          this.originalQueue = [recentSong]
-          this.currentIndex = 0
-          this.currentTime = 0
-        }
-      }
-    },
-
-    /**
-     * 进入低内存模式
-     * 保留播放队列以支持上一曲/下一曲功能
-     * 只设置标志位，不清空核心播放数据
-     */
-    enterLowMemoryMode() {
-      if (this.isLowMemoryMode) return
-
-      console.log('[Player] Entering low memory mode...')
-      console.log(`[Player] Queue preserved: ${this.queue.length} songs, history: ${this.playHistory.length}`)
-
-      // 不再备份和清空队列 - 队列是核心播放功能，必须保持完整
-      // 以支持托盘模式下的上一曲/下一曲功能
-      this.isLowMemoryMode = true
-      console.log('[Player] Low memory mode enabled - queue preserved for tray controls')
-    },
-
-    /**
-     * 退出低内存模式
-     * 由于队列未被清空，无需恢复
-     */
-    exitLowMemoryMode() {
-      if (!this.isLowMemoryMode) return
-
-      console.log('[Player] Exiting low memory mode...')
-      console.log(`[Player] Queue status: ${this.queue.length} songs`)
-
-      // 队列从未被清空，无需恢复
-      this.isLowMemoryMode = false
-      console.log('[Player] Low memory mode disabled')
+      localStorage.removeItem(STORAGE_LEGACY_KEY)
+      applyFallbackRecentSong(libraryStore.recentlyPlayed)
+    } catch (e) {
+      console.error('[Player] Failed to restore playback status', e)
+      applyFallbackRecentSong(libraryStore.recentlyPlayed)
     }
+  }
+
+  function enterLowMemoryMode() {
+    if (isLowMemoryMode.value) return
+    console.log('[Player] Entering low memory mode - queue preserved for tray controls')
+    isLowMemoryMode.value = true
+  }
+
+  function exitLowMemoryMode() {
+    if (!isLowMemoryMode.value) return
+    console.log('[Player] Exiting low memory mode')
+    isLowMemoryMode.value = false
+  }
+
+  return {
+    currentSong,
+    isPlaying,
+    currentTime,
+    duration,
+    volume,
+    isMuted,
+    playMode,
+    queue,
+    originalQueue,
+    currentIndex,
+    playHistory,
+    showLyrics,
+    showQueue,
+    isLowMemoryMode,
+    queueVersion,
+
+    progress,
+    hasPrevious,
+    hasNext,
+    queueLength,
+    totalQueueDuration,
+    isFavorite,
+
+    play,
+    playNow,
+    togglePlay,
+    pause,
+    resume,
+    stop,
+    previous,
+    next,
+    setQueue,
+    addToQueue,
+    insertPlayNext,
+    addToQueueBatch,
+    removeFromQueue,
+    reorderQueue,
+    clearQueue,
+    setCurrentTime,
+    setDuration,
+    setVolume,
+    toggleMute,
+    volumeUp,
+    volumeDown,
+    togglePlayMode,
+    setPlayMode,
+    toggleLyrics,
+    toggleQueue,
+    updateSongFavorite,
+    updateCurrentSongFavorite,
+    saveQueueSnapshot,
+    saveProgressSnapshot,
+    savePlaybackStatus,
+    restorePlaybackStatus,
+    enterLowMemoryMode,
+    exitLowMemoryMode
   }
 })

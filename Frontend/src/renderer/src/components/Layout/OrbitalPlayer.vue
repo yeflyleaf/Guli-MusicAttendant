@@ -80,7 +80,10 @@
       </svg>
 
       <!-- 弧形卫星控制翼（8 颗环绕按键） -->
-      <div class="orbital-satellites" :class="{ interactive: isExpanded }">
+      <div
+        class="orbital-satellites"
+        :class="{ interactive: satellitesInteractive, settled: satellitesSettled }"
+      >
         <!-- -148° 播放模式 -->
         <el-tooltip :content="playModeText" placement="top" :show-after="260">
           <button
@@ -147,11 +150,13 @@
           placement="top"
           :width="68"
           :offset="12"
+          :show-after="220"
           :hide-after="220"
+          :disabled="!isExpanded || isDraggingIsland"
           popper-class="orbital-volume-popper"
           :popper-style="volumePopperStyle"
-          @show="handleVolumePopoverShow"
-          @hide="handleVolumePopoverHide"
+          @before-enter="handleVolumePopoverShow"
+          @after-leave="handleVolumePopoverHide"
         >
           <template #reference>
             <button
@@ -364,7 +369,6 @@
     <!-- 唱盘下方悬浮铭牌（曲名 / 歌手 / 图钉锁定 / 归位） -->
     <div
       class="orbital-crest craft-surface"
-      v-tooltip="$t('player.orbitalDragHint')"
       @pointerdown.stop="handleIslandPointerDown"
       @dblclick.stop="resetCustomPosition"
     >
@@ -376,6 +380,7 @@
       <button
         type="button"
         class="crest-track-btn"
+        v-tooltip="$t('player.orbitalDragHint')"
         @click.stop="handleCrestTrackClick"
       >
         <span class="crest-title truncate" dir="auto">
@@ -386,46 +391,36 @@
         </span>
       </button>
 
-      <div class="crest-tools">
-        <el-tooltip
+      <div class="crest-tools" @dblclick.stop>
+        <button
           v-if="hasCustomPos"
-          :content="$t('player.orbitalResetPos')"
-          placement="top"
-          :show-after="220"
+          type="button"
+          class="crest-tool-btn"
+          v-tooltip="$t('player.orbitalResetPos')"
+          :aria-label="$t('player.orbitalResetPos')"
+          @click.stop="resetCustomPosition"
         >
-          <button
-            type="button"
-            class="crest-tool-btn"
-            :aria-label="$t('player.orbitalResetPos')"
-            @click.stop="resetCustomPosition"
-          >
-            <el-icon><Aim /></el-icon>
-          </button>
-        </el-tooltip>
+          <el-icon><Aim /></el-icon>
+        </button>
 
-        <el-tooltip
-          :content="isPinned ? $t('player.orbitalUnpin') : $t('player.orbitalPin')"
-          placement="top"
-          :show-after="220"
+        <button
+          type="button"
+          class="crest-tool-btn"
+          :class="{ active: isPinned }"
+          v-tooltip="isPinned ? $t('player.orbitalUnpin') : $t('player.orbitalPin')"
+          :aria-label="isPinned ? $t('player.orbitalUnpin') : $t('player.orbitalPin')"
+          @click.stop="togglePin"
         >
-          <button
-            type="button"
-            class="crest-tool-btn"
-            :class="{ active: isPinned }"
-            :aria-label="isPinned ? $t('player.orbitalUnpin') : $t('player.orbitalPin')"
-            @click.stop="togglePin"
-          >
-            <svg viewBox="0 0 16 16" fill="none" class="pin-svg" aria-hidden="true">
-              <path
-                d="M5.5 2.5H10.5L9.8 6.8L12 9V10.2H8.5V14L8 14.6L7.5 14V10.2H4V9L6.2 6.8L5.5 2.5Z"
-                :fill="isPinned ? 'currentColor' : 'none'"
-                stroke="currentColor"
-                stroke-width="1.25"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </button>
-        </el-tooltip>
+          <svg viewBox="0 0 16 16" fill="none" class="pin-svg" aria-hidden="true">
+            <path
+              d="M5.5 2.5H10.5L9.8 6.8L12 9V10.2H8.5V14L8 14.6L7.5 14V10.2H4V9L6.2 6.8L5.5 2.5Z"
+              :fill="isPinned ? 'currentColor' : 'none'"
+              stroke="currentColor"
+              stroke-width="1.25"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
       </div>
     </div>
   </aside>
@@ -499,6 +494,7 @@ const coverUrl = computed(() => {
 const isHovered = ref(false)
 const isPinned = ref(false)
 const volumePopoverOpen = ref(false)
+const isScrubbing = ref(false)
 let hoverLeaveTimer: number | null = null
 
 try {
@@ -509,6 +505,39 @@ try {
 
 const isExpanded = computed(() => {
   return isHovered.value || isPinned.value || volumePopoverOpen.value || isScrubbing.value
+})
+
+const satellitesInteractive = ref(isExpanded.value)
+const satellitesSettled = ref(isExpanded.value)
+let satellitesInteractiveTimer: number | null = null
+let satellitesSettledTimer: number | null = null
+
+const clearSatelliteTimers = () => {
+  if (satellitesInteractiveTimer !== null) {
+    clearTimeout(satellitesInteractiveTimer)
+    satellitesInteractiveTimer = null
+  }
+  if (satellitesSettledTimer !== null) {
+    clearTimeout(satellitesSettledTimer)
+    satellitesSettledTimer = null
+  }
+}
+
+watch(isExpanded, (expanded) => {
+  clearSatelliteTimers()
+  if (expanded) {
+    satellitesInteractiveTimer = window.setTimeout(() => {
+      satellitesInteractive.value = true
+      satellitesInteractiveTimer = null
+    }, 220)
+    satellitesSettledTimer = window.setTimeout(() => {
+      satellitesSettled.value = true
+      satellitesSettledTimer = null
+    }, 540)
+  } else {
+    satellitesInteractive.value = false
+    satellitesSettled.value = false
+  }
 })
 
 const handleMouseEnter = () => {
@@ -644,7 +673,7 @@ const resetCustomPosition = () => {
 const handleIslandPointerDown = (event: PointerEvent) => {
   if (event.button !== 0) return
   const target = event.target as HTMLElement | null
-  if (target?.closest('.orbital-satellite, .scrub-ring-hit, .crest-tool-btn, .el-popover')) {
+  if (target?.closest('.orbital-satellite, .scrub-ring-hit, .crest-tools, .crest-tool-btn, .el-popover')) {
     return
   }
 
@@ -675,6 +704,7 @@ const handleIslandPointerMove = (event: PointerEvent) => {
   if (!isDraggingIsland.value && Math.hypot(dx, dy) > 6) {
     isDraggingIsland.value = true
     suppressNextDiscClick = true
+    volumePopoverOpen.value = false
   }
 
   if (isDraggingIsland.value) {
@@ -709,7 +739,6 @@ const handleViewportClamp = () => {
 
 // ==================== 360° 圆形进度环交互 ====================
 const ringSvgRef = ref<SVGSVGElement | null>(null)
-const isScrubbing = ref(false)
 const isHoveringRing = ref(false)
 const scrubPercent = ref(0)
 const hoverPercent = ref(0)
@@ -831,10 +860,7 @@ const toggleLyrics = () => {
 
 const handleToggleFavorite = async () => {
   if (!playerStore.currentSong) return
-  const success = await libraryStore.toggleFavorite(playerStore.currentSong.id)
-  if (success) {
-    playerStore.updateCurrentSongFavorite(!playerStore.isFavorite)
-  }
+  await libraryStore.toggleFavorite(playerStore.currentSong.id)
 }
 
 const isVolumeMuted = computed(() => playerStore.isMuted || playerStore.volume === 0)
@@ -1154,6 +1180,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopVisualizer()
+  clearSatelliteTimers()
   if (hoverLeaveTimer !== null) {
     clearTimeout(hoverLeaveTimer)
     hoverLeaveTimer = null
@@ -1316,8 +1343,8 @@ onUnmounted(() => {
     0 0 0 1px rgba(255, 255, 255, 0.08) inset;
   transform: translate(calc(-50% + var(--sat-x) * 0.42), calc(-50% + var(--sat-y) * 0.42)) scale(0.45);
   transition:
-    transform 0.38s cubic-bezier(0.22, 1.28, 0.36, 1) var(--sat-delay, 0ms),
-    opacity 0.24s ease var(--sat-delay, 0ms),
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
     color 0.18s ease,
     border-color 0.18s ease,
     background 0.18s ease,
@@ -1343,18 +1370,39 @@ onUnmounted(() => {
 
   .orbital-player-anchor.expanded & {
     opacity: 1;
-    pointer-events: auto;
     transform: translate(calc(-50% + var(--sat-x)), calc(-50% + var(--sat-y))) scale(1);
+    transition:
+      transform 0.38s cubic-bezier(0.22, 1.28, 0.36, 1) var(--sat-delay, 0ms),
+      opacity 0.24s ease var(--sat-delay, 0ms),
+      color 0.18s ease,
+      border-color 0.18s ease,
+      background 0.18s ease,
+      box-shadow 0.18s ease;
+  }
 
-    &:hover:not(:disabled) {
-      color: #ffffff;
-      background: var(--orbital-gradient);
-      border-color: rgba(255, 255, 255, 0.45);
-      box-shadow:
-        0 8px 22px -2px rgba(var(--orbital-primary-rgb), 0.68),
-        0 0 0 1px rgba(255, 255, 255, 0.24) inset;
-      transform: translate(calc(-50% + var(--sat-x)), calc(-50% + var(--sat-y))) scale(1.14);
-    }
+  .orbital-satellites.interactive & {
+    pointer-events: auto;
+  }
+
+  .orbital-satellites.settled & {
+    transition:
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      color 0.18s ease,
+      border-color 0.18s ease,
+      background 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+
+  .orbital-satellites.interactive &:hover:not(:disabled) {
+    color: #ffffff;
+    background: var(--orbital-gradient);
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow:
+      0 8px 22px -2px rgba(var(--orbital-primary-rgb), 0.68),
+      0 0 0 1px rgba(255, 255, 255, 0.24) inset;
+    transform: translate(calc(-50% + var(--sat-x)), calc(-50% + var(--sat-y))) scale(1.14);
+    transition-delay: 0ms;
   }
 
   &.active {
@@ -1453,7 +1501,6 @@ onUnmounted(() => {
   justify-content: center;
   pointer-events: auto;
   cursor: pointer;
-  z-index: 2;
 
   .micro-tonearm {
     position: absolute;
@@ -1465,7 +1512,7 @@ onUnmounted(() => {
     background: linear-gradient(90deg, var(--orbital-primary), #f8fafc);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
     transform-origin: right center;
-    transform: rotate(-36deg);
+    transform: rotate(-116deg);
     z-index: 5;
     pointer-events: none;
     transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease;
@@ -1497,12 +1544,13 @@ onUnmounted(() => {
     }
 
     &.active {
-      transform: rotate(-14deg);
+      transform: rotate(-36deg);
     }
   }
 
   .vinyl-platter {
     position: relative;
+    z-index: 2;
     width: 102px;
     height: 102px;
     border-radius: 50%;

@@ -18,6 +18,21 @@ const PLACEHOLDER_LYRIC_PATTERNS: readonly RegExp[] = [
   /^instrumental$/i
 ]
 
+const MAX_LYRICS_CACHE = 24
+const parsedLyricsCache = new Map<string, LyricLine[]>()
+
+function setCachedLyrics(path: string, lines: LyricLine[]): void {
+  if (parsedLyricsCache.has(path)) {
+    parsedLyricsCache.delete(path)
+  } else if (parsedLyricsCache.size >= MAX_LYRICS_CACHE) {
+    const oldestKey = parsedLyricsCache.keys().next().value
+    if (typeof oldestKey === 'string') {
+      parsedLyricsCache.delete(oldestKey)
+    }
+  }
+  parsedLyricsCache.set(path, lines)
+}
+
 export function isPlaceholderLyricLine(text: string): boolean {
   const trimmed = text.trim()
   if (!trimmed) return true
@@ -25,7 +40,7 @@ export function isPlaceholderLyricLine(text: string): boolean {
 }
 
 /**
- * 同步歌词加载、占位水印过滤与当前高亮行定位 Hook
+ * 同步歌词加载（带 LRU 缓存）、占位水印过滤与二分定位当前高亮行 Hook
  */
 export function useSyncedLyrics(getCurrentTime?: () => number) {
   const playerStore = usePlayerStore()
@@ -45,12 +60,22 @@ export function useSyncedLyrics(getCurrentTime?: () => number) {
         return
       }
 
+      const cached = parsedLyricsCache.get(lyricsPath)
+      if (cached) {
+        setCachedLyrics(lyricsPath, cached)
+        lyrics.value = cached
+        isLoadingLyrics.value = false
+        return
+      }
+
       isLoadingLyrics.value = true
       try {
         const content = await window.electron?.dialog?.readFile?.(lyricsPath)
         if (seq !== loadSeq) return
         if (content) {
-          lyrics.value = parseLrc(content)
+          const parsed = parseLrc(content)
+          setCachedLyrics(lyricsPath, parsed)
+          lyrics.value = parsed
         }
       } catch (error) {
         if (seq === loadSeq) {
@@ -78,17 +103,23 @@ export function useSyncedLyrics(getCurrentTime?: () => number) {
 
   const currentLineIndex = computed(() => {
     const list = effectiveLyrics.value
-    if (list.length === 0) return -1
+    const len = list.length
+    if (len === 0) return -1
     const current = getCurrentTime ? getCurrentTime() : playerStore.currentTime
-    let idx = -1
-    for (let i = 0; i < list.length; i++) {
-      if (current >= list[i].time) {
-        idx = i
+    // 二分查找最后一个 time <= current 的歌词行
+    let low = 0
+    let high = len - 1
+    let result = 0
+    while (low <= high) {
+      const mid = (low + high) >> 1
+      if (list[mid].time <= current) {
+        result = mid
+        low = mid + 1
       } else {
-        break
+        high = mid - 1
       }
     }
-    return idx === -1 ? 0 : idx
+    return result
   })
 
   const prevLine = computed<LyricLine | null>(() => {

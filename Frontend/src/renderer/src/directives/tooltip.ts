@@ -172,12 +172,16 @@ function positionTooltip(target: HTMLElement, cfg: NormalizedTooltip): void {
 }
 
 function findTooltipTarget(node: EventTarget | null): HTMLElement | null {
-  let cur = node instanceof Element ? node : null
+  let cur: Element | null =
+    node instanceof Element ? node : node instanceof Node ? node.parentElement : null
   while (cur && cur !== document.body && cur !== document.documentElement) {
     if (cur instanceof HTMLElement) {
       const cfg = registry.get(cur)
       if (cfg && !cfg.disabled && cfg.content) {
         return cur
+      }
+      if (cur.classList.contains('el-tooltip__trigger')) {
+        return null
       }
     }
     cur = cur.parentElement
@@ -193,7 +197,12 @@ function attachGlobalListeners(): void {
     'pointerover',
     (e: PointerEvent) => {
       const target = findTooltipTarget(e.target)
-      if (!target) return
+      if (!target) {
+        if (activeTarget !== null) {
+          hideTooltip()
+        }
+        return
+      }
       if (target === activeTarget && tipEl?.classList.contains('is-visible')) return
 
       const cfg = registry.get(target)
@@ -224,9 +233,7 @@ function attachGlobalListeners(): void {
     'pointerout',
     (e: PointerEvent) => {
       if (!activeTarget) return
-      const related = e.relatedTarget
-      if (related instanceof Node && activeTarget.contains(related)) return
-      const nextTarget = findTooltipTarget(related)
+      const nextTarget = findTooltipTarget(e.relatedTarget)
       if (nextTarget === activeTarget) return
       hideTooltip()
     },

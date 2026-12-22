@@ -251,6 +251,7 @@ import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import type { LyricsStageStyle } from '@/types/settings'
 import { formatAlbum, formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
+import { getLocalImageUrl } from '@/utils/media-url'
 import { parseLrc, type LyricLine } from '@/utils/lrc-parser'
 import {
   ArrowDown,
@@ -291,11 +292,7 @@ const isStudioTheme = computed(() => ['dark', 'light'].includes(settingsStore.th
 const showBlurBackground = computed(() => isStudioTheme.value)
 
 const coverUrl = computed(() => {
-  const path = playerStore.currentSong?.cover_path
-  if (path && path.length > 5) {
-    return `local-image://${path.replace(/\\\\/g, '/')}`
-  }
-  return ''
+  return getLocalImageUrl(playerStore.currentSong?.cover_path) || ''
 })
 
 const hasTranslation = computed(() => lyrics.value.some((line) => Boolean(line.translation)))
@@ -335,11 +332,8 @@ const handleToggleFavorite = async () => {
   if (!playerStore.currentSong) return
   const wasFavorite = playerStore.isFavorite
   const success = await libraryStore.toggleFavorite(playerStore.currentSong.id)
-  if (success) {
-    playerStore.updateCurrentSongFavorite(!wasFavorite)
-    if (!wasFavorite) {
-      triggerStarBurst()
-    }
+  if (success && !wasFavorite) {
+    triggerStarBurst()
   }
 }
 

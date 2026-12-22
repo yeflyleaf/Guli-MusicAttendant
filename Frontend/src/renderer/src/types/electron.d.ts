@@ -11,10 +11,12 @@ declare global {
       music: {
         getAll: (params?: MusicQueryParams) => Promise<Music[]>
         getById: (id: number) => Promise<Music | null>
+        getByIds: (ids: number[]) => Promise<Music[]>
         getByPath: (filePath: string) => Promise<Music | null>
         delete: (id: number) => Promise<boolean>
         deleteBatch: (ids: number[]) => Promise<number>
         toggleFavorite: (id: number) => Promise<boolean>
+        setFavoriteBatch: (ids: number[], isFavorite: boolean) => Promise<number>
         incrementPlayCount: (id: number) => Promise<boolean>
         getCount: () => Promise<number>
         getFavorites: () => Promise<Music[]>
@@ -41,9 +43,11 @@ declare global {
         addMusic: (playlistId: number, musicId: number) => Promise<boolean>
         addMusicBatch: (playlistId: number, musicIds: number[]) => Promise<number>
         removeMusic: (playlistId: number, musicId: number) => Promise<boolean>
+        removeMusicBatch: (playlistId: number, musicIds: number[]) => Promise<number>
         clear: (playlistId: number) => Promise<number>
         updateOrder: (playlistId: number, musicIds: number[]) => Promise<boolean>
         hasMusic: (playlistId: number, musicId: number) => Promise<boolean>
+        getMusicPlaylistIds: (musicId: number) => Promise<number[]>
       }
 
       // 对话框相关

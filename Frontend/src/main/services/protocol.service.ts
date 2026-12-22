@@ -2,10 +2,9 @@
  * 自定义协议服务
  * 用于安全地访问本地音频文件
  */
-import { net, protocol } from 'electron'
-import { createReadStream, existsSync, statSync } from 'fs'
+import { protocol } from 'electron'
+import { createReadStream, promises as fsPromises, type Stats } from 'fs'
 import path from 'path'
-import { pathToFileURL } from 'url'
 
 // 支持的音频文件扩展名
 const AUDIO_EXTENSIONS = ['.mp3', '.flac', '.wav', '.aac', '.ogg', '.m4a', '.wma', '.ape']
@@ -98,14 +97,17 @@ export function setupProtocolHandlers(): void {
         return new Response('Unsupported audio format', { status: 415 })
       }
 
-      // 验证文件是否存在
-      if (!existsSync(filePath)) {
-        console.error('[Protocol] File not found:', filePath)
-        return new Response('File not found', { status: 404 })
+      // 异步获取文件状态（避免阻塞主进程）
+      let stat: Stats
+      try {
+        stat = await fsPromises.stat(filePath)
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+          console.error('[Protocol] File not found:', filePath)
+          return new Response('File not found', { status: 404 })
+        }
+        throw err
       }
-
-      // 获取文件大小
-      const stat = statSync(filePath)
       const fileSize = stat.size
 
       // 检查是否有 Range 请求头
@@ -185,13 +187,24 @@ export function setupProtocolHandlers(): void {
         return new Response('Unsupported image format', { status: 415 })
       }
 
-      if (!existsSync(filePath)) {
-        console.error('[Protocol] Image file not found:', filePath)
-        return new Response('File not found', { status: 404 })
+      let buffer: Buffer
+      try {
+        buffer = await fsPromises.readFile(filePath)
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+          console.error('[Protocol] Image file not found:', filePath)
+          return new Response('File not found', { status: 404 })
+        }
+        throw err
       }
 
-      const fileUrl = pathToFileURL(filePath).href
-      return net.fetch(fileUrl)
+      return new Response(new Uint8Array(buffer), {
+        status: 200,
+        headers: {
+          'Content-Type': getMimeType(ext),
+          'Cache-Control': 'public, max-age=31536000, immutable'
+        }
+      })
     } catch (error) {
       console.error('[Protocol] Failed to load image file:', error)
       return new Response('Internal error', { status: 500 })

@@ -5,7 +5,7 @@
       <div
         v-if="firstSongCover"
         class="hero-backdrop"
-        :style="{ backgroundImage: `url('local-image://${firstSongCover.replace(/\\\\/g, '/')}')` }"
+        :style="{ backgroundImage: `url('${firstSongCover}')` }"
       ></div>
       <div class="hero-scrim"></div>
 
@@ -16,11 +16,7 @@
             <span class="disc-center"></span>
           </div>
           <div class="playlist-cover">
-            <img
-              v-if="firstSongCover"
-              :src="`local-image://${firstSongCover.replace(/\\\\/g, '/')}`"
-              alt=""
-            />
+            <img v-if="firstSongCover" :src="firstSongCover" alt="" decoding="async" />
             <el-icon v-else><Tickets /></el-icon>
           </div>
         </div>
@@ -73,105 +69,107 @@
 
     <!-- 歌曲列表 -->
     <div v-if="songs.length > 0" ref="scrollContainer" class="songs-list">
-      <div ref="sortableList" class="sortable-container">
+      <div
+        class="virtual-scroll-spacer"
+        :style="{ height: `${virtualList.totalHeight.value}px` }"
+      >
         <div
-          v-for="(song, index) in visibleSongs"
-          :key="song.id"
-          :data-id="song.id"
-          class="list-item"
-          :class="{
-            active: playerStore.currentSong?.id === song.id,
-            selected: selectedIds.has(song.id),
-            'is-draggable': isEditMode,
-            invalid: libraryStore.invalidMusicIds.has(song.id),
-            missing: libraryStore.missingFileIds.has(song.id)
-          }"
-          @dblclick="handlePlay(index)"
+          ref="sortableList"
+          class="virtual-scroll-slice sortable-container"
+          :style="{ transform: `translateY(${virtualList.offsetY.value}px)` }"
         >
-          <span v-if="isEditMode" class="col-drag">
-            <el-icon class="drag-handle"><Menu /></el-icon>
-          </span>
-
-          <span class="col-index" dir="ltr">
-            <el-checkbox
-              v-if="isEditMode"
-              :model-value="selectedIds.has(song.id)"
-              @change="(checked: boolean) => handleSelect(song.id, checked)"
-              @click.stop
-            />
-            <span class="index-num" v-show="!isEditMode || !selectedIds.has(song.id)">
-              {{ index + 1 }}
+          <div
+            v-for="entry in virtualList.visibleItems.value"
+            :key="entry.item.id"
+            :data-id="entry.item.id"
+            class="list-item"
+            :class="{
+              active: playerStore.currentSong?.id === entry.item.id,
+              selected: selectedIds.has(entry.item.id),
+              'is-draggable': isEditMode,
+              invalid: libraryStore.invalidMusicIds.has(entry.item.id),
+              missing: libraryStore.missingFileIds.has(entry.item.id)
+            }"
+            @dblclick="handlePlay(entry.index)"
+          >
+            <span v-if="isEditMode" class="col-drag">
+              <el-icon class="drag-handle"><Menu /></el-icon>
             </span>
-          </span>
 
-          <div class="col-title">
-            <div class="song-cover-small" @click.stop="handlePlay(index)">
-              <img
-                v-if="song.cover_path && song.cover_path.length > 5"
-                :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`"
-                alt=""
+            <span class="col-index" dir="ltr">
+              <el-checkbox
+                v-if="isEditMode"
+                :model-value="selectedIds.has(entry.item.id)"
+                @change="(checked: boolean) => handleSelect(entry.item.id, checked)"
+                @click.stop
               />
-              <el-icon v-else><Headset /></el-icon>
-              <span class="cover-play-hover">
-                <el-icon><VideoPlay /></el-icon>
+              <span class="index-num" v-show="!isEditMode || !selectedIds.has(entry.item.id)">
+                {{ entry.index + 1 }}
               </span>
-            </div>
-            <div class="song-info">
-              <div class="song-name-wrapper">
-                <span class="song-name truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
-                  {{ formatTrackTitle(song.title) }}
+            </span>
+
+            <div class="col-title">
+              <div class="song-cover-small" @click.stop="handlePlay(entry.index)">
+                <img
+                  v-if="getLocalImageUrl(entry.item.cover_path)"
+                  :src="getLocalImageUrl(entry.item.cover_path)!"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <el-icon v-else><Headset /></el-icon>
+                <span class="cover-play-hover">
+                  <el-icon><VideoPlay /></el-icon>
                 </span>
-                <el-tooltip
-                  v-if="libraryStore.missingFileIds.has(song.id)"
-                  :content="$t('localMusic.missingFileTooltip')"
-                  placement="top"
-                >
-                  <el-icon class="missing-icon"><WarningFilled /></el-icon>
-                </el-tooltip>
-                <el-tooltip
-                  v-else-if="libraryStore.invalidMusicIds.has(song.id)"
-                  :content="$t('localMusic.invalidPathTooltip')"
-                  placement="top"
-                >
-                  <el-icon class="invalid-icon"><WarningFilled /></el-icon>
-                </el-tooltip>
               </div>
-              <div class="song-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
-                {{ formatArtist(song.artist) }}
+              <div class="song-info">
+                <div class="song-name-wrapper">
+                  <span class="song-name truncate" dir="auto" v-tooltip="formatTrackTitle(entry.item.title)">
+                    {{ formatTrackTitle(entry.item.title) }}
+                  </span>
+                  <el-icon
+                    v-if="libraryStore.missingFileIds.has(entry.item.id)"
+                    class="missing-icon"
+                    v-tooltip="$t('localMusic.missingFileTooltip')"
+                  >
+                    <WarningFilled />
+                  </el-icon>
+                  <el-icon
+                    v-else-if="libraryStore.invalidMusicIds.has(entry.item.id)"
+                    class="invalid-icon"
+                    v-tooltip="$t('localMusic.invalidPathTooltip')"
+                  >
+                    <WarningFilled />
+                  </el-icon>
+                </div>
+                <div class="song-artist truncate" dir="auto" v-tooltip="formatArtist(entry.item.artist)">
+                  {{ formatArtist(entry.item.artist) }}
+                </div>
               </div>
             </div>
-          </div>
 
-          <span class="col-duration" dir="ltr">{{ formatDuration(song.duration) }}</span>
+            <span class="col-duration" dir="ltr">{{ formatDuration(entry.item.duration) }}</span>
 
-          <div class="col-actions">
-            <button
-              type="button"
-              class="action-pill-btn"
-              :class="{ active: song.is_favorite }"
-              @click.stop="handleToggleFavorite(song.id)"
-            >
-              <el-icon>
-                <StarFilled v-if="song.is_favorite" />
-                <Star v-else />
-              </el-icon>
-            </button>
-            <el-dropdown trigger="click" @command="handleCommand($event, song, index)">
-              <button type="button" class="action-pill-btn" @click.stop>
+            <div class="col-actions">
+              <button
+                type="button"
+                class="action-pill-btn"
+                :class="{ active: entry.item.is_favorite }"
+                @click.stop="handleToggleFavorite(entry.item.id)"
+              >
+                <el-icon>
+                  <StarFilled v-if="entry.item.is_favorite" />
+                  <Star v-else />
+                </el-icon>
+              </button>
+              <button
+                type="button"
+                class="action-pill-btn"
+                @click.stop="openActionMenu($event, entry.item, entry.index)"
+              >
                 <el-icon><MoreFilled /></el-icon>
               </button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="play">{{ $t('player.play') }}</el-dropdown-item>
-                  <el-dropdown-item command="playNext">{{ $t('player.playNext') }}</el-dropdown-item>
-                  <el-dropdown-item command="addToQueue">{{ $t('player.addToQueue') }}</el-dropdown-item>
-                  <el-dropdown-item command="addToPlaylist">{{ $t('playlist.addToPlaylist') }}</el-dropdown-item>
-                  <el-dropdown-item command="removeFromPlaylist" divided class="danger-item">
-                    {{ $t('playlist.removeFromPlaylist') }}
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            </div>
           </div>
         </div>
       </div>
@@ -185,6 +183,15 @@
       <p>{{ $t('playlist.emptySongs') }}</p>
       <p class="empty-hint">{{ $t('playlist.emptySongsHint') }}</p>
     </div>
+
+    <!-- 单例共享行操作菜单 -->
+    <SongActionMenu
+      v-model="actionMenuVisible"
+      :anchor-rect="actionMenuAnchor"
+      :anchor-el="actionMenuAnchorEl"
+      :items="actionMenuItems"
+      @select="handleActionMenuSelect"
+    />
 
     <!-- 编辑对话框 -->
     <el-dialog v-model="showEditDialog" :title="$t('playlist.editPlaylist')" width="440px" align-center append-to-body>
@@ -216,6 +223,7 @@
       append-to-body
       :close-on-click-modal="false"
       class="import-dialog"
+      @opened="importVirtual.syncViewport"
     >
       <div class="import-search">
         <el-input
@@ -237,47 +245,59 @@
         </div>
       </div>
 
-      <div class="import-list">
+      <div ref="importListContainer" class="import-list">
         <div
-          v-for="song in filteredImportMusic"
-          :key="song.id"
-          class="import-item"
-          :class="{
-            selected: importSelectedIds.has(song.id),
-            disabled: existingSongIds.has(song.id)
-          }"
-          @click="handleToggleImportSelect(song)"
+          v-if="filteredImportMusic.length > 0"
+          class="virtual-scroll-spacer"
+          :style="{ height: `${importVirtual.totalHeight.value}px` }"
         >
-          <el-checkbox
-            :model-value="importSelectedIds.has(song.id)"
-            :disabled="existingSongIds.has(song.id)"
-            @click.stop
-            @change="handleToggleImportSelect(song)"
-          />
-          <div class="import-song-cover">
-            <img
-              v-if="song.cover_path && song.cover_path.length > 5"
-              :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`"
-              alt=""
-              loading="lazy"
-            />
-            <el-icon v-else><Headset /></el-icon>
-          </div>
-          <div class="import-song-info">
-            <div class="import-song-title truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
-              {{ formatTrackTitle(song.title) }}
+          <div
+            class="virtual-scroll-slice"
+            :style="{ transform: `translateY(${importVirtual.offsetY.value}px)` }"
+          >
+            <div
+              v-for="entry in importVirtual.visibleItems.value"
+              :key="entry.item.id"
+              class="import-item"
+              :class="{
+                selected: importSelectedIds.has(entry.item.id),
+                disabled: existingSongIds.has(entry.item.id)
+              }"
+              @click="handleToggleImportSelect(entry.item)"
+            >
+              <el-checkbox
+                :model-value="importSelectedIds.has(entry.item.id)"
+                :disabled="existingSongIds.has(entry.item.id)"
+                @click.stop
+                @change="handleToggleImportSelect(entry.item)"
+              />
+              <div class="import-song-cover">
+                <img
+                  v-if="getLocalImageUrl(entry.item.cover_path)"
+                  :src="getLocalImageUrl(entry.item.cover_path)!"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <el-icon v-else><Headset /></el-icon>
+              </div>
+              <div class="import-song-info">
+                <div class="import-song-title truncate" dir="auto" v-tooltip="formatTrackTitle(entry.item.title)">
+                  {{ formatTrackTitle(entry.item.title) }}
+                </div>
+                <div class="import-song-artist truncate" dir="auto" v-tooltip="formatArtist(entry.item.artist)">
+                  {{ formatArtist(entry.item.artist) }}
+                </div>
+              </div>
+              <span class="import-song-duration" dir="ltr">{{ formatDuration(entry.item.duration) }}</span>
+              <span v-if="existingSongIds.has(entry.item.id)" class="import-existing-tag">
+                {{ $t('playlist.alreadyAdded') }}
+              </span>
             </div>
-            <div class="import-song-artist truncate" dir="auto" v-tooltip="formatArtist(song.artist)">
-              {{ formatArtist(song.artist) }}
-            </div>
           </div>
-          <span class="import-song-duration" dir="ltr">{{ formatDuration(song.duration) }}</span>
-          <span v-if="existingSongIds.has(song.id)" class="import-existing-tag">
-            {{ $t('playlist.alreadyAdded') }}
-          </span>
         </div>
 
-        <div v-if="filteredImportMusic.length === 0" class="import-empty">
+        <div v-else class="import-empty">
           <el-icon><Tickets /></el-icon>
           <p>{{ importSearchKeyword ? $t('localMusic.noSearchResult') : $t('playlist.emptyLibrary') }}</p>
         </div>
@@ -303,12 +323,16 @@
 
 <script setup lang="ts">
 import AddToPlaylistDialog from '@/components/Base/AddToPlaylistDialog.vue'
+import SongActionMenu, { type SongActionMenuItem } from '@/components/Base/SongActionMenu.vue'
 import { showConfirm } from '@/hooks/useConfirm'
+import { useDensityRowHeight, useVirtualList } from '@/hooks/useVirtualList'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
 import type { Playlist } from '@/types/playlist'
 import { formatArtist, formatDate, formatDuration, formatTrackTitle } from '@/utils/format'
+import { getLocalImageUrl } from '@/utils/media-url'
+import { searchMusicList } from '@/utils/music-search'
 import {
   Delete,
   Edit,
@@ -327,7 +351,7 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import Sortable from 'sortablejs'
-import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
@@ -342,7 +366,7 @@ const playerStore = usePlayerStore()
 const libraryStore = useLibraryStore()
 
 const playlist = ref<Playlist | null>(null)
-const songs = ref<Music[]>([])
+const songs = shallowRef<Music[]>([])
 const showEditDialog = ref(false)
 const editForm = ref({ name: '', description: '' })
 
@@ -358,6 +382,10 @@ const isIndeterminate = computed(() => {
   return selectedIds.value.size > 0 && selectedIds.value.size < songs.value.length
 })
 
+watch([selectedIds, () => songs.value.length], ([sel, len]) => {
+  selectAll.value = len > 0 && sel.size >= len
+})
+
 const isEditMode = ref(false)
 const toggleEditMode = () => {
   isEditMode.value = !isEditMode.value
@@ -367,10 +395,23 @@ const toggleEditMode = () => {
   }
 }
 
+const canDragReorder = computed(() => isEditMode.value && songs.value.length > 1)
+
 const scrollContainer = ref<HTMLElement | null>(null)
 const savedScrollTop = ref(0)
 const sortableList = ref<HTMLElement | null>(null)
+const isDragging = ref(false)
 let sortableInstance: Sortable | null = null
+let dragSliceStart = 0
+
+const rowHeight = useDensityRowHeight()
+const virtualList = useVirtualList<Music>({
+  items: songs,
+  containerRef: scrollContainer,
+  itemHeight: rowHeight,
+  overscan: 12,
+  frozen: isDragging
+})
 
 onBeforeRouteLeave((_to, _from, next) => {
   if (scrollContainer.value) {
@@ -379,11 +420,29 @@ onBeforeRouteLeave((_to, _from, next) => {
   next()
 })
 
-onActivated(() => {
+const syncPlaylistFromStore = async () => {
+  const id = Number(route.params.id)
+  if (!id || !playlist.value) return
+  const latestMeta = libraryStore.playlists.find((p) => p.id === id)
+  if (latestMeta) {
+    playlist.value = { ...latestMeta }
+  }
+  const latestSongs = await libraryStore.getPlaylistSongs(id)
+  if (latestSongs !== songs.value) {
+    songs.value = latestSongs
+    if (playlist.value) {
+      playlist.value.song_count = latestSongs.length
+    }
+  }
+}
+
+onActivated(async () => {
+  await syncPlaylistFromStore()
   nextTick(() => {
     if (scrollContainer.value && savedScrollTop.value > 0) {
       scrollContainer.value.scrollTop = savedScrollTop.value
     }
+    virtualList.syncViewport()
   })
 })
 
@@ -398,8 +457,14 @@ const initSortable = () => {
     ghostClass: 'drag-ghost',
     chosenClass: 'drag-chosen',
     dragClass: 'drag-item',
-    disabled: !isEditMode.value,
-    onEnd: handleDragEnd
+    disabled: !canDragReorder.value,
+    onStart: () => {
+      isDragging.value = true
+      dragSliceStart = virtualList.startIndex.value
+    },
+    onEnd: (evt) => {
+      void handleDragEnd(evt)
+    }
   })
 }
 
@@ -410,22 +475,17 @@ const destroySortable = () => {
   }
 }
 
-watch(isEditMode, (newValue) => {
-  if (sortableInstance) {
-    sortableInstance.option('disabled', !newValue)
+watch([sortableList, canDragReorder], ([el, enabled]) => {
+  if (!el) {
+    destroySortable()
+    return
+  }
+  if (!sortableInstance) {
+    initSortable()
+  } else {
+    sortableInstance.option('disabled', !enabled)
   }
 })
-
-watch(
-  () => songs.value.length,
-  () => {
-    nextTick(() => {
-      if (songs.value.length > 0 && sortableList.value) {
-        initSortable()
-      }
-    })
-  }
-)
 
 onBeforeUnmount(() => {
   destroySortable()
@@ -433,24 +493,73 @@ onBeforeUnmount(() => {
 
 const firstSongCover = computed(() => {
   const firstSong = songs.value[0]
-  if (firstSong && firstSong.cover_path && firstSong.cover_path.length > 5) {
-    return firstSong.cover_path
-  }
-  return null
+  return firstSong ? getLocalImageUrl(firstSong.cover_path) : null
 })
 
 const loadPlaylist = async () => {
   const id = Number(route.params.id)
   if (!id) return
 
-  playlist.value = (await window.electron.playlist.getById(id)) || null
+  const cachedMeta = libraryStore.playlists.find((p) => p.id === id)
+  if (cachedMeta) {
+    playlist.value = { ...cachedMeta }
+    editForm.value = {
+      name: cachedMeta.name,
+      description: cachedMeta.description || ''
+    }
+  } else {
+    playlist.value = (await window.electron.playlist.getById(id)) || null
+    if (playlist.value) {
+      editForm.value = {
+        name: playlist.value.name,
+        description: playlist.value.description || ''
+      }
+    }
+  }
 
   if (playlist.value) {
-    songs.value = await window.electron.playlist.getMusic(id)
-    editForm.value = {
-      name: playlist.value.name,
-      description: playlist.value.description || ''
-    }
+    const loadedSongs = await libraryStore.getPlaylistSongs(id)
+    songs.value = loadedSongs
+    playlist.value.song_count = loadedSongs.length
+  }
+}
+
+// 单例操作菜单
+const actionMenuVisible = ref(false)
+const actionMenuAnchor = ref<DOMRect | null>(null)
+const actionMenuAnchorEl = ref<HTMLElement | null>(null)
+const actionMenuSong = ref<Music | null>(null)
+const actionMenuIndex = ref(-1)
+
+const actionMenuItems = computed<SongActionMenuItem[]>(() => [
+  { command: 'play', label: t('player.play') },
+  { command: 'playNext', label: t('player.playNext') },
+  { command: 'addToQueue', label: t('player.addToQueue') },
+  { command: 'addToPlaylist', label: t('playlist.addToPlaylist') },
+  {
+    command: 'removeFromPlaylist',
+    label: t('playlist.removeFromPlaylist'),
+    divided: true,
+    danger: true
+  }
+])
+
+const openActionMenu = (event: MouseEvent, song: Music, index: number) => {
+  const target = event.currentTarget as HTMLElement | null
+  if (actionMenuVisible.value && actionMenuSong.value?.id === song.id && actionMenuAnchorEl.value === target) {
+    actionMenuVisible.value = false
+    return
+  }
+  actionMenuAnchorEl.value = target
+  actionMenuAnchor.value = target ? target.getBoundingClientRect() : null
+  actionMenuSong.value = song
+  actionMenuIndex.value = index
+  actionMenuVisible.value = true
+}
+
+const handleActionMenuSelect = (command: string) => {
+  if (actionMenuSong.value) {
+    void handleCommand(command, actionMenuSong.value, actionMenuIndex.value)
   }
 }
 
@@ -465,48 +574,84 @@ const handlePlay = (index: number) => {
 }
 
 const handleDragEnd = async (evt: Sortable.SortableEvent) => {
-  if (!playlist.value) return
-  const { oldIndex, newIndex } = evt
-  if (oldIndex === undefined || newIndex === undefined || oldIndex === newIndex) return
+  const { oldIndex, newIndex, from, item } = evt
+  const sliceStart = dragSliceStart
 
-  const movedItem = songs.value.splice(oldIndex, 1)[0]
-  songs.value.splice(newIndex, 0, movedItem)
+  // 先还原 SortableJS 对 DOM 的直接改动，再由 Vue 驱动虚拟切片更新，避免 keyed 节点错位
+  if (from && item && oldIndex !== undefined && newIndex !== undefined && oldIndex !== newIndex) {
+    if (item.parentNode === from) {
+      from.removeChild(item)
+    }
+    const refNode = from.children[oldIndex] || null
+    from.insertBefore(item, refNode)
+  }
 
-  const musicIds = songs.value.map((song) => song.id)
-  await window.electron.playlist.updateOrder(playlist.value.id, musicIds)
-  await libraryStore.refreshPlaylists()
+  try {
+    if (!playlist.value || oldIndex === undefined || newIndex === undefined || oldIndex === newIndex) {
+      return
+    }
 
-  ElMessage.success(t('playlist.orderUpdated'))
+    const realOld = sliceStart + oldIndex
+    const realNew = sliceStart + newIndex
+    if (
+      realOld < 0 ||
+      realNew < 0 ||
+      realOld >= songs.value.length ||
+      realNew >= songs.value.length
+    ) {
+      return
+    }
+
+    const nextSongs = songs.value.slice()
+    const [movedItem] = nextSongs.splice(realOld, 1)
+    if (!movedItem) return
+    nextSongs.splice(realNew, 0, movedItem)
+    songs.value = nextSongs
+    libraryStore.setPlaylistSongsCache(playlist.value.id, nextSongs)
+
+    const musicIds = nextSongs.map((song) => song.id)
+    await window.electron.playlist.updateOrder(playlist.value.id, musicIds)
+    await libraryStore.refreshPlaylists()
+
+    ElMessage.success(t('playlist.orderUpdated'))
+  } finally {
+    isDragging.value = false
+  }
 }
 
 const handleDelete = async () => {
+  if (!playlist.value) return
   const confirmed = await showConfirm({
-    message: t('playlist.confirmDelete', { name: playlist.value!.name }),
+    message: t('playlist.confirmDelete', { name: playlist.value.name }),
     type: 'warning'
   })
   if (!confirmed) return
 
-  await libraryStore.deletePlaylist(playlist.value!.id)
+  await libraryStore.deletePlaylist(playlist.value.id)
   ElMessage.success(t('playlist.deleteSuccess'))
   router.push('/')
 }
 
 const handleRemoveSong = async (musicId: number) => {
-  await window.electron.playlist.removeMusic(playlist.value!.id, musicId)
-  songs.value = songs.value.filter((s) => s.id !== musicId)
-  selectedIds.value.delete(musicId)
+  if (!playlist.value) return
+  await window.electron.playlist.removeMusic(playlist.value.id, musicId)
+  const nextSongs = songs.value.filter((s) => s.id !== musicId)
+  songs.value = nextSongs
+  playlist.value.song_count = nextSongs.length
+  libraryStore.setPlaylistSongsCache(playlist.value.id, nextSongs)
+  const nextSel = new Set(selectedIds.value)
+  nextSel.delete(musicId)
+  selectedIds.value = nextSel
   await libraryStore.refreshPlaylists()
   ElMessage.success(t('playlist.removeSuccess'))
 }
 
 const handleToggleFavorite = async (id: number) => {
   await libraryStore.toggleFavorite(id)
-  const index = songs.value.findIndex((s) => s.id === id)
-  if (index !== -1) {
-    songs.value[index] = {
-      ...songs.value[index],
-      is_favorite: songs.value[index].is_favorite === 1 ? 0 : 1
-    }
+  // 若该歌曲未在 store cache 命中（极端情况下），确保当前列表同步更新
+  const cached = playlist.value ? libraryStore.playlistSongsCache.get(playlist.value.id) : undefined
+  if (cached && cached !== songs.value) {
+    songs.value = cached
   }
 }
 
@@ -538,28 +683,32 @@ const handleSelectAll = (checked: boolean) => {
 }
 
 const handleSelect = (id: number, checked: boolean) => {
+  const next = new Set(selectedIds.value)
   if (checked) {
-    selectedIds.value.add(id)
+    next.add(id)
   } else {
-    selectedIds.value.delete(id)
+    next.delete(id)
   }
-  selectedIds.value = new Set(selectedIds.value)
+  selectedIds.value = next
 }
 
 const handleBatchRemove = async () => {
   if (selectedIds.value.size === 0 || !playlist.value) return
 
+  const ids = Array.from(selectedIds.value)
   const confirmed = await showConfirm({
-    message: t('playlist.confirmRemoveSongs', { count: selectedIds.value.size }),
+    message: t('playlist.confirmRemoveSongs', { count: ids.length }),
     type: 'warning'
   })
   if (!confirmed) return
 
-  for (const musicId of selectedIds.value) {
-    await window.electron.playlist.removeMusic(playlist.value.id, musicId)
-  }
+  await window.electron.playlist.removeMusicBatch(playlist.value.id, ids)
 
-  songs.value = songs.value.filter((s) => !selectedIds.value.has(s.id))
+  const idSet = new Set(ids)
+  const nextSongs = songs.value.filter((s) => !idSet.has(s.id))
+  songs.value = nextSongs
+  playlist.value.song_count = nextSongs.length
+  libraryStore.setPlaylistSongsCache(playlist.value.id, nextSongs)
   selectedIds.value = new Set()
   selectAll.value = false
 
@@ -568,67 +717,58 @@ const handleBatchRemove = async () => {
 }
 
 const handleSaveEdit = async () => {
+  if (!playlist.value) return
   if (!editForm.value.name.trim()) {
     ElMessage.warning(t('playlist.nameRequired'))
     return
   }
 
-  await window.electron.playlist.update(playlist.value!.id, {
+  await window.electron.playlist.update(playlist.value.id, {
     name: editForm.value.name.trim(),
     description: editForm.value.description.trim()
   })
 
-  playlist.value!.name = editForm.value.name.trim()
-  playlist.value!.description = editForm.value.description.trim()
+  playlist.value.name = editForm.value.name.trim()
+  playlist.value.description = editForm.value.description.trim()
 
   await libraryStore.refreshPlaylists()
   showEditDialog.value = false
   ElMessage.success(t('playlist.saveSuccess'))
 }
 
-const renderLimit = ref(10)
-const visibleSongs = computed(() => songs.value.slice(0, renderLimit.value))
-
-const startProgressiveRender = () => {
-  setTimeout(() => {
-    const total = songs.value.length
-    const batchSize = 50
-    const renderNextBatch = () => {
-      if (renderLimit.value < total) {
-        renderLimit.value = Math.min(renderLimit.value + batchSize, total)
-        requestAnimationFrame(renderNextBatch)
-      }
-    }
-    requestAnimationFrame(renderNextBatch)
-  }, 600)
-}
-
 onMounted(async () => {
   await loadPlaylist()
-  startProgressiveRender()
+  nextTick(virtualList.syncViewport)
 })
 
 watch(
   () => route.params.id,
   async () => {
-    renderLimit.value = 10
+    selectedIds.value = new Set()
+    selectAll.value = false
     await loadPlaylist()
-    startProgressiveRender()
+    nextTick(virtualList.resetScroll)
   }
 )
 
+// ==================== 虚拟化导入歌曲弹窗 ====================
+const importListContainer = ref<HTMLElement | null>(null)
 const existingSongIds = computed(() => new Set(songs.value.map((s) => s.id)))
 
 const filteredImportMusic = computed(() => {
-  const keyword = importSearchKeyword.value.trim().toLowerCase()
-  const allMusic = libraryStore.allMusic
-  if (!keyword) return allMusic
-  return allMusic.filter(
-    (song) =>
-      song.title.toLowerCase().includes(keyword) ||
-      song.artist?.toLowerCase().includes(keyword) ||
-      song.album?.toLowerCase().includes(keyword)
-  )
+  return searchMusicList(libraryStore.allMusic, importSearchKeyword.value)
+})
+
+const importVirtual = useVirtualList<Music>({
+  items: filteredImportMusic,
+  containerRef: importListContainer,
+  itemHeight: 58,
+  overscan: 8,
+  enabled: showImportDialog
+})
+
+watch(importSearchKeyword, () => {
+  importVirtual.resetScroll()
 })
 
 const isAllImportSelected = computed(() => {
@@ -641,30 +781,35 @@ const handleOpenImport = () => {
   importSearchKeyword.value = ''
   importSelectedIds.value = new Set()
   showImportDialog.value = true
+  nextTick(() => {
+    importVirtual.resetScroll()
+  })
 }
 
 const handleToggleImportSelect = (song: Music) => {
   if (existingSongIds.value.has(song.id)) return
-  if (importSelectedIds.value.has(song.id)) {
-    importSelectedIds.value.delete(song.id)
+  const next = new Set(importSelectedIds.value)
+  if (next.has(song.id)) {
+    next.delete(song.id)
   } else {
-    importSelectedIds.value.add(song.id)
+    next.add(song.id)
   }
-  importSelectedIds.value = new Set(importSelectedIds.value)
+  importSelectedIds.value = next
 }
 
 const handleImportSelectAll = () => {
   const selectable = filteredImportMusic.value.filter((s) => !existingSongIds.value.has(s.id))
+  const next = new Set(importSelectedIds.value)
   if (isAllImportSelected.value) {
     for (const song of selectable) {
-      importSelectedIds.value.delete(song.id)
+      next.delete(song.id)
     }
   } else {
     for (const song of selectable) {
-      importSelectedIds.value.add(song.id)
+      next.add(song.id)
     }
   }
-  importSelectedIds.value = new Set(importSelectedIds.value)
+  importSelectedIds.value = next
 }
 
 const handleImportSongs = async () => {
@@ -673,7 +818,9 @@ const handleImportSongs = async () => {
 
   try {
     const addedCount = await window.electron.playlist.addMusicBatch(playlist.value.id, musicIds)
-    songs.value = await window.electron.playlist.getMusic(playlist.value.id)
+    const updatedSongs = await libraryStore.getPlaylistSongs(playlist.value.id, true)
+    songs.value = updatedSongs
+    playlist.value.song_count = updatedSongs.length
     await libraryStore.refreshPlaylists()
 
     showImportDialog.value = false
@@ -690,6 +837,7 @@ const handleImportSongs = async () => {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
 }
 
 .playlist-hero {
@@ -697,6 +845,7 @@ const handleImportSongs = async () => {
   border-radius: var(--surface-radius-lg);
   margin-bottom: $spacing-xl;
   overflow: hidden;
+  flex-shrink: 0;
 
   .hero-backdrop {
     position: absolute;
@@ -844,6 +993,7 @@ const handleImportSongs = async () => {
   margin-bottom: $spacing-md;
   padding: 10px 16px;
   border-radius: var(--surface-radius);
+  flex-shrink: 0;
 
   .toolbar-left {
     display: flex;
@@ -855,8 +1005,23 @@ const handleImportSongs = async () => {
 
 .songs-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding-inline-end: 4px;
+}
+
+.virtual-scroll-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-scroll-slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
 }
 
 .list-item {
@@ -865,11 +1030,10 @@ const handleImportSongs = async () => {
   padding: 6px 16px;
   margin-bottom: var(--row-gap, 6px);
   border-radius: 14px;
-  min-height: var(--row-height, 58px);
+  height: var(--row-height, 58px);
+  box-sizing: border-box;
   border: 1px solid transparent;
   transition: background 0.18s ease, border-color 0.18s ease;
-  content-visibility: auto;
-  contain-intrinsic-size: 0 64px;
 
   &:hover {
     background: var(--surface-bg);
@@ -991,8 +1155,8 @@ const handleImportSongs = async () => {
 
   .song-cover-small {
     position: relative;
-    width: var(--row-cover-size, 44px);
-    height: var(--row-cover-size, 44px);
+    width: var(--row-cover-size, 42px);
+    height: var(--row-cover-size, 42px);
     border-radius: 12px;
     overflow: hidden;
     display: flex;
@@ -1090,10 +1254,6 @@ const handleImportSongs = async () => {
   }
 }
 
-:deep(.danger-item) {
-  color: var(--el-color-danger) !important;
-}
-
 .empty-state,
 .loading-state {
   display: flex;
@@ -1155,6 +1315,7 @@ const handleImportSongs = async () => {
 .import-list {
   height: min(380px, 46vh);
   overflow-y: auto;
+  overflow-x: hidden;
   border: 1px solid var(--surface-border);
   border-radius: 16px;
   background: var(--surface-bg);
@@ -1165,7 +1326,10 @@ const handleImportSongs = async () => {
   display: flex;
   align-items: center;
   gap: $spacing-md;
-  padding: 8px 12px;
+  height: 54px;
+  margin-bottom: 4px;
+  padding: 6px 12px;
+  box-sizing: border-box;
   border-radius: 12px;
   cursor: pointer;
   transition: background 0.16s ease;
@@ -1209,12 +1373,14 @@ const handleImportSongs = async () => {
     .import-song-title {
       font-size: $font-size-base;
       color: $text-primary;
+      line-height: 1.25;
       margin-bottom: 2px;
     }
 
     .import-song-artist {
       font-size: $font-size-xs;
       color: $text-muted;
+      line-height: 1.2;
     }
   }
 

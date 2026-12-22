@@ -78,7 +78,9 @@ export const CACHE_KEYS = {
   FAVORITES: 'music:favorites',
   RECENTLY_PLAYED: 'music:recentlyPlayed',
   PLAYLISTS: 'playlists:all',
-  SOURCES: 'sources:all'
+  SOURCES: 'sources:all',
+  SETTINGS: 'settings:all',
+  MUSIC_FOLDERS: 'settings:musicFolders'
 }
 
 /**
@@ -236,6 +238,11 @@ export function invalidatePlaylistCache(): void {
   console.log('[Cache] Playlist cache invalidated')
 }
 
+export function invalidateSettingsCache(): void {
+  cache.invalidatePrefix('settings:')
+  console.log('[Cache] Settings cache invalidated')
+}
+
 /**
  * 数据库迁移：安全地添加新字段
  * 检查列是否存在，只在需要时添加
@@ -252,6 +259,16 @@ function runMigrations(database: Database.Database): void {
     console.log('[Database] Migration: Adding hidden_from_local column')
     database.exec('ALTER TABLE music ADD COLUMN hidden_from_local INTEGER DEFAULT 0')
   }
+
+  // 迁移 2: 补全高频查询与排序性能索引
+  database.exec(`
+    CREATE INDEX IF NOT EXISTS idx_music_hidden_created ON music(hidden_from_local, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_music_favorite ON music(is_favorite, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_music_last_played ON music(last_played_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_music_play_count ON music(play_count DESC);
+    CREATE INDEX IF NOT EXISTS idx_playlist_music_playlist_order ON playlist_music(playlist_id, sort_order, added_at);
+    CREATE INDEX IF NOT EXISTS idx_playlist_music_music_id ON playlist_music(music_id);
+  `)
 
   console.log('[Database] Migrations complete')
 }
@@ -326,6 +343,12 @@ function getSchema(): string {
     CREATE INDEX IF NOT EXISTS idx_music_artist ON music(artist);
     CREATE INDEX IF NOT EXISTS idx_music_album ON music(album);
     CREATE INDEX IF NOT EXISTS idx_music_file_path ON music(file_path);
+    CREATE INDEX IF NOT EXISTS idx_music_hidden_created ON music(hidden_from_local, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_music_favorite ON music(is_favorite, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_music_last_played ON music(last_played_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_music_play_count ON music(play_count DESC);
+    CREATE INDEX IF NOT EXISTS idx_playlist_music_playlist_order ON playlist_music(playlist_id, sort_order, added_at);
+    CREATE INDEX IF NOT EXISTS idx_playlist_music_music_id ON playlist_music(music_id);
 
     -- 音乐源表
     CREATE TABLE IF NOT EXISTS sources (
@@ -367,5 +390,6 @@ export default {
   cache,
   CACHE_KEYS,
   invalidateMusicCache,
-  invalidatePlaylistCache
+  invalidatePlaylistCache,
+  invalidateSettingsCache
 }

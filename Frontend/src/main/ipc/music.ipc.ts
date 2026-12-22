@@ -19,6 +19,11 @@ export function setupMusicIpc(): void {
     return musicRepo.getMusicById(id)
   })
 
+  // 批量根据 ID 获取歌曲
+  ipcMain.handle('music:getByIds', (_event, ids: number[]) => {
+    return musicRepo.getMusicByIds(ids)
+  })
+
   // 根据文件路径获取歌曲
   ipcMain.handle('music:getByPath', (_event, filePath: string) => {
     return musicRepo.getMusicByPath(filePath)
@@ -37,6 +42,11 @@ export function setupMusicIpc(): void {
   // 切换收藏状态
   ipcMain.handle('music:toggleFavorite', (_event, id: number) => {
     return musicRepo.toggleFavorite(id)
+  })
+
+  // 批量设置收藏状态
+  ipcMain.handle('music:setFavoriteBatch', (_event, ids: number[], isFavorite: boolean) => {
+    return musicRepo.setFavoriteBatch(ids, isFavorite)
   })
 
   // 增加播放次数

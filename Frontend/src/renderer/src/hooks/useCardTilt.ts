@@ -15,17 +15,15 @@ export function useCardTilt(maxDeg = 6) {
   let rafId: number | null = null
 
   const tiltStyle = computed<CSSProperties>(() => {
-    if (!settingsStore.cardHoverTilt) {
+    if (!settingsStore.cardHoverTilt || !isHovering.value) {
       return {}
     }
 
     return {
-      transform: isHovering.value
-        ? `perspective(900px) rotateX(${rx.value.toFixed(2)}deg) rotateY(${ry.value.toFixed(2)}deg) translateY(-4px) scale(1.015)`
-        : 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)',
+      transform: `perspective(900px) rotateX(${rx.value.toFixed(2)}deg) rotateY(${ry.value.toFixed(2)}deg) translateY(-4px) scale(1.015)`,
       '--glare-x': `${glareX.value.toFixed(1)}%`,
       '--glare-y': `${glareY.value.toFixed(1)}%`,
-      '--tilt-hover': isHovering.value ? '1' : '0'
+      '--tilt-hover': '1'
     } as CSSProperties
   })
 

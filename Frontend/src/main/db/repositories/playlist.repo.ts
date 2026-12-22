@@ -3,7 +3,9 @@
  */
 import type { Music } from '../../types/music'
 import type { Playlist, PlaylistCreateDTO } from '../../types/playlist'
-import { execute, queryAll, queryOne, transaction } from '../index'
+import { CACHE_KEYS, execute, invalidatePlaylistCache, queryAll, queryOne, transaction } from '../index'
+
+const SQLITE_CHUNK_SIZE = 500
 
 /**
  * 获取所有歌单
@@ -37,6 +39,7 @@ export function createPlaylist(data: PlaylistCreateDTO): number {
     INSERT INTO playlist (name, description, cover_path)
     VALUES (?, ?, ?)
   `, [data.name, data.description || null, data.coverPath || null])
+  invalidatePlaylistCache()
   return result.lastInsertRowid
 }
 
@@ -68,6 +71,9 @@ export function updatePlaylist(id: number, data: Partial<PlaylistCreateDTO>): bo
   values.push(id)
 
   const result = execute(`UPDATE playlist SET ${fields.join(', ')} WHERE id = ?`, values)
+  if (result.changes > 0) {
+    invalidatePlaylistCache()
+  }
   return result.changes > 0
 }
 
@@ -76,6 +82,9 @@ export function updatePlaylist(id: number, data: Partial<PlaylistCreateDTO>): bo
  */
 export function deletePlaylist(id: number): boolean {
   const result = execute('DELETE FROM playlist WHERE id = ?', [id])
+  if (result.changes > 0) {
+    invalidatePlaylistCache()
+  }
   return result.changes > 0
 }
 
@@ -83,12 +92,16 @@ export function deletePlaylist(id: number): boolean {
  * 获取歌单中的所有歌曲
  */
 export function getPlaylistMusic(playlistId: number): Music[] {
-  return queryAll<Music>(`
+  return queryAll<Music>(
+    `
     SELECT m.* FROM music m
     INNER JOIN playlist_music pm ON m.id = pm.music_id
     WHERE pm.playlist_id = ?
     ORDER BY pm.sort_order ASC, pm.added_at ASC
-  `, [playlistId])
+  `,
+    [playlistId],
+    `playlists:music:${playlistId}`
+  )
 }
 
 /**
@@ -103,10 +116,13 @@ export function addMusicToPlaylist(playlistId: number, musicId: number): boolean
   const newOrder = (maxResult?.max_order || 0) + 1
 
   try {
-    execute(`
+    const result = execute(`
       INSERT OR IGNORE INTO playlist_music (playlist_id, music_id, sort_order)
       VALUES (?, ?, ?)
     `, [playlistId, musicId, newOrder])
+    if (result.changes > 0) {
+      invalidatePlaylistCache()
+    }
     return true
   } catch {
     return false
@@ -117,7 +133,7 @@ export function addMusicToPlaylist(playlistId: number, musicId: number): boolean
  * 批量添加歌曲到歌单
  */
 export function addMusicBatchToPlaylist(playlistId: number, musicIds: number[]): number {
-  return transaction(() => {
+  const added = transaction(() => {
     const maxResult = queryOne<{ max_order: number | null }>(
       'SELECT MAX(sort_order) as max_order FROM playlist_music WHERE playlist_id = ?',
       [playlistId]
@@ -141,6 +157,12 @@ export function addMusicBatchToPlaylist(playlistId: number, musicIds: number[]):
 
     return addedCount
   })
+
+  if (added > 0) {
+    invalidatePlaylistCache()
+  }
+
+  return added
 }
 
 /**
@@ -148,7 +170,38 @@ export function addMusicBatchToPlaylist(playlistId: number, musicIds: number[]):
  */
 export function removeMusicFromPlaylist(playlistId: number, musicId: number): boolean {
   const result = execute('DELETE FROM playlist_music WHERE playlist_id = ? AND music_id = ?', [playlistId, musicId])
+  if (result.changes > 0) {
+    invalidatePlaylistCache()
+  }
   return result.changes > 0
+}
+
+/**
+ * 批量从歌单中移除歌曲
+ */
+export function removeMusicBatchFromPlaylist(playlistId: number, musicIds: number[]): number {
+  const uniqueIds = Array.from(new Set(musicIds))
+  if (uniqueIds.length === 0) return 0
+
+  const totalChanges = transaction(() => {
+    let changes = 0
+    for (let i = 0; i < uniqueIds.length; i += SQLITE_CHUNK_SIZE) {
+      const chunk = uniqueIds.slice(i, i + SQLITE_CHUNK_SIZE)
+      const placeholders = chunk.map(() => '?').join(',')
+      const result = execute(
+        `DELETE FROM playlist_music WHERE playlist_id = ? AND music_id IN (${placeholders})`,
+        [playlistId, ...chunk]
+      )
+      changes += result.changes
+    }
+    return changes
+  })
+
+  if (totalChanges > 0) {
+    invalidatePlaylistCache()
+  }
+
+  return totalChanges
 }
 
 /**
@@ -156,6 +209,9 @@ export function removeMusicFromPlaylist(playlistId: number, musicId: number): bo
  */
 export function clearPlaylist(playlistId: number): number {
   const result = execute('DELETE FROM playlist_music WHERE playlist_id = ?', [playlistId])
+  if (result.changes > 0) {
+    invalidatePlaylistCache()
+  }
   return result.changes
 }
 
@@ -163,7 +219,7 @@ export function clearPlaylist(playlistId: number): number {
  * 更新歌单内歌曲顺序
  */
 export function updatePlaylistOrder(playlistId: number, musicIds: number[]): boolean {
-  return transaction(() => {
+  const ok = transaction(() => {
     musicIds.forEach((musicId, index) => {
       execute(`
         UPDATE playlist_music SET sort_order = ?
@@ -172,6 +228,21 @@ export function updatePlaylistOrder(playlistId: number, musicIds: number[]): boo
     })
     return true
   })
+  if (ok) {
+    invalidatePlaylistCache()
+  }
+  return ok
+}
+
+/**
+ * 获取包含指定歌曲的所有歌单 ID
+ */
+export function getPlaylistIdsByMusicId(musicId: number): number[] {
+  const rows = queryAll<{ playlist_id: number }>(
+    'SELECT playlist_id FROM playlist_music WHERE music_id = ?',
+    [musicId]
+  )
+  return rows.map((row) => row.playlist_id)
 }
 
 /**
@@ -204,7 +275,8 @@ export function getPlaylistFirstCover(playlistId: number): string | null {
  * 获取所有歌单及其第一首歌封面
  */
 export function getAllPlaylistsWithCovers(): (Playlist & { first_cover: string | null })[] {
-  return queryAll<Playlist & { first_cover: string | null }>(`
+  return queryAll<Playlist & { first_cover: string | null }>(
+    `
     SELECT p.*,
            (SELECT COUNT(*) FROM playlist_music pm WHERE pm.playlist_id = p.id) as song_count,
            (SELECT m.cover_path FROM music m
@@ -214,6 +286,9 @@ export function getAllPlaylistsWithCovers(): (Playlist & { first_cover: string |
             LIMIT 1) as first_cover
     FROM playlist p
     ORDER BY p.created_at DESC
-  `)
+  `,
+    [],
+    CACHE_KEYS.PLAYLISTS
+  )
 }
 

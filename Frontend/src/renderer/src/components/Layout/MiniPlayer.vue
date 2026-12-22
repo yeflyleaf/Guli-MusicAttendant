@@ -4,11 +4,12 @@
     <div class="cover-section">
       <div class="cover-wrapper">
         <img
-          v-if="playerStore.currentSong?.cover_path && playerStore.currentSong.cover_path.length > 5"
-          :key="`mini-cover-${playerStore.currentSong.id}-${refreshKey}`"
-          :src="`local-image://${playerStore.currentSong.cover_path.replace(/\\\\/g, '/')}`"
+          v-if="currentCoverUrl"
+          :key="`mini-cover-${playerStore.currentSong?.id}-${refreshKey}`"
+          :src="currentCoverUrl"
           alt=""
           class="cover-image"
+          decoding="async"
         />
         <div v-else class="cover-placeholder">
           <el-icon><Headset /></el-icon>
@@ -86,20 +87,32 @@
                 <span>{{ $t('player.playQueue') }} ({{ playerStore.queueLength }})</span>
               </div>
               <div class="mini-queue-list" ref="miniQueueListRef">
-                <div
-                  v-for="(song, index) in playerStore.queue"
-                  :key="song.id"
-                  class="mini-queue-item"
-                  :class="{ active: index === playerStore.currentIndex }"
-                  :ref="el => setQueueItemRef(el, index)"
-                  @click="handlePlayFromQueue(song)"
-                >
-                  <span class="queue-song-title truncate" dir="auto">{{ formatTrackTitle(song.title) }}</span>
-                  <span class="queue-song-artist truncate" dir="auto">{{ formatArtist(song.artist) }}</span>
-                </div>
-                <div v-if="playerStore.queue.length === 0" class="mini-queue-empty">
-                  {{ $t('player.emptyQueue') }}
-                </div>
+                <template v-if="queuePopoverVisible">
+                  <div v-if="playerStore.queue.length === 0" class="mini-queue-empty">
+                    {{ $t('player.emptyQueue') }}
+                  </div>
+                  <div
+                    v-else
+                    class="virtual-scroll-spacer"
+                    :style="{ height: `${miniVirtualQueue.totalHeight.value}px` }"
+                  >
+                    <div
+                      class="virtual-scroll-slice"
+                      :style="{ transform: `translateY(${miniVirtualQueue.offsetY.value}px)` }"
+                    >
+                      <div
+                        v-for="entry in miniVirtualQueue.visibleItems.value"
+                        :key="entry.item.id"
+                        class="mini-queue-item"
+                        :class="{ active: entry.index === playerStore.currentIndex }"
+                        @click="handlePlayFromQueue(entry.item)"
+                      >
+                        <span class="queue-song-title truncate" dir="auto">{{ formatTrackTitle(entry.item.title) }}</span>
+                        <span class="queue-song-artist truncate" dir="auto">{{ formatArtist(entry.item.artist) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </template>
               </div>
             </div>
           </el-popover>
@@ -156,9 +169,11 @@
 <script setup lang="ts">
 import { VolumeHigh, VolumeLow, VolumeMedium, VolumeMute } from '@/components/Icons/VolumeIcons'
 import { useAudio } from '@/hooks/useAudio'
+import { useVirtualList } from '@/hooks/useVirtualList'
 import { usePlayerStore } from '@/store/player.store'
 import type { Music } from '@/types/music'
 import { formatArtist, formatTrackTitle } from '@/utils/format'
+import { getLocalImageUrl } from '@/utils/media-url'
 import {
   CaretLeft,
   CaretRight,
@@ -184,31 +199,27 @@ const { seek, setVolume } = useAudio(false)
 const queuePopoverVisible = ref(false)
 let queueCloseTimer: ReturnType<typeof setTimeout> | null = null
 const miniQueueListRef = ref<HTMLElement | null>(null)
-const queueItemRefs = ref<Map<number, HTMLElement>>(new Map())
 
-const setQueueItemRef = (el: HTMLElement | null | unknown, index: number) => {
-  if (el instanceof HTMLElement) {
-    queueItemRefs.value.set(index, el)
-  } else {
-    queueItemRefs.value.delete(index)
-  }
-}
+const currentCoverUrl = computed(() => getLocalImageUrl(playerStore.currentSong?.cover_path))
+const miniQueueItems = computed(() => playerStore.queue)
 
-const scrollToCurrentSong = () => {
-  const currentIndex = playerStore.currentIndex
-  if (currentIndex < 0 || !miniQueueListRef.value) return
-  const currentItem = queueItemRefs.value.get(currentIndex)
-  if (currentItem) {
-    currentItem.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-}
+const miniVirtualQueue = useVirtualList<Music>({
+  items: miniQueueItems,
+  containerRef: miniQueueListRef,
+  itemHeight: 46,
+  overscan: 6,
+  enabled: queuePopoverVisible
+})
 
 watch(queuePopoverVisible, (visible) => {
-  if (visible && playerStore.currentIndex >= 0) {
+  if (visible) {
     nextTick(() => {
       setTimeout(() => {
-        scrollToCurrentSong()
-      }, 100)
+        miniVirtualQueue.syncViewport()
+        if (playerStore.currentIndex >= 0) {
+          miniVirtualQueue.scrollToIndex(playerStore.currentIndex, 'center', 'auto')
+        }
+      }, 60)
     })
   }
 })
@@ -688,16 +699,33 @@ onUnmounted(() => {
 .mini-queue-list {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   max-height: 240px;
+}
+
+.virtual-scroll-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-scroll-slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
 }
 
 .mini-queue-item {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
-  padding: 9px 16px;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 6px 16px;
   cursor: pointer;
-  transition: background 0.18s ease;
+  transition: background 0.16s ease;
 
   &:hover {
     background: var(--bg-hover);

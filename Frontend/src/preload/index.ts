@@ -17,6 +17,9 @@ const electronAPI = {
     getById: (id: number): Promise<Music | undefined> =>
       ipcRenderer.invoke('music:getById', id),
 
+    getByIds: (ids: number[]): Promise<Music[]> =>
+      ipcRenderer.invoke('music:getByIds', ids),
+
     getByPath: (filePath: string): Promise<Music | undefined> =>
       ipcRenderer.invoke('music:getByPath', filePath),
 
@@ -28,6 +31,9 @@ const electronAPI = {
 
     toggleFavorite: (id: number): Promise<boolean> =>
       ipcRenderer.invoke('music:toggleFavorite', id),
+
+    setFavoriteBatch: (ids: number[], isFavorite: boolean): Promise<number> =>
+      ipcRenderer.invoke('music:setFavoriteBatch', ids, isFavorite),
 
     incrementPlayCount: (id: number): Promise<boolean> =>
       ipcRenderer.invoke('music:incrementPlayCount', id),
@@ -105,6 +111,9 @@ const electronAPI = {
     removeMusic: (playlistId: number, musicId: number): Promise<boolean> =>
       ipcRenderer.invoke('playlist:removeMusic', playlistId, musicId),
 
+    removeMusicBatch: (playlistId: number, musicIds: number[]): Promise<number> =>
+      ipcRenderer.invoke('playlist:removeMusicBatch', playlistId, musicIds),
+
     clear: (playlistId: number): Promise<number> =>
       ipcRenderer.invoke('playlist:clear', playlistId),
 
@@ -112,7 +121,10 @@ const electronAPI = {
       ipcRenderer.invoke('playlist:updateOrder', playlistId, musicIds),
 
     hasMusic: (playlistId: number, musicId: number): Promise<boolean> =>
-      ipcRenderer.invoke('playlist:hasMusic', playlistId, musicId)
+      ipcRenderer.invoke('playlist:hasMusic', playlistId, musicId),
+
+    getMusicPlaylistIds: (musicId: number): Promise<number[]> =>
+      ipcRenderer.invoke('playlist:getMusicPlaylistIds', musicId)
   },
 
   // ==================== 对话框相关 ====================

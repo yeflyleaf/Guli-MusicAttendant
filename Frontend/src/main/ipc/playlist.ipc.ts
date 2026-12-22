@@ -54,6 +54,11 @@ export function setupPlaylistIpc(): void {
     return playlistRepo.removeMusicFromPlaylist(playlistId, musicId)
   })
 
+  // 批量从歌单移除歌曲
+  ipcMain.handle('playlist:removeMusicBatch', (_event, playlistId: number, musicIds: number[]) => {
+    return playlistRepo.removeMusicBatchFromPlaylist(playlistId, musicIds)
+  })
+
   // 清空歌单
   ipcMain.handle('playlist:clear', (_event, playlistId: number) => {
     return playlistRepo.clearPlaylist(playlistId)
@@ -67,6 +72,11 @@ export function setupPlaylistIpc(): void {
   // 检查歌曲是否在歌单中
   ipcMain.handle('playlist:hasMusic', (_event, playlistId: number, musicId: number) => {
     return playlistRepo.isMusicInPlaylist(playlistId, musicId)
+  })
+
+  // 获取包含指定歌曲的所有歌单 ID
+  ipcMain.handle('playlist:getMusicPlaylistIds', (_event, musicId: number) => {
+    return playlistRepo.getPlaylistIdsByMusicId(musicId)
   })
 
   console.log('[IPC] Playlist handler registered')

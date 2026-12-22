@@ -38,12 +38,44 @@ const libraryStore = useLibraryStore(pinia)
 const settingsStore = useSettingsStore(pinia)
 
 // 立即开始加载数据（不等待）
+import { warmMusicSearchIndex } from './utils/music-search'
+
 console.log('[Main] Starting data preload...')
 const preloadPromise = Promise.all([
   settingsStore.loadSettings(),
   libraryStore.loadAll()
 ]).then(async () => {
   console.log('[Main] Data preload complete!')
+
+  // 在空闲时段预热检索索引与高频路由分包，消除首次切换列表时的冷启动延迟
+  const scheduleIdle = (cb: () => void) => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => cb(), { timeout: 2500 })
+    } else {
+      window.setTimeout(cb, 1200)
+    }
+  }
+
+  scheduleIdle(() => {
+    warmMusicSearchIndex(libraryStore.allMusic)
+
+    const routePrefetchers = [
+      () => import('./views/LocalMusic.vue'),
+      () => import('./views/Favorites.vue'),
+      () => import('./views/RecentlyPlayed.vue'),
+      () => import('./views/Playlists.vue'),
+      () => import('./views/PlaylistDetail.vue')
+    ]
+    let idx = 0
+    const loadNextChunk = () => {
+      if (idx >= routePrefetchers.length) return
+      const loader = routePrefetchers[idx++]
+      void loader().finally(() => {
+        scheduleIdle(loadNextChunk)
+      })
+    }
+    loadNextChunk()
+  })
 })
 
 

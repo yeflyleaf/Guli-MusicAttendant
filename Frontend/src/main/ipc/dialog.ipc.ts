@@ -303,53 +303,72 @@ export function setupDialogIpc(): void {
     }
   })
 
-  // 验证歌曲路径是否在音乐文件夹中
-  ipcMain.handle('dialog:validateMusicPath', (_event, filePath: string) => {
+  // 验证歌曲路径是否在音乐文件夹中，并同步返回文件是否存在（单次 IPC 完成双校验）
+  ipcMain.handle('dialog:validateMusicPath', async (_event, filePath: string) => {
     const folders = settingRepo.getMusicFolders()
 
-    if (folders.length === 0) {
-      // 没有设置任何音乐文件夹，所有歌曲都视为无效
-      // 检查文件是否实际存在于本地
-      const fileExists = fs.existsSync(filePath)
+    const checkAccess = async (target: string): Promise<boolean> => {
+      try {
+        await fs.promises.access(target)
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    const normalizedPath = filePath.replace(/\\/g, '/').toLowerCase()
+    const inFolder =
+      folders.length > 0 &&
+      folders.some((folder) => normalizedPath.startsWith(folder.replace(/\\/g, '/').toLowerCase()))
+
+    const fileExists = await checkAccess(filePath)
+    if (!fileExists) {
       return {
         valid: false,
-        inFolder: false,
-        fileExists,
-        musicFolders: []
+        inFolder,
+        fileExists: false,
+        musicFolders: folders
       }
     }
 
-    // 标准化路径用于比较
-    const normalizedPath = filePath.replace(/\\/g, '/').toLowerCase()
-
-    for (const folder of folders) {
-      const normalizedFolder = folder.replace(/\\/g, '/').toLowerCase()
-      if (normalizedPath.startsWith(normalizedFolder)) {
-        return { valid: true, inFolder: true }
-      }
+    if (inFolder) {
+      return { valid: true, inFolder: true, fileExists: true }
     }
-
-    // 检查文件是否实际存在于本地
-    const fileExists = fs.existsSync(filePath)
 
     return {
       valid: false,
       inFolder: false,
-      fileExists,
+      fileExists: true,
       musicFolders: folders
     }
   })
 
   // 检查单个文件是否存在
-  ipcMain.handle('dialog:checkFileExists', (_event, filePath: string) => {
-    return fs.existsSync(filePath)
+  ipcMain.handle('dialog:checkFileExists', async (_event, filePath: string) => {
+    try {
+      await fs.promises.access(filePath)
+      return true
+    } catch {
+      return false
+    }
   })
 
-  // 批量检查文件是否存在
-  ipcMain.handle('dialog:checkFilesExist', (_event, filePaths: string[]) => {
+  // 批量检查文件是否存在（异步并发分批，避免阻塞主进程）
+  ipcMain.handle('dialog:checkFilesExist', async (_event, filePaths: string[]) => {
     const result: Record<string, boolean> = {}
-    for (const filePath of filePaths) {
-      result[filePath] = fs.existsSync(filePath)
+    const BATCH_SIZE = 32
+    for (let i = 0; i < filePaths.length; i += BATCH_SIZE) {
+      const batch = filePaths.slice(i, i + BATCH_SIZE)
+      await Promise.all(
+        batch.map(async (filePath) => {
+          try {
+            await fs.promises.access(filePath)
+            result[filePath] = true
+          } catch {
+            result[filePath] = false
+          }
+        })
+      )
     }
     return result
   })

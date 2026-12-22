@@ -151,24 +151,11 @@ function enableMemoryOptimization(): void {
   // 3. 通知 Store 进入低内存模式
   notifyStoresEnterLowMemory()
 
-  // 4. 开启单次 GC
-  triggerGarbageCollection()
-
-  // 8. 延迟触发多次 GC 以确保彻底释放
+  // 4. 延迟 300ms 执行单次缓存清理与 GC，避免连续 4 次刷新图片缓存与 WAL 检查点
   const t1 = window.setTimeout(() => {
     triggerGarbageCollection()
-    const t2 = window.setTimeout(() => {
-      triggerGarbageCollection()
-      gcTimeouts.delete(t2)
-    }, 1000)
-    gcTimeouts.add(t2)
-    const t3 = window.setTimeout(() => {
-      triggerGarbageCollection()
-      gcTimeouts.delete(t3)
-    }, 5000)
-    gcTimeouts.add(t3)
     gcTimeouts.delete(t1)
-  }, 100)
+  }, 300)
   gcTimeouts.add(t1)
 
   const endTime = performance.now()

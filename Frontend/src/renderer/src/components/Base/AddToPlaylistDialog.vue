@@ -47,10 +47,11 @@
       >
         <div class="playlist-cover">
           <img
-            v-if="playlist.first_cover && playlist.first_cover.length > 5"
-            :src="`local-image://${playlist.first_cover.replace(/\\\\/g, '/')}`"
+            v-if="getLocalImageUrl(playlist.first_cover)"
+            :src="getLocalImageUrl(playlist.first_cover)!"
             alt=""
             loading="lazy"
+            decoding="async"
           />
           <el-icon v-else><Tickets /></el-icon>
         </div>
@@ -78,6 +79,7 @@
 import { useLibraryStore } from '@/store/library.store'
 import type { Music } from '@/types/music'
 import type { Playlist } from '@/types/playlist'
+import { getLocalImageUrl } from '@/utils/media-url'
 import { ArrowDown, Check, Plus, Tickets } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { computed, ref, watch } from 'vue'
@@ -108,15 +110,12 @@ const existingPlaylistIds = ref<Set<number>>(new Set())
 const isInPlaylist = (playlistId: number) => existingPlaylistIds.value.has(playlistId)
 
 const checkExistingPlaylists = async () => {
-  if (!props.song) return
-  existingPlaylistIds.value = new Set()
-
-  for (const playlist of playlists.value) {
-    const exists = await window.electron.playlist.hasMusic(playlist.id, props.song.id)
-    if (exists) {
-      existingPlaylistIds.value.add(playlist.id)
-    }
+  if (!props.song) {
+    existingPlaylistIds.value = new Set()
+    return
   }
+  const ids = await window.electron.playlist.getMusicPlaylistIds(props.song.id)
+  existingPlaylistIds.value = new Set(ids)
 }
 
 watch(

@@ -70,9 +70,10 @@
               <div class="disc-grooves"></div>
               <div class="disc-center">
                 <img
-                  v-if="playerStore.currentSong?.cover_path && playerStore.currentSong.cover_path.length > 5"
-                  :src="`local-image://${playerStore.currentSong.cover_path.replace(/\\\\/g, '/')}`"
+                  v-if="getLocalImageUrl(playerStore.currentSong?.cover_path)"
+                  :src="getLocalImageUrl(playerStore.currentSong?.cover_path)!"
                   alt=""
+                  decoding="async"
                 />
                 <div v-else class="disc-placeholder">
                   <el-icon><Headset /></el-icon>
@@ -240,10 +241,11 @@
           >
             <div class="capsule-cover">
               <img
-                v-if="song.cover_path && song.cover_path.length > 5"
-                :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`"
+                v-if="getLocalImageUrl(song.cover_path)"
+                :src="getLocalImageUrl(song.cover_path)!"
                 alt=""
                 loading="lazy"
+                decoding="async"
               />
               <div v-else class="capsule-placeholder">
                 <el-icon><Headset /></el-icon>
@@ -307,10 +309,11 @@
             <div class="crate-front craft-surface">
               <div class="playlist-cover">
                 <img
-                  v-if="playlist.first_cover && playlist.first_cover.length > 5"
-                  :src="`local-image://${playlist.first_cover.replace(/\\\\/g, '/')}`"
+                  v-if="getLocalImageUrl(playlist.first_cover)"
+                  :src="getLocalImageUrl(playlist.first_cover)!"
                   alt=""
                   loading="lazy"
+                  decoding="async"
                   class="cover-image"
                 />
                 <div v-else class="cover-placeholder">
@@ -367,6 +370,7 @@ import { useSettingsStore } from '@/store/settings.store'
 import type { Music } from '@/types/music'
 import type { Playlist } from '@/types/playlist'
 import { formatAlbum, formatArtist, formatDate, formatDuration, formatTrackTitle } from '@/utils/format'
+import { getLocalImageUrl } from '@/utils/media-url'
 import {
   ArrowRight,
   FolderAdd,
@@ -781,12 +785,12 @@ const handleQuickPlayPlaylist = async (playlist: Playlist) => {
     border-radius: 999px;
     background: linear-gradient(90deg, #94a3b8, #e2e8f0);
     transform-origin: right center;
-    transform: rotate(-38deg);
+    transform: rotate(-86deg);
     z-index: 3;
     transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 
     &.active {
-      transform: rotate(-18deg);
+      transform: rotate(-38deg);
     }
   }
 

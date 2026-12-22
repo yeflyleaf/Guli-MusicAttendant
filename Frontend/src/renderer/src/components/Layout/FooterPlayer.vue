@@ -18,10 +18,11 @@
           <div class="vinyl-groove"></div>
           <div class="thumb-core">
             <img
-              v-if="playerStore.currentSong.cover_path && playerStore.currentSong.cover_path.length > 5"
+              v-if="getLocalImageUrl(playerStore.currentSong.cover_path)"
               :key="`cover-${playerStore.currentSong.id}-${refreshKey}`"
-              :src="`local-image://${playerStore.currentSong.cover_path.replace(/\\\\/g, '/')}`"
+              :src="getLocalImageUrl(playerStore.currentSong.cover_path)!"
               alt=""
+              decoding="async"
             />
             <div v-else class="cover-placeholder">
               <el-icon><Headset /></el-icon>
@@ -195,6 +196,7 @@ import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import { rgbToHsl } from '@/utils/cover-color'
 import { formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
+import { getLocalImageUrl } from '@/utils/media-url'
 import {
   CaretLeft,
   CaretRight,
@@ -311,10 +313,7 @@ const handleVolumeWheel = (e: WheelEvent) => {
 
 const handleToggleFavorite = async () => {
   if (!playerStore.currentSong) return
-  const success = await libraryStore.toggleFavorite(playerStore.currentSong.id)
-  if (success) {
-    playerStore.updateCurrentSongFavorite(!playerStore.isFavorite)
-  }
+  await libraryStore.toggleFavorite(playerStore.currentSong.id)
 }
 
 const toggleLyrics = () => {

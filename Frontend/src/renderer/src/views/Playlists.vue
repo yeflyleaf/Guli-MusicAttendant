@@ -1,5 +1,5 @@
 <template>
-  <div class="playlists-view">
+  <div ref="rootRef" class="playlists-view">
     <!-- 聚光灯页面头部 -->
     <div class="spotlight-header craft-surface">
       <div class="header-ambient"></div>
@@ -19,13 +19,16 @@
         <div class="local-search-box craft-surface">
           <el-icon class="search-icon"><Search /></el-icon>
           <input
-            v-model="localSearchKeyword"
+            v-model="rawSearchInput"
             type="text"
             class="search-input"
             :placeholder="$t('playlist.searchPlaceholder')"
             @input="handleLocalSearch"
+            @compositionstart="isComposing = true"
+            @compositionend="handleCompositionEnd"
+            @keydown.escape="clearLocalSearch"
           />
-          <el-icon v-if="localSearchKeyword" class="search-clear" @click="clearLocalSearch">
+          <el-icon v-if="rawSearchInput" class="search-clear" @click="clearLocalSearch">
             <Close />
           </el-icon>
         </div>
@@ -37,59 +40,71 @@
       </div>
     </div>
 
-    <!-- 层叠唱片盒网格 -->
+    <!-- 虚拟化层叠唱片盒网格（沿用外层 .app-content 滚动，零外观变更） -->
     <div
       v-if="displayedPlaylists.length > 0"
-      class="playlist-grid"
-      :class="{ fullscreen: isFullscreen }"
+      ref="gridSpacerRef"
+      class="virtual-scroll-spacer"
+      :style="{ height: `${playlistGrid.totalHeight.value}px` }"
     >
       <div
-        v-for="playlist in displayedPlaylists"
-        :key="playlist.id"
-        class="playlist-crate"
-        @click="$router.push(`/playlist/${playlist.id}`)"
+        class="virtual-scroll-slice playlist-grid"
+        :class="{ fullscreen: isFullscreen }"
+        :style="{
+          transform: `translateY(${playlistGrid.offsetY.value}px)`,
+          gridTemplateColumns: `repeat(${playlistGrid.columns.value}, minmax(0, 1fr))`,
+          gap: `${gridGap}px`
+        }"
       >
-        <div class="crate-stack-layer back-layer"></div>
-        <div class="crate-stack-layer mid-layer"></div>
+        <div
+          v-for="entry in playlistGrid.visibleItems.value"
+          :key="entry.item.id"
+          class="playlist-crate"
+          @click="$router.push(`/playlist/${entry.item.id}`)"
+        >
+          <div class="crate-stack-layer back-layer"></div>
+          <div class="crate-stack-layer mid-layer"></div>
 
-        <div class="crate-front craft-surface">
-          <div class="playlist-cover">
-            <img
-              v-if="playlist.first_cover && playlist.first_cover.length > 5"
-              :src="`local-image://${playlist.first_cover.replace(/\\\\/g, '/')}`"
-              alt=""
-              loading="lazy"
-              class="cover-image"
-            />
-            <div v-else class="cover-placeholder">
-              <el-icon><Tickets /></el-icon>
+          <div class="crate-front craft-surface">
+            <div class="playlist-cover">
+              <img
+                v-if="getLocalImageUrl(entry.item.first_cover)"
+                :src="getLocalImageUrl(entry.item.first_cover)!"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="cover-image"
+              />
+              <div v-else class="cover-placeholder">
+                <el-icon><Tickets /></el-icon>
+              </div>
+
+              <div class="cover-overlay">
+                <button
+                  type="button"
+                  class="crate-quick-play"
+                  v-tooltip="$t('playlist.playAll')"
+                  :aria-label="$t('playlist.playAll')"
+                  @click.stop="handleQuickPlay(entry.item)"
+                >
+                  <el-icon><VideoPlay /></el-icon>
+                </button>
+              </div>
+
+              <div class="song-count-badge">
+                {{ entry.item.song_count }} {{ $t('common.songs') }}
+              </div>
             </div>
 
-            <div class="cover-overlay">
-              <button
-                type="button"
-                class="crate-quick-play"
-                v-tooltip="$t('playlist.playAll')"
-                :aria-label="$t('playlist.playAll')"
-                @click.stop="handleQuickPlay(playlist)"
-              >
-                <el-icon><VideoPlay /></el-icon>
-              </button>
-            </div>
-
-            <div class="song-count-badge">
-              {{ playlist.song_count }} {{ $t('common.songs') }}
-            </div>
-          </div>
-
-          <div class="playlist-info">
-            <div class="playlist-name truncate" dir="auto" v-tooltip="playlist.name">{{ playlist.name }}</div>
-            <div v-if="playlist.description" class="playlist-desc truncate" dir="auto">{{ playlist.description }}</div>
-            <div class="playlist-meta">
-              <span class="meta-item">
-                <el-icon><Calendar /></el-icon>
-                {{ formatDate(playlist.created_at) }}
-              </span>
+            <div class="playlist-info">
+              <div class="playlist-name truncate" dir="auto" v-tooltip="entry.item.name">{{ entry.item.name }}</div>
+              <div v-if="entry.item.description" class="playlist-desc truncate" dir="auto">{{ entry.item.description }}</div>
+              <div class="playlist-meta">
+                <span class="meta-item">
+                  <el-icon><Calendar /></el-icon>
+                  {{ formatDate(entry.item.created_at) }}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -132,14 +147,18 @@
 </template>
 
 <script setup lang="ts">
+import { useVirtualGrid } from '@/hooks/useVirtualList'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import type { Playlist } from '@/types/playlist'
+import { debounce } from '@/utils/debounce'
+import { getLocalImageUrl } from '@/utils/media-url'
+import { searchPlaylistList } from '@/utils/music-search'
 import { Calendar, Close, Plus, Search, Tickets, VideoPlay } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 defineOptions({
   name: 'Playlists'
@@ -157,8 +176,22 @@ const checkFullscreen = () => {
   isFullscreen.value = window.outerWidth >= screenWidth - 50 && window.outerHeight >= screenHeight - 50
 }
 
+const rootRef = ref<HTMLElement | null>(null)
+const gridSpacerRef = ref<HTMLElement | null>(null)
+const scrollContainer = ref<HTMLElement | null>(null)
+const isViewActive = ref(true)
+const savedScrollTop = ref(0)
+
+const bindOuterScroller = () => {
+  const scroller = rootRef.value?.closest('.app-content') as HTMLElement | null
+  if (scroller && scrollContainer.value !== scroller) {
+    scrollContainer.value = scroller
+  }
+}
+
 onMounted(() => {
   checkFullscreen()
+  bindOuterScroller()
   window.addEventListener('resize', checkFullscreen)
 })
 
@@ -166,23 +199,73 @@ onUnmounted(() => {
   window.removeEventListener('resize', checkFullscreen)
 })
 
-const localSearchKeyword = ref('')
-const displayedPlaylists = computed(() => {
-  const keyword = localSearchKeyword.value.trim().toLowerCase()
-  if (!keyword) {
-    return libraryStore.playlists
+onBeforeRouteLeave((_to, _from, next) => {
+  if (scrollContainer.value) {
+    savedScrollTop.value = scrollContainer.value.scrollTop
   }
-  return libraryStore.playlists.filter(
-    (playlist) =>
-      playlist.name.toLowerCase().includes(keyword) ||
-      playlist.description?.toLowerCase().includes(keyword)
-  )
+  next()
 })
 
-const handleLocalSearch = () => {}
+onActivated(() => {
+  isViewActive.value = true
+  nextTick(() => {
+    bindOuterScroller()
+    if (scrollContainer.value && savedScrollTop.value > 0) {
+      scrollContainer.value.scrollTop = savedScrollTop.value
+    }
+    playlistGrid.syncViewport()
+  })
+})
+
+onDeactivated(() => {
+  isViewActive.value = false
+})
+
+const rawSearchInput = ref('')
+const localSearchKeyword = ref('')
+const isComposing = ref(false)
+
+const applySearch = debounce((val: string) => {
+  localSearchKeyword.value = val
+}, 80)
+
+const handleLocalSearch = () => {
+  if (isComposing.value) return
+  applySearch(rawSearchInput.value)
+}
+
+const handleCompositionEnd = () => {
+  isComposing.value = false
+  localSearchKeyword.value = rawSearchInput.value
+}
+
 const clearLocalSearch = () => {
+  isComposing.value = false
+  rawSearchInput.value = ''
   localSearchKeyword.value = ''
 }
+
+const displayedPlaylists = computed(() => {
+  return searchPlaylistList(libraryStore.playlists, localSearchKeyword.value)
+})
+
+const minColumnWidth = computed(() => (isFullscreen.value ? 210 : 196))
+const gridGap = computed(() => (isFullscreen.value ? 22 : 20))
+
+const playlistGrid = useVirtualGrid<Playlist>({
+  items: displayedPlaylists,
+  containerRef: scrollContainer,
+  spacerRef: gridSpacerRef,
+  minColumnWidth,
+  gap: gridGap,
+  extraCardHeight: 96,
+  overscanRows: 3,
+  active: isViewActive
+})
+
+watch(localSearchKeyword, () => {
+  playlistGrid.resetScroll()
+})
 
 const showCreateDialog = ref(false)
 const newPlaylist = ref({ name: '', description: '' })
@@ -214,7 +297,7 @@ const confirmCreatePlaylist = async () => {
 
 const handleQuickPlay = async (playlist: Playlist) => {
   try {
-    const songs = await window.electron.playlist.getMusic(playlist.id)
+    const songs = await libraryStore.getPlaylistSongs(playlist.id)
     if (songs.length > 0) {
       playerStore.setQueue(songs, 0)
     } else {
@@ -349,15 +432,21 @@ const formatDate = (dateStr: string): string => {
   }
 }
 
+.virtual-scroll-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-scroll-slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
 .playlist-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
-  gap: 20px;
-
-  &.fullscreen {
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 22px;
-  }
 }
 
 .playlist-crate {
@@ -487,6 +576,8 @@ const formatDate = (dateStr: string): string => {
 
 .playlist-info {
   padding: 14px;
+  min-height: 78px;
+  box-sizing: border-box;
 
   .playlist-name {
     font-size: $font-size-md;

@@ -137,133 +137,153 @@
           </div>
 
           <div
-            v-for="(song, index) in visibleMusicList"
-            :key="song.id"
-            class="list-item"
-            :class="{
-              active: playerStore.currentSong?.id === song.id,
-              selected: selectedIds.has(song.id),
-              invalid: libraryStore.invalidMusicIds.has(song.id),
-              missing: libraryStore.missingFileIds.has(song.id)
-            }"
-            @dblclick="handlePlay(song, index)"
+            v-if="musicList.length > 0"
+            ref="listSpacerRef"
+            class="virtual-scroll-spacer"
+            :style="{ height: `${listVirtual.totalHeight.value}px` }"
           >
-            <span class="col-index" dir="ltr">
-              <el-checkbox
-                v-if="isEditMode"
-                :model-value="selectedIds.has(song.id)"
-                @change="handleSelect(song.id, $event as boolean)"
-                @click.stop
-              />
-              <span class="index-num" v-show="!isEditMode || !selectedIds.has(song.id)">
-                <el-icon v-if="playerStore.currentSong?.id === song.id && playerStore.isPlaying">
-                  <MusicPlay />
-                </el-icon>
-                <span v-else>{{ index + 1 }}</span>
-              </span>
-            </span>
-
-            <div class="col-title" v-if="settingsStore.localMusicHeaders.includes('title')">
-              <div class="song-cover-small" @click.stop="handlePlay(song, index)">
-                <img
-                  v-if="song.cover_path && song.cover_path.length > 5"
-                  :src="`local-image://${song.cover_path.replace(/\\\\/g, '/')}`"
-                  alt=""
-                  loading="lazy"
-                />
-                <el-icon v-else><Headset /></el-icon>
-                <span class="cover-play-hover">
-                  <el-icon><VideoPlay /></el-icon>
-                </span>
-              </div>
-              <div class="song-info">
-                <div class="song-name-wrapper">
-                  <span class="song-name truncate" dir="auto" v-tooltip="formatTrackTitle(song.title)">
-                    {{ formatTrackTitle(song.title) }}
+            <div
+              class="virtual-scroll-slice"
+              :style="{ transform: `translateY(${listVirtual.offsetY.value}px)` }"
+            >
+              <div
+                v-for="entry in listVirtual.visibleItems.value"
+                :key="entry.item.id"
+                class="list-item"
+                :class="{
+                  active: playerStore.currentSong?.id === entry.item.id,
+                  selected: selectedIds.has(entry.item.id),
+                  invalid: libraryStore.invalidMusicIds.has(entry.item.id),
+                  missing: libraryStore.missingFileIds.has(entry.item.id)
+                }"
+                @dblclick="handlePlay(entry.item, entry.index)"
+              >
+                <span class="col-index" dir="ltr">
+                  <el-checkbox
+                    v-if="isEditMode"
+                    :model-value="selectedIds.has(entry.item.id)"
+                    @change="handleSelect(entry.item.id, $event as boolean)"
+                    @click.stop
+                  />
+                  <span class="index-num" v-show="!isEditMode || !selectedIds.has(entry.item.id)">
+                    <el-icon v-if="playerStore.currentSong?.id === entry.item.id && playerStore.isPlaying">
+                      <MusicPlay />
+                    </el-icon>
+                    <span v-else>{{ entry.index + 1 }}</span>
                   </span>
-                  <el-tooltip
-                    v-if="libraryStore.missingFileIds.has(song.id)"
-                    :content="$t('localMusic.missingFileTooltip')"
-                    placement="top"
+                </span>
+
+                <div class="col-title" v-if="settingsStore.localMusicHeaders.includes('title')">
+                  <div class="song-cover-small" @click.stop="handlePlay(entry.item, entry.index)">
+                    <img
+                      v-if="getLocalImageUrl(entry.item.cover_path)"
+                      :src="getLocalImageUrl(entry.item.cover_path)!"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <el-icon v-else><Headset /></el-icon>
+                    <span class="cover-play-hover">
+                      <el-icon><VideoPlay /></el-icon>
+                    </span>
+                  </div>
+                  <div class="song-info">
+                    <div class="song-name-wrapper">
+                      <span class="song-name truncate" dir="auto" v-tooltip="formatTrackTitle(entry.item.title)">
+                        {{ formatTrackTitle(entry.item.title) }}
+                      </span>
+                      <el-icon
+                        v-if="libraryStore.missingFileIds.has(entry.item.id)"
+                        class="missing-icon"
+                        v-tooltip="$t('localMusic.missingFileTooltip')"
+                      >
+                        <WarningFilled />
+                      </el-icon>
+                      <el-icon
+                        v-else-if="libraryStore.invalidMusicIds.has(entry.item.id)"
+                        class="invalid-icon"
+                        v-tooltip="$t('localMusic.invalidPathTooltip')"
+                      >
+                        <WarningFilled />
+                      </el-icon>
+                    </div>
+                  </div>
+                </div>
+
+                <span
+                  v-if="settingsStore.localMusicHeaders.includes('artist')"
+                  class="col-artist truncate"
+                  dir="auto"
+                  v-tooltip="formatArtist(entry.item.artist)"
+                >
+                  {{ formatArtist(entry.item.artist) }}
+                </span>
+                <span
+                  v-if="settingsStore.localMusicHeaders.includes('album')"
+                  class="col-album truncate"
+                  dir="auto"
+                  v-tooltip="formatAlbum(entry.item.album)"
+                >
+                  {{ formatAlbum(entry.item.album) }}
+                </span>
+                <span v-if="settingsStore.localMusicHeaders.includes('duration')" class="col-duration" dir="ltr">
+                  {{ formatDuration(entry.item.duration) }}
+                </span>
+                <span v-if="settingsStore.localMusicHeaders.includes('created_at')" class="col-created">
+                  {{ formatRelativeTime(entry.item.created_at) }}
+                </span>
+
+                <div class="col-actions">
+                  <button
+                    type="button"
+                    class="action-pill-btn"
+                    :class="{ active: entry.item.is_favorite }"
+                    @click.stop="handleToggleFavorite(entry.item.id)"
                   >
-                    <el-icon class="missing-icon"><WarningFilled /></el-icon>
-                  </el-tooltip>
-                  <el-tooltip
-                    v-else-if="libraryStore.invalidMusicIds.has(song.id)"
-                    :content="$t('localMusic.invalidPathTooltip')"
-                    placement="top"
+                    <el-icon>
+                      <StarFilled v-if="entry.item.is_favorite" />
+                      <Star v-else />
+                    </el-icon>
+                  </button>
+                  <button
+                    type="button"
+                    class="action-pill-btn"
+                    @click.stop="openActionMenu($event, entry.item)"
                   >
-                    <el-icon class="invalid-icon"><WarningFilled /></el-icon>
-                  </el-tooltip>
+                    <el-icon><MoreFilled /></el-icon>
+                  </button>
                 </div>
               </div>
-            </div>
-
-            <span
-              v-if="settingsStore.localMusicHeaders.includes('artist')"
-              class="col-artist truncate"
-              dir="auto"
-              v-tooltip="formatArtist(song.artist)"
-            >
-              {{ formatArtist(song.artist) }}
-            </span>
-            <span
-              v-if="settingsStore.localMusicHeaders.includes('album')"
-              class="col-album truncate"
-              dir="auto"
-              v-tooltip="formatAlbum(song.album)"
-            >
-              {{ formatAlbum(song.album) }}
-            </span>
-            <span v-if="settingsStore.localMusicHeaders.includes('duration')" class="col-duration" dir="ltr">
-              {{ formatDuration(song.duration) }}
-            </span>
-            <span v-if="settingsStore.localMusicHeaders.includes('created_at')" class="col-created">
-              {{ formatRelativeTime(song.created_at) }}
-            </span>
-
-            <div class="col-actions">
-              <button
-                type="button"
-                class="action-pill-btn"
-                :class="{ active: song.is_favorite }"
-                @click.stop="handleToggleFavorite(song.id)"
-              >
-                <el-icon>
-                  <StarFilled v-if="song.is_favorite" />
-                  <Star v-else />
-                </el-icon>
-              </button>
-              <el-dropdown trigger="click" @command="handleCommand($event, song)">
-                <button type="button" class="action-pill-btn" @click.stop>
-                  <el-icon><MoreFilled /></el-icon>
-                </button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item command="play">{{ $t('player.play') }}</el-dropdown-item>
-                    <el-dropdown-item command="playNext">{{ $t('player.playNext') }}</el-dropdown-item>
-                    <el-dropdown-item command="addToQueue">{{ $t('player.addToQueue') }}</el-dropdown-item>
-                    <el-dropdown-item command="addToPlaylist">{{ $t('playlist.addToPlaylist') }}</el-dropdown-item>
-                    <el-dropdown-item command="showInFolder">{{ $t('localMusic.showInFolder') }}</el-dropdown-item>
-                    <el-dropdown-item command="delete" divided>{{ $t('common.delete') }}</el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
             </div>
           </div>
         </template>
 
         <!-- 黑胶网格视图 -->
-        <div v-else-if="visibleMusicList.length > 0" class="vinyl-songs-grid">
-          <SongCard
-            v-for="(song, index) in visibleMusicList"
-            :key="song.id"
-            :song="song"
-            :selected="isEditMode && selectedIds.has(song.id)"
-            @play="handleCardClick(song, index)"
-            @play-next="handleQuickPlayNext"
-            @toggle-favorite="(s) => handleToggleFavorite(s.id)"
-          />
+        <div
+          v-else-if="musicList.length > 0"
+          ref="gridSpacerRef"
+          class="virtual-scroll-spacer"
+          :style="{ height: `${gridVirtual.totalHeight.value}px` }"
+        >
+          <div
+            class="virtual-scroll-slice vinyl-songs-grid"
+            :style="{
+              transform: `translateY(${gridVirtual.offsetY.value}px)`,
+              gridTemplateColumns: `repeat(${gridVirtual.columns.value}, minmax(0, 1fr))`,
+              gap: '16px'
+            }"
+          >
+            <SongCard
+              v-for="entry in gridVirtual.visibleItems.value"
+              :key="entry.item.id"
+              :song="entry.item"
+              :selected="isEditMode && selectedIds.has(entry.item.id)"
+              @play="handleCardClick(entry.item, entry.index)"
+              @play-next="handleQuickPlayNext"
+              @toggle-favorite="(s) => handleToggleFavorite(s.id)"
+              @contextmenu="(e, s) => openActionMenu(e, s)"
+            />
+          </div>
         </div>
 
         <!-- 空状态 -->
@@ -274,6 +294,15 @@
       </div>
     </div>
 
+    <!-- 单例共享行操作菜单 -->
+    <SongActionMenu
+      v-model="actionMenuVisible"
+      :anchor-rect="actionMenuAnchor"
+      :anchor-el="actionMenuAnchorEl"
+      :items="actionMenuItems"
+      @select="handleActionMenuSelect"
+    />
+
     <!-- 添加到歌单对话框 -->
     <AddToPlaylistDialog v-model="showAddToPlaylistDialog" :song="selectedSongForPlaylist" />
   </div>
@@ -282,15 +311,20 @@
 <script setup lang="ts">
 import AddToPlaylistDialog from '@/components/Base/AddToPlaylistDialog.vue'
 import SearchBar from '@/components/Base/SearchBar.vue'
+import SongActionMenu, { type SongActionMenuItem } from '@/components/Base/SongActionMenu.vue'
 import SongCard from '@/components/Base/SongCard.vue'
 import { showConfirm } from '@/hooks/useConfirm'
 import { useIpc } from '@/hooks/useIpc'
+import { loadListPreferences, saveListPreferenceSection } from '@/hooks/useListPreferences'
+import { useDensityRowHeight, useVirtualGrid, useVirtualList } from '@/hooks/useVirtualList'
 import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import type { Music } from '@/types/music'
 import { throttle } from '@/utils/debounce'
 import { formatAlbum, formatArtist, formatDuration, formatRelativeTime, formatTrackTitle } from '@/utils/format'
+import { getLocalImageUrl } from '@/utils/media-url'
+import { sortMusicList, type MusicSortField, type SortOrder } from '@/utils/music-search'
 import {
   ArrowDown,
   ArrowUp,
@@ -308,7 +342,7 @@ import {
   WarningFilled
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed, h, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onActivated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave } from 'vue-router'
 
@@ -333,9 +367,16 @@ const settingsStore = useSettingsStore()
 const { t, locale } = useI18n()
 const { selectFolder, scanFolder, scanAllFolders, showInFolder } = useIpc()
 
-const viewMode = ref<'list' | 'grid'>('list')
+const initialPrefs = loadListPreferences().localMusic
+const viewMode = ref<'list' | 'grid'>(initialPrefs.viewMode)
+const sortBy = ref<MusicSortField>(initialPrefs.sortBy)
+const sortOrder = ref<SortOrder>(initialPrefs.sortOrder)
+
 const scrollContainer = ref<HTMLElement | null>(null)
+const listSpacerRef = ref<HTMLElement | null>(null)
+const gridSpacerRef = ref<HTMLElement | null>(null)
 const savedScrollTop = ref(0)
+const rowHeight = useDensityRowHeight()
 
 onBeforeRouteLeave((_to, _from, next) => {
   if (scrollContainer.value) {
@@ -349,19 +390,32 @@ onActivated(() => {
     if (scrollContainer.value && savedScrollTop.value > 0) {
       scrollContainer.value.scrollTop = savedScrollTop.value
     }
+    listVirtual.syncViewport()
+    gridVirtual.syncViewport()
   })
 })
 
-const sortBy = ref('created_at')
-const sortOrder = ref<'ASC' | 'DESC'>('DESC')
+watch(viewMode, (nextMode) => {
+  saveListPreferenceSection('localMusic', { viewMode: nextMode })
+  nextTick(() => {
+    listVirtual.resetScroll()
+    gridVirtual.resetScroll()
+  })
+})
 
-const handleSort = (field: string) => {
+const handleSort = (field: MusicSortField) => {
   if (sortBy.value === field) {
     sortOrder.value = sortOrder.value === 'ASC' ? 'DESC' : 'ASC'
   } else {
     sortBy.value = field
     sortOrder.value = field === 'created_at' ? 'DESC' : 'ASC'
   }
+  saveListPreferenceSection('localMusic', {
+    sortBy: sortBy.value,
+    sortOrder: sortOrder.value
+  })
+  listVirtual.resetScroll()
+  gridVirtual.resetScroll()
 }
 
 const selectedIds = ref<Set<number>>(new Set())
@@ -378,108 +432,107 @@ const toggleEditMode = () => {
 
 const showAddToPlaylistDialog = ref(false)
 const selectedSongForPlaylist = ref<Music | null>(null)
+
+const musicList = computed(() => {
+  if (libraryStore.searchKeyword.trim() && sortBy.value === 'created_at' && sortOrder.value === 'DESC') {
+    return libraryStore.displayMusic
+  }
+  return sortMusicList(libraryStore.displayMusic, sortBy.value, sortOrder.value, locale.value || 'zh-CN')
+})
+
 const isIndeterminate = computed(() => {
   return selectedIds.value.size > 0 && selectedIds.value.size < musicList.value.length
 })
 
-const compareWithEnglishFirst = (strA: string, strB: string): number => {
-  const a = strA || ''
-  const b = strB || ''
-  const aIsAscii = a.charCodeAt(0) < 128
-  const bIsAscii = b.charCodeAt(0) < 128
-  if (aIsAscii && !bIsAscii) return -1
-  if (!aIsAscii && bIsAscii) return 1
-  return a.localeCompare(b, locale.value || 'zh-CN')
-}
-
-const musicList = computed(() => {
-  const list = [...libraryStore.displayMusic]
-  const isAsc = sortOrder.value === 'ASC'
-
-  switch (sortBy.value) {
-    case 'title':
-      return list.sort((a, b) => {
-        const cmp = compareWithEnglishFirst(a.title, b.title)
-        return isAsc ? cmp : -cmp
-      })
-    case 'artist':
-      return list.sort((a, b) => {
-        const cmp = compareWithEnglishFirst(a.artist || '', b.artist || '')
-        return isAsc ? cmp : -cmp
-      })
-    case 'duration':
-      return list.sort((a, b) => {
-        const cmp = (a.duration || 0) - (b.duration || 0)
-        return isAsc ? cmp : -cmp
-      })
-    case 'play_count':
-      return list.sort((a, b) => {
-        const cmp = (a.play_count || 0) - (b.play_count || 0)
-        return isAsc ? cmp : -cmp
-      })
-    case 'created_at':
-    default:
-      return list.sort((a, b) => {
-        const cmp = new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
-        return isAsc ? cmp : -cmp
-      })
-  }
+watch([selectedIds, () => musicList.value.length], ([sel, len]) => {
+  selectAll.value = len > 0 && sel.size >= len
 })
 
-const renderLimit = ref(20)
-const visibleMusicList = computed(() => musicList.value.slice(0, renderLimit.value))
+const isListEnabled = computed(() => viewMode.value === 'list')
+const isGridEnabled = computed(() => viewMode.value === 'grid')
 
-let isRendering = false
-const startProgressiveRender = () => {
-  if (isRendering) return
-  const total = musicList.value.length
-  if (total === 0 || renderLimit.value >= total) return
+const listVirtual = useVirtualList<Music>({
+  items: musicList,
+  containerRef: scrollContainer,
+  spacerRef: listSpacerRef,
+  itemHeight: rowHeight,
+  overscan: 10,
+  enabled: isListEnabled
+})
 
-  isRendering = true
-  const batchSize = 40
-  const renderNextBatch = () => {
-    const currentTotal = musicList.value.length
-    if (renderLimit.value < currentTotal) {
-      renderLimit.value = Math.min(renderLimit.value + batchSize, currentTotal)
-      requestAnimationFrame(renderNextBatch)
-    } else {
-      isRendering = false
-    }
-  }
-  requestAnimationFrame(renderNextBatch)
-}
-
-onMounted(() => {
-  setTimeout(() => {
-    startProgressiveRender()
-  }, 300)
+const gridVirtual = useVirtualGrid<Music>({
+  items: musicList,
+  containerRef: scrollContainer,
+  spacerRef: gridSpacerRef,
+  minColumnWidth: 176,
+  gap: 16,
+  extraCardHeight: 74,
+  overscanRows: 3,
+  enabled: isGridEnabled
 })
 
 watch(
-  () => musicList.value.length,
-  (newLen, oldLen) => {
-    if (newLen > 0 && (oldLen === 0 || oldLen === undefined)) {
-      setTimeout(() => {
-        startProgressiveRender()
-      }, 100)
-    } else if (newLen > renderLimit.value) {
-      startProgressiveRender()
-    }
-  },
-  { immediate: true }
+  () => libraryStore.searchKeyword,
+  () => {
+    listVirtual.resetScroll()
+    gridVirtual.resetScroll()
+  }
 )
+
+// 单例操作菜单
+const actionMenuVisible = ref(false)
+const actionMenuAnchor = ref<DOMRect | null>(null)
+const actionMenuAnchorEl = ref<HTMLElement | null>(null)
+const actionMenuSong = ref<Music | null>(null)
+
+const actionMenuItems = computed<SongActionMenuItem[]>(() => [
+  { command: 'play', label: t('player.play') },
+  { command: 'playNext', label: t('player.playNext') },
+  { command: 'addToQueue', label: t('player.addToQueue') },
+  { command: 'addToPlaylist', label: t('playlist.addToPlaylist') },
+  { command: 'showInFolder', label: t('localMusic.showInFolder') },
+  { command: 'delete', label: t('common.delete'), divided: true, danger: true }
+])
+
+const openActionMenu = (event: MouseEvent, song: Music) => {
+  if (event.type === 'contextmenu') {
+    actionMenuAnchorEl.value = null
+    actionMenuAnchor.value = new DOMRect(event.clientX, event.clientY, 0, 0)
+    actionMenuSong.value = song
+    actionMenuVisible.value = true
+    return
+  }
+
+  const target = event.currentTarget as HTMLElement | null
+  if (actionMenuVisible.value && actionMenuSong.value?.id === song.id && actionMenuAnchorEl.value === target) {
+    actionMenuVisible.value = false
+    return
+  }
+
+  actionMenuAnchorEl.value = target
+  actionMenuAnchor.value = target ? target.getBoundingClientRect() : null
+  actionMenuSong.value = song
+  actionMenuVisible.value = true
+}
+
+const handleActionMenuSelect = (command: string) => {
+  if (actionMenuSong.value) {
+    void handleCommand(command, actionMenuSong.value)
+  }
+}
 
 const handleSelectAll = (checked: boolean) => {
   selectedIds.value = checked ? new Set(musicList.value.map((s) => s.id)) : new Set()
 }
 
 const handleSelect = (id: number, checked: boolean) => {
+  const next = new Set(selectedIds.value)
   if (checked) {
-    selectedIds.value.add(id)
+    next.add(id)
   } else {
-    selectedIds.value.delete(id)
+    next.delete(id)
   }
-  selectedIds.value = new Set(selectedIds.value)
+  selectedIds.value = next
 }
 
 const isRefreshing = ref(false)
@@ -523,7 +576,7 @@ const handlePlayAll = () => {
 
 const handlePlay = throttle((_song: Music, index: number) => {
   playerStore.setQueue(musicList.value, index)
-}, 500)
+}, 300)
 
 const handleCardClick = (song: Music, index: number) => {
   if (isEditMode.value) {
@@ -551,6 +604,7 @@ const handleDeleteSelected = async () => {
 
   await libraryStore.hideFromLocalBatch(Array.from(selectedIds.value))
   selectedIds.value = new Set()
+  selectAll.value = false
   ElMessage.success(t('localMusic.removeSuccess'))
 }
 
@@ -591,6 +645,7 @@ const handleCommand = async (command: string, song: Music) => {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
 }
 
 .spotlight-header {
@@ -604,6 +659,7 @@ const handleCommand = async (command: string, song: Music) => {
   padding: 18px 22px;
   border-radius: var(--surface-radius-lg);
   overflow: hidden;
+  flex-shrink: 0;
 
   .header-glow {
     position: absolute;
@@ -713,10 +769,12 @@ const handleCommand = async (command: string, song: Music) => {
   margin-bottom: $spacing-md;
   padding: 10px 16px;
   border-radius: var(--surface-radius);
+  flex-shrink: 0;
 }
 
 .music-list {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -724,9 +782,23 @@ const handleCommand = async (command: string, song: Music) => {
 
 .list-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding-inline-end: 4px;
+}
+
+.virtual-scroll-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-scroll-slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
 }
 
 .list-header {
@@ -783,15 +855,13 @@ const handleCommand = async (command: string, song: Music) => {
   padding: 6px 16px;
   margin-bottom: var(--row-gap, 6px);
   border-radius: 14px;
-  min-height: var(--row-height, 58px);
+  height: var(--row-height, 58px);
   box-sizing: border-box;
   border: 1px solid transparent;
   transition:
     background 0.18s ease,
     border-color 0.18s ease,
     transform 0.18s ease;
-  content-visibility: auto;
-  contain-intrinsic-size: 0 64px;
 
   &:hover {
     background: var(--surface-bg);
@@ -1014,8 +1084,6 @@ const handleCommand = async (command: string, song: Music) => {
 
 .vinyl-songs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 16px;
   padding: 4px 2px 16px;
 }
 

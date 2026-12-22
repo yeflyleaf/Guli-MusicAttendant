@@ -107,7 +107,7 @@
       <!-- 页面内容 -->
       <main class="app-content" :class="{ 'queue-visible': playerStore.showQueue }">
         <router-view v-slot="{ Component }">
-          <keep-alive :include="['LocalMusic', 'Favorites', 'RecentlyPlayed', 'PlaylistDetail']" :max="10">
+          <keep-alive :include="['LocalMusic', 'Favorites', 'RecentlyPlayed', 'Playlists', 'PlaylistDetail']" :max="10">
             <component :is="Component" :key="route.fullPath" />
           </keep-alive>
         </router-view>
@@ -426,32 +426,43 @@ onMounted(async () => {
   }
 })
 
-const saveStatus = debounce(() => {
+const saveQueueDebounced = debounce(() => {
   if (settingsStore.rememberPlaybackStatus) {
-    console.log('[App] Saving playback status...')
-    playerStore.savePlaybackStatus()
+    playerStore.saveQueueSnapshot()
   }
-}, 2000)
+}, 1500)
 
-watch(() => playerStore.queue.length, () => saveStatus())
-watch(() => playerStore.currentIndex, () => saveStatus())
-watch(() => playerStore.playMode, () => saveStatus())
-watch(() => playerStore.volume, () => saveStatus())
-watch(() => playerStore.isMuted, () => saveStatus())
+const saveProgressDebounced = debounce(() => {
+  if (settingsStore.rememberPlaybackStatus) {
+    playerStore.saveProgressSnapshot()
+  }
+}, 800)
+
+watch(() => playerStore.queueVersion, () => saveQueueDebounced())
+watch(
+  [
+    () => playerStore.currentIndex,
+    () => playerStore.playMode,
+    () => playerStore.volume,
+    () => playerStore.isMuted
+  ],
+  () => saveProgressDebounced()
+)
 
 let progressSaveInterval: number | null = null
 watch(
   () => playerStore.isPlaying,
   (isPlaying) => {
     if (isPlaying && settingsStore.rememberPlaybackStatus) {
+      if (progressSaveInterval) clearInterval(progressSaveInterval)
       progressSaveInterval = window.setInterval(() => {
-        playerStore.savePlaybackStatus()
+        playerStore.saveProgressSnapshot()
       }, 30000)
     } else if (progressSaveInterval) {
       clearInterval(progressSaveInterval)
       progressSaveInterval = null
       if (settingsStore.rememberPlaybackStatus && playerStore.currentSong) {
-        playerStore.savePlaybackStatus()
+        playerStore.saveProgressSnapshot()
       }
     }
   }

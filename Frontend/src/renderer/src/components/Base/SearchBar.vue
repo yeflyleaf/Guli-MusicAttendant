@@ -4,14 +4,17 @@
       <Search />
     </el-icon>
     <input
-      v-model="searchKeyword"
+      v-model="localValue"
       type="text"
       class="search-input"
-      :placeholder="$t('localMusic.searchPlaceholder')"
-      @input="handleSearch"
-      @keyup.enter="handleSearchSubmit"
+      :placeholder="placeholderText"
+      @input="handleInput"
+      @compositionstart="isComposing = true"
+      @compositionend="handleCompositionEnd"
+      @keyup.enter="commitSearchNow"
+      @keydown.escape="clearSearch"
     />
-    <el-icon v-if="searchKeyword" class="search-clear" @click="clearSearch">
+    <el-icon v-if="localValue" class="search-clear" @click="clearSearch">
       <Close />
     </el-icon>
   </div>
@@ -21,22 +24,72 @@
 import { useLibraryStore } from '@/store/library.store'
 import { debounce } from '@/utils/debounce'
 import { Close, Search } from '@element-plus/icons-vue'
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
+const props = defineProps<{
+  modelValue?: string
+  placeholder?: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void
+}>()
+
+const { t } = useI18n()
 const libraryStore = useLibraryStore()
-const searchKeyword = ref('')
 
-const handleSearch = debounce(() => {
-  libraryStore.search(searchKeyword.value)
-}, 300)
+const isControlled = computed(() => props.modelValue !== undefined)
+const placeholderText = computed(() => props.placeholder || t('localMusic.searchPlaceholder'))
 
-const handleSearchSubmit = () => {
-  libraryStore.search(searchKeyword.value)
+const localValue = ref(isControlled.value ? props.modelValue ?? '' : libraryStore.searchKeyword)
+const isComposing = ref(false)
+
+watch(
+  () => (isControlled.value ? props.modelValue : libraryStore.searchKeyword),
+  (val) => {
+    const normalized = val ?? ''
+    if (normalized !== localValue.value) {
+      localValue.value = normalized
+    }
+  }
+)
+
+const applySearch = (value: string) => {
+  if (isControlled.value) {
+    emit('update:modelValue', value)
+  } else {
+    libraryStore.search(value)
+  }
+}
+
+const debouncedApply = debounce((value: string) => {
+  applySearch(value)
+}, 80)
+
+const handleInput = () => {
+  if (isComposing.value) return
+  debouncedApply(localValue.value)
+}
+
+const handleCompositionEnd = () => {
+  isComposing.value = false
+  applySearch(localValue.value)
+}
+
+const commitSearchNow = () => {
+  isComposing.value = false
+  applySearch(localValue.value)
 }
 
 const clearSearch = () => {
-  searchKeyword.value = ''
-  libraryStore.clearSearch()
+  isComposing.value = false
+  localValue.value = ''
+  if (isControlled.value) {
+    emit('update:modelValue', '')
+  } else {
+    libraryStore.clearSearch()
+  }
 }
 </script>
 

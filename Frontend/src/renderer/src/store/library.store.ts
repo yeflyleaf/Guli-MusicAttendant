@@ -1,510 +1,647 @@
 /**
  * 音乐库状态管理
- * 缓存音乐数据，减少频繁请求主进程
+ * 使用 shallowRef 避免千级歌曲对象被深层 Proxy 包装，大幅降低内存与首屏响应耗时
  */
-import type { Music, MusicQueryParams } from '@/types/music'
+import type { Music } from '@/types/music'
 import type { Playlist } from '@/types/playlist'
+import { searchMusicList } from '@/utils/music-search'
 import { defineStore } from 'pinia'
+import { computed, ref, shallowRef } from 'vue'
 
-interface LibraryState {
-  // 所有歌曲
-  allMusic: Music[]
-  // 歌单列表
-  playlists: Playlist[]
-  // 收藏歌曲
-  favorites: Music[]
-  // 最近播放
-  recentlyPlayed: Music[]
-  // 是否已加载
-  isLoaded: boolean
-  // 加载中状态
-  isLoading: boolean
-  // 搜索关键词
-  searchKeyword: string
-  // 筛选后的歌曲
-  filteredMusic: Music[]
+const RECENTLY_PLAYED_LIMIT = 500
+
+export const useLibraryStore = defineStore('library', () => {
+  // ==================== 浅层响应式核心列表 ====================
+  const allMusic = shallowRef<Music[]>([])
+  const playlists = shallowRef<Playlist[]>([])
+  const favorites = shallowRef<Music[]>([])
+  const recentlyPlayed = shallowRef<Music[]>([])
+  const playlistSongsCache = shallowRef<Map<number, Music[]>>(new Map())
+
+  // 状态标志
+  const isLoaded = ref(false)
+  const isLoading = ref(false)
+  const searchKeyword = ref('')
+  const isLowMemoryMode = ref(false)
+
   // 无效歌曲 ID 集合（不在有效音乐文件夹中的歌曲）
-  invalidMusicIds: Set<number>
+  const invalidMusicIds = shallowRef<Set<number>>(new Set())
   // 文件不存在的歌曲 ID 集合
-  missingFileIds: Set<number>
-  // 低内存模式标志
-  isLowMemoryMode: boolean
-  // 低内存模式前的数据备份
-  _lowMemoryBackup: {
-    allMusic: Music[] | null
-    playlists: Playlist[] | null
-    favorites: Music[] | null
-    recentlyPlayed: Music[] | null
-    filteredMusic: Music[] | null
-  } | null
-}
+  const missingFileIds = shallowRef<Set<number>>(new Set())
 
-export const useLibraryStore = defineStore('library', {
-  state: (): LibraryState => ({
-    allMusic: [],
-    playlists: [],
-    favorites: [],
-    recentlyPlayed: [],
-    isLoaded: false,
-    isLoading: false,
-    searchKeyword: '',
-    filteredMusic: [],
-    invalidMusicIds: new Set(),
-    missingFileIds: new Set(),
-    isLowMemoryMode: false,
-    _lowMemoryBackup: null
-  }),
+  let validationVersion = 0
+  let idleValidationHandle: number | null = null
+  let idleValidationKind: 'idle' | 'timeout' | null = null
 
-  getters: {
-    // 歌曲总数
-    musicCount: (state): number => state.allMusic.length,
+  // ==================== 计算属性 ====================
+  const musicCount = computed(() => allMusic.value.length)
+  const playlistCount = computed(() => playlists.value.length)
+  const favoriteCount = computed(() => favorites.value.length)
+  const invalidMusicCount = computed(() => invalidMusicIds.value.size)
+  const missingFileCount = computed(() => missingFileIds.value.size)
 
-    // 歌单总数
-    playlistCount: (state): number => state.playlists.length,
-
-    // 收藏数量
-    favoriteCount: (state): number => state.favorites.length,
-
-    // 无效歌曲数量（不在有效文件夹中）
-    invalidMusicCount: (state): number => state.invalidMusicIds.size,
-
-    // 文件不存在的歌曲数量
-    missingFileCount: (state): number => state.missingFileIds.size,
-
-    // 显示的歌曲列表（搜索筛选后）
-    displayMusic: (state): Music[] => {
-      if (!state.searchKeyword.trim()) {
-        return state.allMusic
-      }
-      return state.filteredMusic
+  const filteredMusic = computed<Music[]>(() => {
+    if (!searchKeyword.value.trim()) {
+      return []
     }
-  },
+    return searchMusicList(allMusic.value, searchKeyword.value)
+  })
 
-  actions: {
-    /**
-     * 初始化加载所有数据
-     */
-    async loadAll() {
-      if (this.isLoading) return
+  const displayMusic = computed<Music[]>(() => {
+    if (!searchKeyword.value.trim()) {
+      return allMusic.value
+    }
+    return filteredMusic.value
+  })
 
-      this.isLoading = true
-      console.time('[Library] loadAll')
+  // ==================== 内部工具 ====================
+  function clearScheduledValidation() {
+    if (idleValidationHandle === null) return
+    if (idleValidationKind === 'idle' && typeof window.cancelIdleCallback === 'function') {
+      window.cancelIdleCallback(idleValidationHandle)
+    } else {
+      window.clearTimeout(idleValidationHandle)
+    }
+    idleValidationHandle = null
+    idleValidationKind = null
+  }
 
-      try {
-        // 并行加载所有数据
-        console.time('[Library] IPC calls')
-        const [allMusic, playlists, favorites, recentlyPlayed] = await Promise.all([
-          window.electron.music.getAll(),
-          window.electron.playlist.getAll(),
-          window.electron.music.getFavorites(),
-          window.electron.music.getRecentlyPlayed(50)
-        ])
-        console.timeEnd('[Library] IPC calls')
+  function scheduleValidateMusicPaths() {
+    clearScheduledValidation()
+    const run = () => {
+      idleValidationHandle = null
+      idleValidationKind = null
+      void validateMusicPaths()
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      idleValidationKind = 'idle'
+      idleValidationHandle = window.requestIdleCallback(run, { timeout: 2000 })
+    } else {
+      idleValidationKind = 'timeout'
+      idleValidationHandle = window.setTimeout(run, 800)
+    }
+  }
 
-        this.allMusic = allMusic
-        this.playlists = playlists
-        this.favorites = favorites
-        this.recentlyPlayed = recentlyPlayed
-        this.isLoaded = true
-
-        console.log(`[Library] Loaded ${allMusic.length} songs`)
-
-        // 验证歌曲路径，标记不在有效文件夹中的歌曲
-        this.validateMusicPaths()
-
-      } catch (error) {
-        console.error('[Library] 加载数据失败:', error)
-      } finally {
-        this.isLoading = false
-        console.timeEnd('[Library] loadAll')
+  function patchMusicAcrossCollections(
+    updater: (song: Music) => Music | null,
+    favoriteAddedSongs: Music[] = [],
+    favoriteRemovedIds: Set<number> = new Set()
+  ) {
+    // 1. allMusic
+    let allChanged = false
+    const nextAll = allMusic.value.map((song) => {
+      const updated = updater(song)
+      if (updated && updated !== song) {
+        allChanged = true
+        return updated
       }
-    },
+      return song
+    })
+    if (allChanged) {
+      allMusic.value = nextAll
+    }
 
-    /**
-     * 刷新歌曲列表
-     */
-    async refreshMusic() {
-      try {
-        this.allMusic = await window.electron.music.getAll()
-        this.favorites = await window.electron.music.getFavorites()
-      } catch (error) {
-        console.error('[Library] 刷新歌曲失败:', error)
+    // 2. recentlyPlayed
+    let recentChanged = false
+    const nextRecent = recentlyPlayed.value.map((song) => {
+      const updated = updater(song)
+      if (updated && updated !== song) {
+        recentChanged = true
+        return updated
       }
-    },
+      return song
+    })
+    if (recentChanged) {
+      recentlyPlayed.value = nextRecent
+    }
 
-    /**
-     * 刷新歌单列表
-     */
-    async refreshPlaylists() {
-      try {
-        this.playlists = await window.electron.playlist.getAll()
-      } catch (error) {
-        console.error('[Library] 刷新歌单失败:', error)
+    // 3. favorites
+    let favChanged = false
+    const nextFavs: Music[] = []
+    const existingFavIds = new Set<number>()
+    for (const song of favorites.value) {
+      if (favoriteRemovedIds.has(song.id)) {
+        favChanged = true
+        continue
       }
-    },
-
-    /**
-     * 刷新最近播放
-     */
-    async refreshRecentlyPlayed() {
-      try {
-        this.recentlyPlayed = await window.electron.music.getRecentlyPlayed(50)
-      } catch (error) {
-        console.error('[Library] 刷新最近播放失败:', error)
+      const updated = updater(song) ?? song
+      if (updated !== song) {
+        favChanged = true
       }
-    },
+      existingFavIds.add(updated.id)
+      nextFavs.push(updated)
+    }
+    for (const added of favoriteAddedSongs) {
+      if (!existingFavIds.has(added.id)) {
+        existingFavIds.add(added.id)
+        nextFavs.unshift(added)
+        favChanged = true
+      }
+    }
+    if (favChanged) {
+      favorites.value = nextFavs
+    }
 
-    /**
-     * 搜索歌曲
-     */
-    async search(keyword: string) {
-      this.searchKeyword = keyword
+    // 4. playlistSongsCache
+    if (playlistSongsCache.value.size > 0) {
+      let cacheChanged = false
+      const nextCache = new Map<number, Music[]>()
+      for (const [playlistId, songs] of playlistSongsCache.value.entries()) {
+        let listChanged = false
+        const nextSongs = songs.map((song) => {
+          const updated = updater(song)
+          if (updated && updated !== song) {
+            listChanged = true
+            return updated
+          }
+          return song
+        })
+        if (listChanged) {
+          cacheChanged = true
+          nextCache.set(playlistId, nextSongs)
+        } else {
+          nextCache.set(playlistId, songs)
+        }
+      }
+      if (cacheChanged) {
+        playlistSongsCache.value = nextCache
+      }
+    }
+  }
 
-      if (!keyword.trim()) {
-        this.filteredMusic = []
+  function findSongAnywhere(musicId: number): Music | undefined {
+    const inAll = allMusic.value.find((m) => m.id === musicId)
+    if (inAll) return inAll
+    const inFav = favorites.value.find((m) => m.id === musicId)
+    if (inFav) return inFav
+    const inRecent = recentlyPlayed.value.find((m) => m.id === musicId)
+    if (inRecent) return inRecent
+    for (const songs of playlistSongsCache.value.values()) {
+      const found = songs.find((m) => m.id === musicId)
+      if (found) return found
+    }
+    return undefined
+  }
+
+  function removeIdsFromValidationSets(idSet: Set<number>) {
+    if (idSet.size === 0) return
+    let invChanged = false
+    const nextInv = new Set(invalidMusicIds.value)
+    let missChanged = false
+    const nextMiss = new Set(missingFileIds.value)
+
+    for (const id of idSet) {
+      if (nextInv.delete(id)) invChanged = true
+      if (nextMiss.delete(id)) missChanged = true
+    }
+
+    if (invChanged) invalidMusicIds.value = nextInv
+    if (missChanged) missingFileIds.value = nextMiss
+  }
+
+  function removeIdsFromPlaylistCache(idSet: Set<number>) {
+    if (idSet.size === 0 || playlistSongsCache.value.size === 0) return
+    let changed = false
+    const nextCache = new Map<number, Music[]>()
+    for (const [playlistId, songs] of playlistSongsCache.value.entries()) {
+      const filtered = songs.filter((s) => !idSet.has(s.id))
+      if (filtered.length !== songs.length) {
+        changed = true
+        nextCache.set(playlistId, filtered)
+      } else {
+        nextCache.set(playlistId, songs)
+      }
+    }
+    if (changed) {
+      playlistSongsCache.value = nextCache
+    }
+  }
+
+  // ==================== Actions ====================
+  async function loadAll() {
+    if (isLoading.value) return
+
+    isLoading.value = true
+    console.time('[Library] loadAll')
+
+    try {
+      console.time('[Library] IPC calls')
+      const [musicRows, playlistRows, favRows, recentRows] = await Promise.all([
+        window.electron.music.getAll(),
+        window.electron.playlist.getAll(),
+        window.electron.music.getFavorites(),
+        window.electron.music.getRecentlyPlayed(RECENTLY_PLAYED_LIMIT)
+      ])
+      console.timeEnd('[Library] IPC calls')
+
+      allMusic.value = musicRows
+      playlists.value = playlistRows
+      favorites.value = favRows
+      recentlyPlayed.value = recentRows
+      isLoaded.value = true
+
+      console.log(`[Library] Loaded ${musicRows.length} songs`)
+
+      // 空闲时再执行路径验证，避免阻塞启动与首屏交互
+      scheduleValidateMusicPaths()
+    } catch (error) {
+      console.error('[Library] 加载数据失败:', error)
+    } finally {
+      isLoading.value = false
+      console.timeEnd('[Library] loadAll')
+    }
+  }
+
+  async function refreshMusic() {
+    try {
+      const [musicRows, favRows, recentRows] = await Promise.all([
+        window.electron.music.getAll(),
+        window.electron.music.getFavorites(),
+        window.electron.music.getRecentlyPlayed(RECENTLY_PLAYED_LIMIT)
+      ])
+      allMusic.value = musicRows
+      favorites.value = favRows
+      recentlyPlayed.value = recentRows
+      playlistSongsCache.value = new Map()
+      scheduleValidateMusicPaths()
+    } catch (error) {
+      console.error('[Library] 刷新歌曲失败:', error)
+    }
+  }
+
+  async function refreshPlaylists() {
+    try {
+      playlists.value = await window.electron.playlist.getAll()
+    } catch (error) {
+      console.error('[Library] 刷新歌单失败:', error)
+    }
+  }
+
+  async function refreshRecentlyPlayed() {
+    try {
+      recentlyPlayed.value = await window.electron.music.getRecentlyPlayed(RECENTLY_PLAYED_LIMIT)
+    } catch (error) {
+      console.error('[Library] 刷新最近播放失败:', error)
+    }
+  }
+
+  async function getPlaylistSongs(playlistId: number, forceRefresh = false): Promise<Music[]> {
+    if (!forceRefresh) {
+      const cached = playlistSongsCache.value.get(playlistId)
+      if (cached) {
+        return cached
+      }
+    }
+    const rows = await window.electron.playlist.getMusic(playlistId)
+    setPlaylistSongsCache(playlistId, rows)
+    return rows
+  }
+
+  function setPlaylistSongsCache(playlistId: number, songs: Music[]) {
+    const nextCache = new Map(playlistSongsCache.value)
+    nextCache.set(playlistId, songs)
+    playlistSongsCache.value = nextCache
+  }
+
+  function invalidatePlaylistSongsCache(playlistId?: number) {
+    if (playlistId === undefined) {
+      if (playlistSongsCache.value.size > 0) {
+        playlistSongsCache.value = new Map()
+      }
+      return
+    }
+    if (playlistSongsCache.value.has(playlistId)) {
+      const nextCache = new Map(playlistSongsCache.value)
+      nextCache.delete(playlistId)
+      playlistSongsCache.value = nextCache
+    }
+  }
+
+  /**
+   * 纯内存零 IPC 延迟检索
+   */
+  function search(keyword: string) {
+    searchKeyword.value = keyword
+  }
+
+  function clearSearch() {
+    searchKeyword.value = ''
+  }
+
+  async function toggleFavorite(musicId: number): Promise<boolean> {
+    try {
+      await window.electron.music.toggleFavorite(musicId)
+
+      const existing = findSongAnywhere(musicId)
+      const nextFav: 0 | 1 = existing?.is_favorite === 1 ? 0 : 1
+      const updatedSong = existing ? { ...existing, is_favorite: nextFav } : undefined
+
+      if (updatedSong) {
+        patchMusicAcrossCollections(
+          (song) => (song.id === musicId ? updatedSong : song),
+          nextFav === 1 ? [updatedSong] : [],
+          nextFav === 0 ? new Set([musicId]) : new Set()
+        )
+      }
+
+      const { usePlayerStore } = await import('@/store/player.store')
+      const playerStore = usePlayerStore()
+      playerStore.updateSongFavorite(musicId, nextFav === 1)
+
+      return true
+    } catch (error) {
+      console.error('[Library] 切换收藏失败:', error)
+      return false
+    }
+  }
+
+  async function unfavoriteBatch(musicIds: number[]): Promise<boolean> {
+    if (musicIds.length === 0) return true
+    try {
+      await window.electron.music.setFavoriteBatch(musicIds, false)
+      const idSet = new Set(musicIds)
+
+      patchMusicAcrossCollections(
+        (song) => (idSet.has(song.id) && song.is_favorite !== 0 ? { ...song, is_favorite: 0 } : song),
+        [],
+        idSet
+      )
+
+      const { usePlayerStore } = await import('@/store/player.store')
+      const playerStore = usePlayerStore()
+      for (const id of idSet) {
+        playerStore.updateSongFavorite(id, false)
+      }
+
+      return true
+    } catch (error) {
+      console.error('[Library] 批量取消收藏失败:', error)
+      return false
+    }
+  }
+
+  async function deleteMusic(musicId: number): Promise<boolean> {
+    try {
+      await window.electron.music.delete(musicId)
+      const idSet = new Set([musicId])
+
+      allMusic.value = allMusic.value.filter((m) => m.id !== musicId)
+      favorites.value = favorites.value.filter((m) => m.id !== musicId)
+      recentlyPlayed.value = recentlyPlayed.value.filter((m) => m.id !== musicId)
+      removeIdsFromPlaylistCache(idSet)
+      removeIdsFromValidationSets(idSet)
+
+      return true
+    } catch (error) {
+      console.error('[Library] 删除歌曲失败:', error)
+      return false
+    }
+  }
+
+  async function deleteMusicBatch(musicIds: number[]): Promise<boolean> {
+    if (musicIds.length === 0) return true
+    try {
+      await window.electron.music.deleteBatch(musicIds)
+      const idSet = new Set(musicIds)
+
+      allMusic.value = allMusic.value.filter((m) => !idSet.has(m.id))
+      favorites.value = favorites.value.filter((m) => !idSet.has(m.id))
+      recentlyPlayed.value = recentlyPlayed.value.filter((m) => !idSet.has(m.id))
+      removeIdsFromPlaylistCache(idSet)
+      removeIdsFromValidationSets(idSet)
+
+      return true
+    } catch (error) {
+      console.error('[Library] 批量删除失败:', error)
+      return false
+    }
+  }
+
+  async function removeRecentlyPlayed(musicIds: number[]): Promise<boolean> {
+    try {
+      await window.electron.music.removeRecentlyPlayed(musicIds)
+      const idSet = new Set(musicIds)
+      recentlyPlayed.value = recentlyPlayed.value.filter((m) => !idSet.has(m.id))
+      return true
+    } catch (error) {
+      console.error('[Library] 移除最近播放失败:', error)
+      return false
+    }
+  }
+
+  async function clearRecentlyPlayed(): Promise<boolean> {
+    try {
+      await window.electron.music.clearRecentlyPlayed()
+      recentlyPlayed.value = []
+      return true
+    } catch (error) {
+      console.error('[Library] 清空最近播放失败:', error)
+      return false
+    }
+  }
+
+  async function createPlaylist(name: string, description?: string): Promise<number | null> {
+    try {
+      const id = await window.electron.playlist.create({ name, description })
+      await refreshPlaylists()
+      return id
+    } catch (error) {
+      console.error('[Library] 创建歌单失败:', error)
+      return null
+    }
+  }
+
+  async function deletePlaylist(playlistId: number): Promise<boolean> {
+    try {
+      await window.electron.playlist.delete(playlistId)
+      playlists.value = playlists.value.filter((p) => p.id !== playlistId)
+      invalidatePlaylistSongsCache(playlistId)
+      return true
+    } catch (error) {
+      console.error('[Library] 删除歌单失败:', error)
+      return false
+    }
+  }
+
+  async function addToPlaylist(playlistId: number, musicId: number): Promise<boolean> {
+    try {
+      await window.electron.playlist.addMusic(playlistId, musicId)
+      invalidatePlaylistSongsCache(playlistId)
+      await refreshPlaylists()
+      return true
+    } catch (error) {
+      console.error('[Library] 添加到歌单失败:', error)
+      return false
+    }
+  }
+
+  async function validateMusicPaths() {
+    const version = ++validationVersion
+    try {
+      const folders = await window.electron.settings.getMusicFolders()
+      if (version !== validationVersion) return
+
+      if (folders.length === 0) {
+        const allIds = new Set<number>(allMusic.value.map((m) => m.id))
+        invalidMusicIds.value = allIds
+        missingFileIds.value = new Set()
+        console.log(`[Library] 无音乐文件夹设置，所有 ${allIds.size} 首歌曲标记为不在有效文件夹中`)
         return
       }
 
-      try {
-        const params: MusicQueryParams = { keyword }
-        this.filteredMusic = await window.electron.music.getAll(params)
-      } catch (error) {
-        console.error('[Library] 搜索失败:', error)
-        this.filteredMusic = []
-      }
-    },
+      const normalizedFolders = folders.map((f) => f.replace(/\\/g, '/').toLowerCase())
 
-    /**
-     * 清除搜索
-     */
-    clearSearch() {
-      this.searchKeyword = ''
-      this.filteredMusic = []
-    },
+      const uniquePaths = Array.from(
+        new Set([
+          ...allMusic.value.map((m) => m.file_path),
+          ...favorites.value.map((m) => m.file_path),
+          ...recentlyPlayed.value.map((m) => m.file_path)
+        ])
+      )
 
-    /**
-     * 切换收藏
-     */
-    async toggleFavorite(musicId: number) {
-      try {
-        await window.electron.music.toggleFavorite(musicId)
+      const fileExistsMap = await window.electron.dialog.checkFilesExist(uniquePaths)
+      if (version !== validationVersion) return
 
-        // 更新本地状态
-        const music = this.allMusic.find(m => m.id === musicId)
-        if (music) {
-          music.is_favorite = music.is_favorite === 1 ? 0 : 1
+      const invalidIds = new Set<number>()
+      const missingIds = new Set<number>()
 
-          // 更新收藏列表
-          if (music.is_favorite === 1) {
-            if (!this.favorites.find(m => m.id === musicId)) {
-              this.favorites.unshift(music)
-            }
-          } else {
-            this.favorites = this.favorites.filter(m => m.id !== musicId)
-          }
+      const checkMusic = (music: { id: number; file_path: string }) => {
+        const normalizedPath = music.file_path.replace(/\\/g, '/').toLowerCase()
+        const isInFolder = normalizedFolders.some((folder) => normalizedPath.startsWith(folder))
+        const fileExists = fileExistsMap[music.file_path] ?? false
 
-          // 同步更新最近播放列表中的收藏状态
-          const recentSong = this.recentlyPlayed.find(m => m.id === musicId)
-          if (recentSong) {
-            recentSong.is_favorite = music.is_favorite
-          }
+        if (!fileExists) {
+          missingIds.add(music.id)
+        } else if (!isInFolder) {
+          invalidIds.add(music.id)
         }
-
-        // 同步更新播放器中的状态
-        import('@/store/player.store').then(({ usePlayerStore }) => {
-          const playerStore = usePlayerStore()
-          const isFav = music?.is_favorite === 1
-          playerStore.updateSongFavorite(musicId, isFav)
-        })
-
-        return true
-      } catch (error) {
-        console.error('[Library] 切换收藏失败:', error)
-        return false
       }
-    },
 
-    /**
-     * 删除歌曲
-     */
-    async deleteMusic(musicId: number) {
-      try {
-        await window.electron.music.delete(musicId)
+      allMusic.value.forEach(checkMusic)
+      favorites.value.forEach(checkMusic)
+      recentlyPlayed.value.forEach(checkMusic)
 
-        // 更新本地状态
-        this.allMusic = this.allMusic.filter(m => m.id !== musicId)
-        this.favorites = this.favorites.filter(m => m.id !== musicId)
-        this.recentlyPlayed = this.recentlyPlayed.filter(m => m.id !== musicId)
-        this.filteredMusic = this.filteredMusic.filter(m => m.id !== musicId)
-
-        return true
-      } catch (error) {
-        console.error('[Library] 删除歌曲失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 批量删除歌曲
-     */
-    async deleteMusicBatch(musicIds: number[]) {
-      try {
-        await window.electron.music.deleteBatch(musicIds)
-
-        const idSet = new Set(musicIds)
-        this.allMusic = this.allMusic.filter(m => !idSet.has(m.id))
-        this.favorites = this.favorites.filter(m => !idSet.has(m.id))
-        this.recentlyPlayed = this.recentlyPlayed.filter(m => !idSet.has(m.id))
-        this.filteredMusic = this.filteredMusic.filter(m => !idSet.has(m.id))
-
-        return true
-      } catch (error) {
-        console.error('[Library] 批量删除失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 移除最近播放记录
-     */
-    async removeRecentlyPlayed(musicIds: number[]) {
-      try {
-        await window.electron.music.removeRecentlyPlayed(musicIds)
-
-        const idSet = new Set(musicIds)
-        this.recentlyPlayed = this.recentlyPlayed.filter(m => !idSet.has(m.id))
-
-        return true
-      } catch (error) {
-        console.error('[Library] 移除最近播放失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 清空最近播放记录
-     */
-    async clearRecentlyPlayed() {
-      try {
-        await window.electron.music.clearRecentlyPlayed()
-        this.recentlyPlayed = []
-        return true
-      } catch (error) {
-        console.error('[Library] 清空最近播放失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 创建歌单
-     */
-    async createPlaylist(name: string, description?: string) {
-      try {
-        const id = await window.electron.playlist.create({ name, description })
-
-        // 刷新歌单列表
-        await this.refreshPlaylists()
-
-        return id
-      } catch (error) {
-        console.error('[Library] 创建歌单失败:', error)
-        return null
-      }
-    },
-
-    /**
-     * 删除歌单
-     */
-    async deletePlaylist(playlistId: number) {
-      try {
-        await window.electron.playlist.delete(playlistId)
-        this.playlists = this.playlists.filter(p => p.id !== playlistId)
-        return true
-      } catch (error) {
-        console.error('[Library] 删除歌单失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 添加歌曲到歌单
-     */
-    async addToPlaylist(playlistId: number, musicId: number) {
-      try {
-        await window.electron.playlist.addMusic(playlistId, musicId)
-        await this.refreshPlaylists()
-        return true
-      } catch (error) {
-        console.error('[Library] 添加到歌单失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 验证所有歌曲路径是否在有效的音乐文件夹中，以及文件是否实际存在
-     * 分别标记：不在有效文件夹中的歌曲、文件不存在的歌曲
-     */
-    async validateMusicPaths() {
-      try {
-        // 获取当前设置的音乐文件夹列表
-        const folders = await window.electron.settings.getMusicFolders()
-
-        // 如果没有设置任何文件夹，则所有歌曲都标记为"不在有效文件夹中"
-        if (folders.length === 0) {
-          const allIds = new Set<number>(this.allMusic.map(m => m.id))
-          this.invalidMusicIds = allIds
-          this.missingFileIds = new Set()
-          console.log(`[Library] 无音乐文件夹设置，所有 ${allIds.size} 首歌曲标记为不在有效文件夹中`)
-          return
-        }
-
-        // 标准化文件夹路径用于比较
-        const normalizedFolders = folders.map(f => f.replace(/\\/g, '/').toLowerCase())
-
-        // 收集所有需要检查的文件路径
-        const allFilePaths = this.allMusic.map(m => m.file_path)
-        const favoritePaths = this.favorites.map(m => m.file_path)
-        const recentPaths = this.recentlyPlayed.map(m => m.file_path)
-        const uniquePaths = [...new Set([...allFilePaths, ...favoritePaths, ...recentPaths])]
-
-        // 批量检查文件是否存在
-        const fileExistsMap = await window.electron.dialog.checkFilesExist(uniquePaths)
-
-        // 分别收集两种无效情况
-        const invalidIds = new Set<number>()    // 不在有效文件夹中（但文件存在）
-        const missingIds = new Set<number>()    // 文件不存在
-
-        // 辅助函数：检查并分类歌曲
-        const checkMusic = (music: { id: number; file_path: string }) => {
-          const normalizedPath = music.file_path.replace(/\\/g, '/').toLowerCase()
-          const isInFolder = normalizedFolders.some(folder => normalizedPath.startsWith(folder))
-          const fileExists = fileExistsMap[music.file_path] ?? false
-
-          if (!fileExists) {
-            // 文件不存在
-            missingIds.add(music.id)
-          } else if (!isInFolder) {
-            // 文件存在但不在有效文件夹中
-            invalidIds.add(music.id)
-          }
-        }
-
-        // 检查所有列表
-        this.allMusic.forEach(checkMusic)
-        this.favorites.forEach(checkMusic)
-        this.recentlyPlayed.forEach(checkMusic)
-
-        this.invalidMusicIds = invalidIds
-        this.missingFileIds = missingIds
-        console.log(`[Library] 路径验证完成: ${invalidIds.size} 首不在有效文件夹中, ${missingIds.size} 首文件不存在`)
-
-      } catch (error) {
-        console.error('[Library] 验证歌曲路径失败:', error)
-      }
-    },
-
-    /**
-     * 检查指定歌曲是否无效（不在有效文件夹中）
-     */
-    isInvalidMusic(musicId: number): boolean {
-      return this.invalidMusicIds.has(musicId)
-    },
-
-    /**
-     * 检查指定歌曲的文件是否不存在
-     */
-    isMissingFile(musicId: number): boolean {
-      return this.missingFileIds.has(musicId)
-    },
-
-    /**
-     * 清除无效歌曲标记
-     */
-    clearInvalidMusic() {
-      this.invalidMusicIds = new Set()
-      this.missingFileIds = new Set()
-    },
-
-    /**
-     * 从本地音乐列表隐藏歌曲（不删除数据，不影响收藏/最近播放/歌单）
-     */
-    async hideFromLocal(musicId: number) {
-      try {
-        await window.electron.music.hideFromLocal(musicId)
-
-        // 仅从本地音乐列表移除，保留收藏和最近播放
-        this.allMusic = this.allMusic.filter(m => m.id !== musicId)
-        this.filteredMusic = this.filteredMusic.filter(m => m.id !== musicId)
-
-        return true
-      } catch (error) {
-        console.error('[Library] 隐藏歌曲失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 批量从本地音乐列表隐藏歌曲（不删除数据，不影响收藏/最近播放/歌单）
-     */
-    async hideFromLocalBatch(musicIds: number[]) {
-      try {
-        await window.electron.music.hideFromLocalBatch(musicIds)
-
-        const idSet = new Set(musicIds)
-        // 仅从本地音乐列表移除，保留收藏和最近播放
-        this.allMusic = this.allMusic.filter(m => !idSet.has(m.id))
-        this.filteredMusic = this.filteredMusic.filter(m => !idSet.has(m.id))
-
-        return true
-      } catch (error) {
-        console.error('[Library] 批量隐藏歌曲失败:', error)
-        return false
-      }
-    },
-
-    /**
-     * 恢复所有隐藏的歌曲到本地音乐列表
-     */
-    async unhideAllFromLocal() {
-      try {
-        const count = await window.electron.music.unhideAllFromLocal()
-        if (count > 0) {
-          // 重新加载音乐列表以获取恢复的歌曲
-          await this.refreshMusic()
-        }
-        return count
-      } catch (error) {
-        console.error('[Library] 恢复隐藏歌曲失败:', error)
-        return 0
-      }
-    },
-
-    enterLowMemoryMode() {
-      if (this.isLowMemoryMode) return
-
-      console.log('[Library] Entering low memory mode - Keeping main lists in RAM for instant restore')
-
-      this.isLowMemoryMode = true
-      
-      // 仅清除搜索结果缓存，不清除核心数据列表
-      this.filteredMusic = []
-      
-      console.log('[Library] Low memory mode enabled')
-    },
-
-    /**
-     * 退出低内存模式
-     * 瞬间恢复核心数据，由于数据一直在内存中，恢复是零延迟的
-     */
-    async exitLowMemoryMode() {
-      if (!this.isLowMemoryMode) return
-
-      console.log('[Library] Exiting low memory mode - Instant restoration enabled')
-
-      this.isLowMemoryMode = false
-      
-      // 完全不再调用 loadAll()，通过内存数据实现“秒开”
-      console.log(`[Library] Low memory mode disabled - Total=${this.allMusic.length}`)
+      invalidMusicIds.value = invalidIds
+      missingFileIds.value = missingIds
+      console.log(
+        `[Library] 路径验证完成: ${invalidIds.size} 首不在有效文件夹中, ${missingIds.size} 首文件不存在`
+      )
+    } catch (error) {
+      console.error('[Library] 验证歌曲路径失败:', error)
     }
+  }
+
+  function isInvalidMusic(musicId: number): boolean {
+    return invalidMusicIds.value.has(musicId)
+  }
+
+  function isMissingFile(musicId: number): boolean {
+    return missingFileIds.value.has(musicId)
+  }
+
+  function clearInvalidMusic() {
+    invalidMusicIds.value = new Set()
+    missingFileIds.value = new Set()
+  }
+
+  async function hideFromLocal(musicId: number): Promise<boolean> {
+    try {
+      await window.electron.music.hideFromLocal(musicId)
+      allMusic.value = allMusic.value.filter((m) => m.id !== musicId)
+      return true
+    } catch (error) {
+      console.error('[Library] 隐藏歌曲失败:', error)
+      return false
+    }
+  }
+
+  async function hideFromLocalBatch(musicIds: number[]): Promise<boolean> {
+    try {
+      await window.electron.music.hideFromLocalBatch(musicIds)
+      const idSet = new Set(musicIds)
+      allMusic.value = allMusic.value.filter((m) => !idSet.has(m.id))
+      return true
+    } catch (error) {
+      console.error('[Library] 批量隐藏歌曲失败:', error)
+      return false
+    }
+  }
+
+  async function unhideAllFromLocal(): Promise<number> {
+    try {
+      const count = await window.electron.music.unhideAllFromLocal()
+      if (count > 0) {
+        await refreshMusic()
+      }
+      return count
+    } catch (error) {
+      console.error('[Library] 恢复隐藏歌曲失败:', error)
+      return 0
+    }
+  }
+
+  function enterLowMemoryMode() {
+    if (isLowMemoryMode.value) return
+    console.log('[Library] Entering low memory mode - Clearing secondary playlist song cache')
+    isLowMemoryMode.value = true
+    playlistSongsCache.value = new Map()
+  }
+
+  async function exitLowMemoryMode() {
+    if (!isLowMemoryMode.value) return
+    console.log('[Library] Exiting low memory mode - Instant restoration enabled')
+    isLowMemoryMode.value = false
+    console.log(`[Library] Low memory mode disabled - Total=${allMusic.value.length}`)
+  }
+
+  return {
+    allMusic,
+    playlists,
+    favorites,
+    recentlyPlayed,
+    playlistSongsCache,
+    isLoaded,
+    isLoading,
+    searchKeyword,
+    filteredMusic,
+    invalidMusicIds,
+    missingFileIds,
+    isLowMemoryMode,
+
+    musicCount,
+    playlistCount,
+    favoriteCount,
+    invalidMusicCount,
+    missingFileCount,
+    displayMusic,
+
+    loadAll,
+    refreshMusic,
+    refreshPlaylists,
+    refreshRecentlyPlayed,
+    getPlaylistSongs,
+    setPlaylistSongsCache,
+    invalidatePlaylistSongsCache,
+    search,
+    clearSearch,
+    toggleFavorite,
+    unfavoriteBatch,
+    deleteMusic,
+    deleteMusicBatch,
+    removeRecentlyPlayed,
+    clearRecentlyPlayed,
+    createPlaylist,
+    deletePlaylist,
+    addToPlaylist,
+    validateMusicPaths,
+    scheduleValidateMusicPaths,
+    isInvalidMusic,
+    isMissingFile,
+    clearInvalidMusic,
+    hideFromLocal,
+    hideFromLocalBatch,
+    unhideAllFromLocal,
+    enterLowMemoryMode,
+    exitLowMemoryMode
   }
 })
