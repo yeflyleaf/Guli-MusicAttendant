@@ -9,7 +9,7 @@
   <!-- 剪纸戏梦动态背景 -->
   <PapercutTheatreBackground v-if="showPapercutBackground" />
 
-  <!-- 量子泡沫动态背景 -->
+  <!-- 虚空湮灭动态背景 -->
   <QuantumFoamBackground v-if="showQuantumBackground" />
 
   <!-- 糖果乐园动态背景 -->
@@ -566,12 +566,6 @@ window.addEventListener('beforeunload', () => {
   transition: background-color 0.6s ease;
   overflow: hidden;
 
-  .lyrics-interstellar-bg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-  }
-
   :deep(.lyrics-container) {
     position: relative;
     z-index: 1;
@@ -579,27 +573,27 @@ window.addEventListener('beforeunload', () => {
 }
 
 html.interstellar .lyrics-overlay {
-  background: #090a0f;
+  background: #030612;
 }
 
 html.gothic .lyrics-overlay {
-  background: #050505;
+  background: #0a0609;
 }
 
 html.papercut .lyrics-overlay {
-  background: #1a1c29;
+  background: #0e0912;
 }
 
 html.quantum .lyrics-overlay {
-  background: #020c1b;
+  background: #04020b;
 }
 
 html.sugarland .lyrics-overlay {
-  background: #fff0f5;
+  background: #fff2f8;
 }
 
 html.wasteland .lyrics-overlay {
-  background: #120b0b;
+  background: #0e090a;
 }
 
 .slide-up-enter-active,

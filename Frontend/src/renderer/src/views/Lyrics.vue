@@ -1,7 +1,7 @@
 <template>
   <div
     class="lyrics-view"
-    :class="[`dock-${settingsStore.dockStyle}`, { 'is-light': settingsStore.theme === 'light' }]"
+    :class="[`dock-${settingsStore.dockStyle}`, { 'is-light': settingsStore.theme === 'light' || settingsStore.theme === 'sugarland' }]"
   >
     <div v-if="playerStore.currentSong" class="lyrics-container">
       <!-- Studio 模式下的模糊封面大气背景（动态场景主题下隐藏以保留场景背景） -->
@@ -94,10 +94,19 @@
               </div>
             </div>
 
-            <!-- 音频能量光环模式 -->
+            <!-- 频谱渐变光环模式 -->
             <div v-else-if="stageStyle === 'halo'" class="halo-stage">
+              <div
+                class="halo-spectrum-glow"
+                :class="{ playing: playerStore.isPlaying }"
+                aria-hidden="true"
+              ></div>
               <canvas ref="haloCanvasRef" class="halo-canvas"></canvas>
-              <div class="halo-pulse-ring" :class="{ playing: playerStore.isPlaying }"></div>
+              <div
+                class="halo-pulse-ring"
+                :class="{ playing: playerStore.isPlaying }"
+                aria-hidden="true"
+              ></div>
               <div class="halo-cover" :class="{ spinning: playerStore.isPlaying }">
                 <img
                   v-if="coverUrl"
@@ -250,6 +259,7 @@ import { useLibraryStore } from '@/store/library.store'
 import { usePlayerStore } from '@/store/player.store'
 import { useSettingsStore } from '@/store/settings.store'
 import type { LyricsStageStyle } from '@/types/settings'
+import { rgbToHsl } from '@/utils/cover-color'
 import { formatAlbum, formatArtist, formatDuration, formatTrackTitle } from '@/utils/format'
 import { getLocalImageUrl } from '@/utils/media-url'
 import { parseLrc, type LyricLine } from '@/utils/lrc-parser'
@@ -569,65 +579,264 @@ const handleSeekToLine = (time: number) => {
   })
 }
 
-// ============ Halo 360° 音频能量画布 ============
+// ============ Halo 360° 径向频谱渐变画布 ============
+const HALO_RAY_COUNT = 72
 const haloCanvasRef = ref<HTMLCanvasElement | null>(null)
 let haloAnimId = 0
-let cachedPrimaryRgb = '139, 92, 246'
-let cachedAccentRgb = '236, 72, 153'
+let haloResizeObserver: ResizeObserver | null = null
+let haloLogicalSize = 360
+let haloDpr = 1
+let cachedPrimaryHueDeg = 258
+let haloRotation = 0
+let haloPhase = 0
+let haloFrequencyData: Uint8Array<ArrayBuffer> | null = null
+const haloSmoothed = new Float32Array(HALO_RAY_COUNT)
+const haloPeaks = new Float32Array(HALO_RAY_COUNT)
 
-const refreshHaloColors = () => {
+const getIdleSpectrumValue = (rayIndex: number): number => {
+  const half = HALO_RAY_COUNT / 2
+  const dist = rayIndex < half ? rayIndex : HALO_RAY_COUNT - rayIndex
+  const t = dist / half
+  return 0.08 + 0.12 * Math.sin(t * Math.PI) * (0.65 + 0.35 * Math.cos(rayIndex * 0.7))
+}
+
+const syncHaloCanvasSize = (): boolean => {
+  const canvas = haloCanvasRef.value
+  if (!canvas) return false
+
+  const measured = canvas.getBoundingClientRect().width || canvas.clientWidth || 360
+  if (measured <= 0) return false
+
+  const nextSize = Math.round(measured)
+  const nextDpr = Math.min(window.devicePixelRatio || 1, 2)
+  const targetWidth = Math.round(nextSize * nextDpr)
+  const targetHeight = Math.round(nextSize * nextDpr)
+
+  if (
+    haloLogicalSize !== nextSize ||
+    haloDpr !== nextDpr ||
+    canvas.width !== targetWidth ||
+    canvas.height !== targetHeight
+  ) {
+    haloLogicalSize = nextSize
+    haloDpr = nextDpr
+    canvas.width = targetWidth
+    canvas.height = targetHeight
+  }
+
+  return true
+}
+
+const renderHaloFrame = (isLive: boolean, dtSec: number) => {
+  const canvas = haloCanvasRef.value
+  if (!canvas || haloLogicalSize <= 0) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+
+  const size = haloLogicalSize
+  ctx.setTransform(haloDpr, 0, 0, haloDpr, 0, 0)
+  ctx.clearRect(0, 0, size, size)
+
+  const cx = size * 0.5
+  const cy = size * 0.5
+  const baseRadius = size * 0.302
+  const minRayLen = size * 0.018
+  const maxRayExtra = size * 0.145
+  const rayWidth = Math.max(2.2, size * 0.0085)
+  const isLight = settingsStore.theme === 'light' || settingsStore.theme === 'sugarland'
+
+  let bassEnergy = 0
+  let bufLen = 0
+  let maxBin = 0
+
+  if (isLive && analyser.value) {
+    bufLen = analyser.value.frequencyBinCount
+    if (!haloFrequencyData || haloFrequencyData.length !== bufLen) {
+      haloFrequencyData = new Uint8Array(new ArrayBuffer(bufLen))
+    }
+    analyser.value.getByteFrequencyData(haloFrequencyData)
+
+    maxBin = Math.max(4, Math.floor(bufLen * 0.56))
+    const bassEnd = Math.min(bufLen, 10)
+    if (bassEnd > 2) {
+      let bassSum = 0
+      for (let b = 2; b < bassEnd; b++) {
+        bassSum += haloFrequencyData[b] ?? 0
+      }
+      bassEnergy = bassSum / ((bassEnd - 2) * 255)
+    }
+
+    haloRotation = (haloRotation + dtSec * 0.22) % (Math.PI * 2)
+    haloPhase = (haloPhase + dtSec * 12) % 360
+  }
+
+  // Layer 1: 低频驱动的柔和频谱泛光环
+  const baseHue = (cachedPrimaryHueDeg + haloPhase) % 360
+  const bloomOuter = baseRadius + size * (0.045 + bassEnergy * 0.085)
+  const bloomGrad = ctx.createRadialGradient(cx, cy, baseRadius * 0.92, cx, cy, bloomOuter)
+  bloomGrad.addColorStop(
+    0,
+    `hsla(${baseHue}, ${isLight ? 78 : 88}%, ${isLight ? 52 : 60}%, ${isLight ? 0.14 + bassEnergy * 0.14 : 0.24 + bassEnergy * 0.2})`
+  )
+  bloomGrad.addColorStop(
+    0.55,
+    `hsla(${(baseHue + 120) % 360}, ${isLight ? 76 : 86}%, ${isLight ? 50 : 58}%, ${isLight ? 0.07 + bassEnergy * 0.08 : 0.12 + bassEnergy * 0.12})`
+  )
+  bloomGrad.addColorStop(1, 'transparent')
+  ctx.beginPath()
+  ctx.arc(cx, cy, bloomOuter, 0, Math.PI * 2)
+  ctx.fillStyle = bloomGrad
+  ctx.fill()
+
+  // Layer 2: 72 道镜像频谱渐变射线与峰值光点
+  const half = HALO_RAY_COUNT / 2
+  const smoothAlpha = isLive ? 1 - Math.exp(-dtSec * 18) : 1
+  const peakDecay = dtSec * 0.72
+
+  ctx.lineCap = 'round'
+  ctx.lineWidth = rayWidth
+
+  for (let i = 0; i < HALO_RAY_COUNT; i++) {
+    let rawVal: number
+    if (isLive && haloFrequencyData && bufLen > 0) {
+      const mirroredIdx = i < half ? i : HALO_RAY_COUNT - i
+      const normFreq = mirroredIdx / half
+      const binIdx = Math.min(bufLen - 1, 2 + Math.floor(Math.pow(normFreq, 1.32) * (maxBin - 2)))
+      const nextBinIdx = Math.min(bufLen - 1, binIdx + 1)
+      const blended =
+        ((haloFrequencyData[binIdx] ?? 0) * 0.7 + (haloFrequencyData[nextBinIdx] ?? 0) * 0.3) / 255
+      rawVal = Math.min(1, blended * (0.92 + normFreq * 0.32))
+    } else {
+      rawVal = getIdleSpectrumValue(i)
+    }
+
+    const smoothed = haloSmoothed[i] + (rawVal - haloSmoothed[i]) * smoothAlpha
+    haloSmoothed[i] = smoothed
+
+    if (isLive) {
+      if (smoothed >= haloPeaks[i]) {
+        haloPeaks[i] = smoothed
+      } else {
+        haloPeaks[i] = Math.max(smoothed, haloPeaks[i] - peakDecay)
+      }
+    }
+
+    const angle = (i / HALO_RAY_COUNT) * Math.PI * 2 - Math.PI / 2 + haloRotation
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    const rayLen = minRayLen + smoothed * maxRayExtra
+    const x1 = cx + cos * baseRadius
+    const y1 = cy + sin * baseRadius
+    const x2 = cx + cos * (baseRadius + rayLen)
+    const y2 = cy + sin * (baseRadius + rayLen)
+
+    const hue = (cachedPrimaryHueDeg + (i / HALO_RAY_COUNT) * 360 + haloPhase) % 360
+    const tipHue = (hue + 22) % 360
+    const sat = isLight ? 78 : 88
+    const tipSat = isLight ? 86 : 95
+    const rootLight = isLight ? 44 + smoothed * 10 : 52 + smoothed * 14
+    const tipLight = isLight ? 52 + smoothed * 14 : 68 + smoothed * 18
+    const rootAlpha = isLive ? (isLight ? 0.42 + smoothed * 0.34 : 0.46 + smoothed * 0.34) : isLight ? 0.32 : 0.38
+    const tipAlpha = isLive ? (isLight ? 0.8 + smoothed * 0.18 : 0.84 + smoothed * 0.16) : isLight ? 0.56 : 0.64
+
+    const rayGrad = ctx.createLinearGradient(x1, y1, x2, y2)
+    rayGrad.addColorStop(0, `hsla(${hue}, ${sat}%, ${rootLight}%, ${rootAlpha})`)
+    rayGrad.addColorStop(1, `hsla(${tipHue}, ${tipSat}%, ${tipLight}%, ${tipAlpha})`)
+
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    ctx.strokeStyle = rayGrad
+    ctx.stroke()
+
+    if (isLive && haloPeaks[i] > 0.16) {
+      const peakLen = minRayLen + haloPeaks[i] * maxRayExtra
+      const dotDist = baseRadius + peakLen + Math.max(4.5, size * 0.014)
+      const dx = cx + cos * dotDist
+      const dy = cy + sin * dotDist
+      const dotRadius = Math.max(1.3, rayWidth * 0.52)
+      const dotLight = isLight ? 48 : 80
+      const dotAlpha = isLight ? 0.65 + haloPeaks[i] * 0.3 : 0.68 + haloPeaks[i] * 0.32
+
+      ctx.beginPath()
+      ctx.arc(dx, dy, dotRadius, 0, Math.PI * 2)
+      ctx.fillStyle = `hsla(${tipHue}, 95%, ${dotLight}%, ${dotAlpha})`
+      ctx.fill()
+    }
+  }
+}
+
+const refreshHaloColors = (redrawIfIdle = false) => {
   if (typeof document === 'undefined') return
   const styles = getComputedStyle(document.documentElement)
   const p = styles.getPropertyValue('--primary-color-rgb').trim()
-  const a = styles.getPropertyValue('--accent-color-rgb').trim()
-  if (p) cachedPrimaryRgb = p
-  if (a) cachedAccentRgb = a
+  if (p) {
+    const parts = p.split(',').map((v) => Number(v.trim()))
+    if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+      const [h] = rgbToHsl(parts[0], parts[1], parts[2])
+      cachedPrimaryHueDeg = Math.round(h * 360)
+    }
+  }
+  if (
+    redrawIfIdle &&
+    !haloAnimId &&
+    stageStyle.value === 'halo' &&
+    !isLowMemoryMode.value &&
+    haloCanvasRef.value &&
+    syncHaloCanvasSize()
+  ) {
+    renderHaloFrame(false, 0)
+  }
 }
 
-const stopHaloLoop = () => {
+const stopHaloLoop = (clearCanvas = false) => {
   if (haloAnimId) {
     cancelAnimationFrame(haloAnimId)
     haloAnimId = 0
   }
-  if (haloCanvasRef.value) {
+  haloSmoothed.fill(0)
+  haloPeaks.fill(0)
+
+  if (!haloCanvasRef.value) return
+  if (clearCanvas) {
     const ctx = haloCanvasRef.value.getContext('2d')
+    ctx?.setTransform(1, 0, 0, 1, 0, 0)
     ctx?.clearRect(0, 0, haloCanvasRef.value.width, haloCanvasRef.value.height)
+  } else if (stageStyle.value === 'halo' && !isLowMemoryMode.value && syncHaloCanvasSize()) {
+    renderHaloFrame(false, 0)
   }
 }
 
 const startHaloLoop = () => {
-  stopHaloLoop()
-  if (
-    stageStyle.value !== 'halo' ||
-    !haloCanvasRef.value ||
-    !analyser.value ||
-    !playerStore.isPlaying ||
-    isLowMemoryMode.value
-  ) {
+  if (haloAnimId) {
+    cancelAnimationFrame(haloAnimId)
+    haloAnimId = 0
+  }
+
+  if (stageStyle.value !== 'halo' || !haloCanvasRef.value || isLowMemoryMode.value) {
+    stopHaloLoop(true)
     return
   }
 
-  const canvas = haloCanvasRef.value
-  canvas.width = 360
-  canvas.height = 360
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
+  refreshHaloColors(false)
+  if (!syncHaloCanvasSize()) return
 
-  refreshHaloColors()
+  if (!playerStore.isPlaying || !analyser.value) {
+    stopHaloLoop(false)
+    return
+  }
 
-  const bufferLength = analyser.value.frequencyBinCount
-  const dataArray = new Uint8Array(bufferLength)
   let lastTime = 0
-  let rotation = 0
 
   const renderFrame = (timestamp: number) => {
     if (
       stageStyle.value !== 'halo' ||
       !playerStore.isPlaying ||
       isLowMemoryMode.value ||
-      !analyser.value
+      !analyser.value ||
+      !haloCanvasRef.value
     ) {
-      stopHaloLoop()
+      stopHaloLoop(stageStyle.value !== 'halo' || isLowMemoryMode.value)
       return
     }
 
@@ -635,59 +844,65 @@ const startHaloLoop = () => {
 
     const fps = settingsStore.visualizationFrameRate || 60
     const interval = 1000 / fps
+    if (lastTime === 0) {
+      lastTime = timestamp
+      renderHaloFrame(true, 1 / fps)
+      return
+    }
     const elapsed = timestamp - lastTime
     if (elapsed < interval) return
     lastTime = timestamp - (elapsed % interval)
 
-    analyser.value.getByteFrequencyData(dataArray)
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-
-    const cx = canvas.width / 2
-    const cy = canvas.height / 2
-    const baseRadius = 116
-    const rays = 64
-    rotation += 0.004
-
-    for (let i = 0; i < rays; i++) {
-      const binIdx = Math.floor((i / rays) * bufferLength * 0.55)
-      const val = (dataArray[binIdx] ?? 0) / 255
-      const angle = (i / rays) * Math.PI * 2 + rotation
-      const len = 8 + val * 44
-      const x1 = cx + Math.cos(angle) * baseRadius
-      const y1 = cy + Math.sin(angle) * baseRadius
-      const x2 = cx + Math.cos(angle) * (baseRadius + len)
-      const y2 = cy + Math.sin(angle) * (baseRadius + len)
-
-      ctx.beginPath()
-      ctx.moveTo(x1, y1)
-      ctx.lineTo(x2, y2)
-      ctx.lineCap = 'round'
-      ctx.lineWidth = 3
-      const ratio = (Math.sin(angle * 2) + 1) / 2
-      const rgb = ratio > 0.5 ? cachedPrimaryRgb : cachedAccentRgb
-      ctx.strokeStyle = `rgba(${rgb}, ${0.35 + val * 0.55})`
-      ctx.stroke()
-    }
+    const dtSec = Math.min(0.05, Math.max(0.004, elapsed / 1000))
+    renderHaloFrame(true, dtSec)
   }
 
   haloAnimId = requestAnimationFrame(renderFrame)
 }
 
 watch(
-  [stageStyle, () => playerStore.isPlaying, isLowMemoryMode],
-  ([style, playing, lowMem]) => {
-    if (style === 'halo' && playing && !lowMem) {
-      nextTick(startHaloLoop)
-    } else {
-      stopHaloLoop()
+  haloCanvasRef,
+  (el) => {
+    if (haloResizeObserver) {
+      haloResizeObserver.disconnect()
+      haloResizeObserver = null
     }
+    if (!el || typeof ResizeObserver === 'undefined') return
+
+    haloResizeObserver = new ResizeObserver(() => {
+      if (!syncHaloCanvasSize()) return
+      if (!haloAnimId && stageStyle.value === 'halo' && !isLowMemoryMode.value) {
+        renderHaloFrame(false, 0)
+      }
+    })
+    haloResizeObserver.observe(el)
   },
-  { immediate: true }
+  { immediate: true, flush: 'post' }
 )
 
-watch([paletteVersion, () => settingsStore.theme, () => settingsStore.accentPalette], () => {
-  nextTick(refreshHaloColors)
-})
+watch(
+  [stageStyle, () => playerStore.isPlaying, isLowMemoryMode, haloCanvasRef, analyser],
+  ([style, , lowMem, canvasEl]) => {
+    if (style === 'halo' && !lowMem && canvasEl) {
+      startHaloLoop()
+    } else {
+      stopHaloLoop(true)
+    }
+  },
+  { immediate: true, flush: 'post' }
+)
+
+watch(
+  [
+    paletteVersion,
+    () => settingsStore.theme,
+    () => settingsStore.accentPalette,
+    () => settingsStore.customPrimaryColor
+  ],
+  () => {
+    nextTick(() => refreshHaloColors(true))
+  }
+)
 
 watch(
   [
@@ -740,13 +955,17 @@ watch(() => playerStore.currentSong?.id, loadLyrics, { immediate: true })
 watch(() => playerStore.currentTime, (time) => updateCurrentLine(time))
 
 onMounted(() => {
-  refreshHaloColors()
+  refreshHaloColors(true)
   window.addEventListener('memory-optimization:restore-ui', handleRestoreUI)
   window.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
-  stopHaloLoop()
+  stopHaloLoop(true)
+  if (haloResizeObserver) {
+    haloResizeObserver.disconnect()
+    haloResizeObserver = null
+  }
   cancelPendingRecenter()
   if (lyricsResizeObserver) {
     lyricsResizeObserver.disconnect()
@@ -798,6 +1017,21 @@ onUnmounted(() => {
 
     .lyric-line.active .lyric-main {
       text-shadow: 0 0 18px rgba(var(--primary-color-rgb), 0.18);
+    }
+
+    .halo-spectrum-glow {
+      opacity: 0.2;
+
+      &.playing {
+        opacity: 0.34;
+      }
+    }
+
+    .halo-cover {
+      border-color: rgba(255, 255, 255, 0.72);
+      box-shadow:
+        0 14px 34px rgba(15, 23, 42, 0.22),
+        0 0 0 1px rgba(15, 23, 42, 0.06);
     }
   }
 }
@@ -937,6 +1171,11 @@ onUnmounted(() => {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 12px;
+  }
+
+  .halo-stage {
+    width: clamp(248px, 56vw, 310px);
+    height: clamp(248px, 56vw, 310px);
   }
 }
 
@@ -1117,18 +1356,49 @@ onUnmounted(() => {
   }
 }
 
-// ============ Halo 能量环 ============
+// ============ Halo 径向频谱渐变 ============
 .halo-stage {
   position: relative;
-  width: 340px;
-  height: 340px;
+  width: clamp(308px, 31vw, 384px);
+  height: clamp(308px, 31vw, 384px);
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.halo-spectrum-glow {
+  position: absolute;
+  z-index: 0;
+  width: 68%;
+  height: 68%;
+  border-radius: 50%;
+  background: conic-gradient(
+    #38bdf8,
+    #6366f1,
+    #a855f7,
+    #ec4899,
+    #f59e0b,
+    #10b981,
+    #22d3ee,
+    #38bdf8
+  );
+  filter: blur(28px);
+  opacity: 0.28;
+  transition: opacity 0.45s ease;
+  animation: vinyl-spin 20s linear infinite;
+  animation-play-state: paused;
+  pointer-events: none;
+
+  &.playing {
+    opacity: 0.5;
+    animation-play-state: running;
+  }
+}
+
 .halo-canvas {
   position: absolute;
+  z-index: 2;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -1137,23 +1407,46 @@ onUnmounted(() => {
 
 .halo-pulse-ring {
   position: absolute;
-  width: 244px;
-  height: 244px;
+  z-index: 1;
+  width: 59.5%;
+  height: 59.5%;
   border-radius: 50%;
-  border: 2px solid rgba(var(--primary-color-rgb), 0.38);
-  box-shadow: 0 0 36px rgba(var(--primary-color-rgb), 0.25);
-  transition: transform 0.4s ease;
+  padding: 2px;
+  background: conic-gradient(
+    #38bdf8,
+    #6366f1,
+    #a855f7,
+    #ec4899,
+    #f59e0b,
+    #10b981,
+    #22d3ee,
+    #38bdf8
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.52;
+  transition: opacity 0.4s ease;
+  animation: vinyl-spin 16s linear infinite;
+  animation-play-state: paused;
+  pointer-events: none;
 
   &.playing {
-    animation: halo-breathe 2.6s ease-in-out infinite;
+    opacity: 0.92;
+    animation-play-state: running;
   }
 }
 
 .halo-cover {
   position: relative;
-  z-index: 2;
-  width: 224px;
-  height: 224px;
+  z-index: 3;
+  width: 56%;
+  height: 56%;
   border-radius: 50%;
   overflow: hidden;
   border: 3px solid rgba(255, 255, 255, 0.18);
@@ -1178,18 +1471,6 @@ onUnmounted(() => {
   .cover-placeholder {
     font-size: 60px;
     color: $text-muted;
-  }
-}
-
-@keyframes halo-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
   }
 }
 

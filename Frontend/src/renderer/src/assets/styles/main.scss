@@ -351,13 +351,6 @@ html.light[data-surface='glass'] {
   --surface-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.12);
 }
 
-html.sugarland[data-surface='glass'] {
-  --surface-bg: rgba(255, 255, 255, 0.78);
-  --surface-bg-elevated: rgba(255, 255, 255, 0.94);
-  --surface-border: rgba(15, 23, 42, 0.1);
-  --surface-blur: 16px;
-  --surface-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.12);
-}
 
 html[data-surface='silk'] {
   --surface-bg: rgba(var(--bg-secondary-rgb), 0.72);
@@ -376,12 +369,6 @@ html.light[data-surface='silk'] {
   --surface-shadow: 0 14px 30px -14px rgba(15, 23, 42, 0.1);
 }
 
-html.sugarland[data-surface='silk'] {
-  --surface-bg: rgba(255, 255, 255, 0.88);
-  --surface-bg-elevated: rgba(255, 255, 255, 0.97);
-  --surface-border: rgba(var(--primary-color-rgb), 0.16);
-  --surface-shadow: 0 14px 30px -14px rgba(15, 23, 42, 0.1);
-}
 
 html[data-surface='minimal'] {
   --surface-bg: rgba(var(--bg-secondary-rgb), 0.34);
@@ -400,12 +387,6 @@ html.light[data-surface='minimal'] {
   --surface-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.08);
 }
 
-html.sugarland[data-surface='minimal'] {
-  --surface-bg: rgba(255, 255, 255, 0.62);
-  --surface-bg-elevated: rgba(255, 255, 255, 0.9);
-  --surface-border: rgba(15, 23, 42, 0.08);
-  --surface-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.08);
-}
 
 // ==================== 列表视觉密度 ====================
 html[data-density='compact'] {
@@ -426,324 +407,717 @@ html[data-density='spacious'] {
   --row-gap: 8px;
 }
 
-// 星际巡航主题 - 深空赛博风格
+// 星际巡航主题 - 电影级深空观景桥风格
 html.interstellar {
-  // 主色调 - 电光青与霓虹紫
+  // 主色调 - 电光青与星云紫
   --primary-color: #00f2fe;
   --primary-color-rgb: 0, 242, 254;
-  --primary-light: #4facfe;
-  --primary-dark: #00d4e6;
+  --primary-light: #7dd3fc;
+  --primary-dark: #06b6d4;
   --accent-color: #8b5cf6;
   --accent-color-rgb: 139, 92, 246;
 
-  // 背景色 - 透明以显示动态背景
+  // 背景色 - 深邃蓝宝石夜空半透明基色
   --bg-primary: transparent;
-  --bg-primary-rgb: 9, 10, 15;
-  --bg-secondary: rgba(9, 10, 15, 0.6);
-  --bg-secondary-rgb: 9, 10, 15;
-  --bg-tertiary: rgba(15, 15, 30, 0.7);
-  --bg-card: rgba(15, 20, 40, 0.5);
-  --bg-hover: rgba(0, 242, 254, 0.08);
+  --bg-primary-rgb: 4, 8, 20;
+  --bg-secondary: rgba(7, 13, 29, 0.66);
+  --bg-secondary-rgb: 7, 13, 29;
+  --bg-tertiary: rgba(12, 21, 44, 0.76);
+  --bg-card: rgba(10, 18, 38, 0.56);
+  --bg-hover: rgba(0, 242, 254, 0.1);
 
-  // 文字颜色 - 高对比度白色
+  // 文字颜色 - 高对比度星白与冷银蓝
   --text-primary: #f0f9ff;
-  --text-secondary: #a5b4fc;
-  --text-muted: #6b7280;
+  --text-secondary: #a8c5eb;
+  --text-muted: #6f86ab;
 
-  // 边框颜色 - 赛博青边缘
-  --border-color: rgba(0, 242, 254, 0.15);
-  --border-color-light: rgba(0, 242, 254, 0.08);
-  --border-color-hover: rgba(0, 242, 254, 0.3);
-  --border-color-active: rgba(0, 242, 254, 0.5);
+  // 边框颜色 - 全息冰青边缘
+  --border-color: rgba(56, 224, 255, 0.18);
+  --border-color-light: rgba(125, 211, 252, 0.09);
+  --border-color-hover: rgba(0, 242, 254, 0.36);
+  --border-color-active: rgba(0, 242, 254, 0.58);
 
   // 渐变
-  --gradient-primary: linear-gradient(135deg, #00f2fe 0%, #4facfe 50%, #8b5cf6 100%);
-  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(9, 10, 15, 0.4) 100%);
+  --gradient-primary: linear-gradient(135deg, #00e5ff 0%, #38bdf8 48%, #8b5cf6 100%);
+  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(4, 8, 20, 0.48) 100%);
   --gradient-card: linear-gradient(
     135deg,
-    rgba(0, 242, 254, 0.08) 0%,
-    rgba(139, 92, 246, 0.08) 100%
+    rgba(0, 242, 254, 0.09) 0%,
+    rgba(99, 102, 241, 0.09) 52%,
+    rgba(168, 85, 247, 0.08) 100%
   );
 
-  // 阴影 - 发光效果
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
-  --shadow-glow: 0 0 20px rgba(0, 242, 254, 0.3);
-  --shadow-glow-strong: 0 0 40px rgba(0, 242, 254, 0.5);
+  // 阴影 - 深空双色星光辉光
+  --shadow-sm: 0 2px 10px rgba(1, 3, 12, 0.5);
+  --shadow-md: 0 6px 20px rgba(1, 3, 12, 0.58);
+  --shadow-lg: 0 12px 36px rgba(1, 3, 12, 0.68);
+  --shadow-glow: 0 0 22px rgba(0, 242, 254, 0.28), 0 0 42px rgba(139, 92, 246, 0.14);
+  --shadow-glow-strong: 0 0 36px rgba(0, 242, 254, 0.45), 0 0 64px rgba(139, 92, 246, 0.22);
 
-  // 滚动条 - 赛博风格
-  --scrollbar-thumb: rgba(0, 242, 254, 0.2);
-  --scrollbar-thumb-hover: rgba(0, 242, 254, 0.35);
-}
+  // 滚动条 - 星航风格
+  --scrollbar-thumb: rgba(56, 224, 255, 0.22);
+  --scrollbar-thumb-hover: rgba(0, 242, 254, 0.38);
 
-// 暗夜哥特主题 - 幽邃圣所风格
-html.gothic {
-  // 主色调 - 琥珀金与深红
-  --primary-color: #c5a059; // 暗金色
-  --primary-color-rgb: 197, 160, 89;
-  --primary-light: #d4b97a;
-  --primary-dark: #a68b45;
-  --accent-color: #720e1e; // 深红宝石
-  --accent-color-rgb: 114, 14, 30;
-
-  // 背景色 - 透明以显示动态背景
-  --bg-primary: transparent;
-  --bg-primary-rgb: 5, 5, 5;
-  --bg-secondary: rgba(18, 18, 18, 0.7);
-  --bg-secondary-rgb: 18, 18, 18;
-  --bg-tertiary: rgba(25, 20, 25, 0.8);
-  --bg-card: rgba(20, 15, 20, 0.6);
-  --bg-hover: rgba(197, 160, 89, 0.08);
-
-  // 文字颜色 - 暖色调
-  --text-primary: #f5f0e8; // 暖白色
-  --text-secondary: #b8a88e; // 暗金次要文字
-  --text-muted: #6b5f4f; // 棕灰色
-
-  // 边框颜色 - 暗金边缘
-  --border-color: rgba(197, 160, 89, 0.12);
-  --border-color-light: rgba(197, 160, 89, 0.06);
-  --border-color-hover: rgba(197, 160, 89, 0.25);
-  --border-color-active: rgba(197, 160, 89, 0.4);
-
-  // 渐变
-  --gradient-primary: linear-gradient(135deg, #c5a059 0%, #720e1e 50%, #0f2c67 100%);
-  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(5, 5, 5, 0.5) 100%);
-  --gradient-card: linear-gradient(
-    135deg,
-    rgba(197, 160, 89, 0.06) 0%,
-    rgba(114, 14, 30, 0.06) 100%
-  );
-
-  // 阴影 - 暖光效果
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.7);
-  --shadow-glow: 0 0 20px rgba(197, 160, 89, 0.2);
-  --shadow-glow-strong: 0 0 40px rgba(197, 160, 89, 0.35);
-
-  // 滚动条 - 暗金风格
-  --scrollbar-thumb: rgba(197, 160, 89, 0.2);
-  --scrollbar-thumb-hover: rgba(197, 160, 89, 0.35);
-}
-
-// 剪纸戏梦主题 - 新中式光影纸境风格
-html.papercut {
-  // 主色调 - 暖月白与烛台黄
-  --primary-color: #fdf6e3; // 月白
-  --primary-color-rgb: 253, 246, 227;
-  --primary-light: #ffecb3; // 烛台黄
-  --primary-dark: #d4c5a0;
-  --accent-color: #b45046; // 朱砂红 (降饱和度)
-  --accent-color-rgb: 180, 80, 70;
-
-  // 背景色 - 透明以显示动态背景
-  --bg-primary: transparent;
-  --bg-primary-rgb: 26, 28, 41;
-  --bg-secondary: rgba(26, 28, 41, 0.75);
-  --bg-secondary-rgb: 26, 28, 41;
-  --bg-tertiary: rgba(36, 32, 56, 0.8);
-  --bg-card: rgba(30, 28, 45, 0.6);
-  --bg-hover: rgba(253, 246, 227, 0.06);
-
-  // 文字颜色 - 暖白色调
-  --text-primary: #fdf6e3; // 月白色
-  --text-secondary: #c9c0a8; // 浅米色
-  --text-muted: #7a7260; // 棕灰色
-
-  // 边框颜色 - 暖光边缘
-  --border-color: rgba(253, 246, 227, 0.1);
-  --border-color-light: rgba(253, 246, 227, 0.05);
-  --border-color-hover: rgba(253, 246, 227, 0.2);
-  --border-color-active: rgba(255, 236, 179, 0.35);
-
-  // 渐变 - 暮山紫与黛蓝
-  --gradient-primary: linear-gradient(135deg, #fdf6e3 0%, #ffecb3 50%, #b45046 100%);
-  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(26, 28, 41, 0.5) 100%);
-  --gradient-card: linear-gradient(
-    135deg,
-    rgba(253, 246, 227, 0.05) 0%,
-    rgba(180, 80, 70, 0.05) 100%
-  );
-
-  // 阴影 - 柔和暖光效果
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.65);
-  --shadow-glow: 0 0 20px rgba(255, 236, 179, 0.15);
-  --shadow-glow-strong: 0 0 40px rgba(255, 236, 179, 0.25);
-
-  // 滚动条 - 暖月色风格
-  --scrollbar-thumb: rgba(253, 246, 227, 0.15);
-  --scrollbar-thumb-hover: rgba(253, 246, 227, 0.25);
-}
-
-// 量子泡沫主题 - 普朗克尺度通量视界风格
-html.quantum {
-  // 主色调 - 切伦科夫蓝与紫外光紫
-  --primary-color: #00f0ff;
-  --primary-color-rgb: 0, 240, 255;
-  --primary-light: #7df9ff;
-  --primary-dark: #00c8d6;
-  --accent-color: #7000ff;
-  --accent-color-rgb: 112, 0, 255;
-
-  // 背景色 - 透明以显示动态背景
-  --bg-primary: transparent;
-  --bg-primary-rgb: 2, 12, 27;
-  --bg-secondary: rgba(2, 12, 27, 0.7);
-  --bg-secondary-rgb: 2, 12, 27;
-  --bg-tertiary: rgba(5, 20, 40, 0.8);
-  --bg-card: rgba(10, 25, 50, 0.5);
-  --bg-hover: rgba(0, 240, 255, 0.06);
-
-  // 文字颜色 - 高对比度冷白色
-  --text-primary: #f0f9ff;
-  --text-secondary: #a5d8ff;
-  --text-muted: #5c7a99;
-
-  // 边框颜色 - 赛博青边缘
-  --border-color: rgba(0, 240, 255, 0.12);
-  --border-color-light: rgba(0, 240, 255, 0.06);
-  --border-color-hover: rgba(0, 240, 255, 0.25);
-  --border-color-active: rgba(0, 240, 255, 0.4);
-
-  // 渐变 - 青紫量子渐变
-  --gradient-primary: linear-gradient(135deg, #00f0ff 0%, #7df9ff 40%, #7000ff 100%);
-  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(2, 12, 27, 0.5) 100%);
-  --gradient-card: linear-gradient(
-    135deg,
-    rgba(0, 240, 255, 0.06) 0%,
-    rgba(112, 0, 255, 0.06) 100%
-  );
-
-  // 阴影 - 量子发光效果
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.7);
-  --shadow-glow: 0 0 20px rgba(0, 240, 255, 0.25);
-  --shadow-glow-strong: 0 0 40px rgba(0, 240, 255, 0.4);
-
-  // 滚动条 - 量子青色风格
-  --scrollbar-thumb: rgba(0, 240, 255, 0.18);
-  --scrollbar-thumb-hover: rgba(0, 240, 255, 0.3);
-}
-
-// 糖果乐园主题 - 多巴胺治愈风格
-html.sugarland {
-  // 主色调 - 草莓粉与薄荷绿
-  --primary-color: #ff6b9d; // 草莓粉
-  --primary-color-rgb: 255, 107, 157;
-  --primary-light: #ff9bc5;
-  --primary-dark: #e05585;
-  --accent-color: #98ff98; // 薄荷绿
-  --accent-color-rgb: 152, 255, 152;
-
-  // 背景色 - 透明以显示动态背景
-  --bg-primary: transparent;
-  --bg-primary-rgb: 255, 240, 245;
-  --bg-secondary: rgba(255, 230, 240, 0.85);
-  --bg-secondary-rgb: 255, 230, 240;
-  --bg-tertiary: rgba(255, 245, 248, 0.9);
-  --bg-card: rgba(255, 255, 255, 0.7);
-  --bg-hover: rgba(255, 107, 157, 0.1);
-
-  // 文字颜色 - 高对比度暖色
-  --text-primary: #4a3c5c; // 深紫棕色
-  --text-secondary: #7a6b8a; // 暗紫灰色
-  --text-muted: #a89bb8; // 淡紫灰色
-
-  // 边框颜色 - 粉色边缘
-  --border-color: rgba(255, 107, 157, 0.2);
-  --border-color-light: rgba(255, 107, 157, 0.1);
-  --border-color-hover: rgba(255, 107, 157, 0.35);
-  --border-color-active: rgba(255, 107, 157, 0.5);
-
-  // 渐变 - 马卡龙渐变
-  --gradient-primary: linear-gradient(135deg, #ff6b9d 0%, #ff9bc5 50%, #98ff98 100%);
-  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(255, 240, 245, 0.5) 100%);
-  --gradient-card: linear-gradient(
-    135deg,
-    rgba(255, 107, 157, 0.08) 0%,
-    rgba(152, 255, 152, 0.08) 100%
-  );
-
-  // 阴影 - 彩色柔和阴影
-  --shadow-sm: 0 2px 8px rgba(255, 105, 180, 0.15);
-  --shadow-md: 0 4px 16px rgba(255, 105, 180, 0.2);
-  --shadow-lg: 0 8px 32px rgba(255, 105, 180, 0.25);
-  --shadow-glow: 0 0 20px rgba(255, 107, 157, 0.3);
-  --shadow-glow-strong: 0 0 40px rgba(255, 107, 157, 0.45);
-
-  // 滚动条 - 粉色风格
-  --scrollbar-thumb: rgba(255, 107, 157, 0.3);
-  --scrollbar-thumb-hover: rgba(255, 107, 157, 0.45);
-
-  // 自定义主题悬浮提示 Token - 糖果乐园浅色
+  // 全息悬浮提示 Token
   --tooltip-bg: linear-gradient(
     135deg,
-    color-mix(in srgb, rgba(var(--bg-secondary-rgb), 0.96) 84%, var(--primary-color) 16%) 0%,
-    color-mix(in srgb, rgba(var(--bg-primary-rgb), 0.97) 86%, var(--accent-color) 14%) 100%
+    rgba(8, 17, 38, 0.94) 0%,
+    rgba(19, 14, 42, 0.94) 100%
   );
-  --tooltip-solid-bg: color-mix(in srgb, rgb(var(--bg-secondary-rgb)) 84%, var(--primary-color) 16%);
-  --tooltip-border: rgba(var(--primary-color-rgb), 0.34);
-  --tooltip-text: var(--text-primary);
+  --tooltip-solid-bg: rgba(11, 16, 40, 0.95);
+  --tooltip-border: rgba(56, 224, 255, 0.38);
   --tooltip-shadow:
-    0 10px 26px -8px rgba(var(--primary-color-rgb), 0.24),
-    0 4px 12px -4px rgba(15, 23, 42, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    0 12px 28px -8px rgba(1, 4, 14, 0.72),
+    0 0 18px -6px rgba(0, 242, 254, 0.36),
+    inset 0 1px 0 rgba(165, 243, 252, 0.18);
+
+  .el-button--primary {
+    background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 52%, #8b5cf6 100%);
+    text-shadow: 0 1px 2px rgba(2, 6, 23, 0.35);
+    box-shadow:
+      0 6px 22px -6px rgba(0, 242, 254, 0.45),
+      0 0 0 1px rgba(165, 243, 252, 0.18) inset;
+
+    &:hover {
+      box-shadow:
+        0 10px 28px -6px rgba(0, 242, 254, 0.58),
+        0 0 18px -4px rgba(139, 92, 246, 0.42),
+        0 0 0 1px rgba(224, 250, 255, 0.28) inset;
+    }
+  }
 }
 
-// 废土余晖主题 - 后启示录工业废墟风格
-html.wasteland {
-  // 主色调 - 夕阳橙与氧化铜绿
-  --primary-color: #ff7043; // 夕阳橙
-  --primary-color-rgb: 255, 112, 67;
-  --primary-light: #ff8a65;
-  --primary-dark: #e64a19;
-  --accent-color: #4db6ac; // 氧化铜绿
-  --accent-color-rgb: 77, 182, 172;
+html.interstellar[data-surface='glass'] {
+  --surface-bg: rgba(7, 13, 29, 0.54);
+  --surface-bg-elevated: rgba(8, 15, 34, 0.84);
+  --surface-border: rgba(56, 224, 255, 0.17);
+  --surface-blur: 20px;
+  --surface-shadow:
+    0 18px 42px -18px rgba(1, 3, 12, 0.72),
+    inset 0 1px 0 rgba(165, 243, 252, 0.14);
+}
 
-  // 背景色 - 透明以显示动态背景
+html.interstellar[data-surface='silk'] {
+  --surface-bg: rgba(9, 16, 36, 0.7);
+  --surface-bg-elevated: rgba(10, 18, 40, 0.9);
+  --surface-border: rgba(125, 211, 252, 0.2);
+  --surface-blur: 14px;
+  --surface-shadow:
+    0 20px 44px -20px rgba(1, 3, 12, 0.68),
+    inset 0 1px 0 rgba(196, 181, 253, 0.14);
+}
+
+html.interstellar[data-surface='minimal'] {
+  --surface-bg: rgba(6, 11, 26, 0.36);
+  --surface-bg-elevated: rgba(8, 15, 34, 0.74);
+  --surface-border: rgba(56, 224, 255, 0.1);
+  --surface-blur: 8px;
+  --surface-shadow:
+    0 10px 26px -14px rgba(1, 3, 12, 0.56),
+    inset 0 1px 0 rgba(165, 243, 252, 0.08);
+}
+
+// 烛光曳影主题 - 暗夜哥特圣所烛火风格
+html.gothic {
+  // 主色调 - 鎏金琥珀与圣殿绯红
+  --primary-color: #dfb464;
+  --primary-color-rgb: 223, 180, 100;
+  --primary-light: #f3d598;
+  --primary-dark: #b38638;
+  --accent-color: #a91d36;
+  --accent-color-rgb: 169, 29, 54;
+
+  // 背景色 - 黑曜丝绒半透明基色
   --bg-primary: transparent;
-  --bg-primary-rgb: 18, 11, 11;
-  --bg-secondary: rgba(28, 17, 16, 0.78);
-  --bg-secondary-rgb: 28, 17, 16;
-  --bg-tertiary: rgba(44, 26, 22, 0.86);
-  --bg-card: rgba(34, 20, 18, 0.66);
-  --bg-hover: rgba(255, 112, 67, 0.1);
+  --bg-primary-rgb: 10, 6, 9;
+  --bg-secondary: rgba(19, 12, 16, 0.72);
+  --bg-secondary-rgb: 19, 12, 16;
+  --bg-tertiary: rgba(29, 18, 23, 0.82);
+  --bg-card: rgba(23, 14, 19, 0.58);
+  --bg-hover: rgba(223, 180, 100, 0.11);
 
-  // 文字颜色 - 做旧暖白色
-  --text-primary: #f5e6d3; // 做旧乳白色
-  --text-secondary: #c5a059; // 暗金色
-  --text-muted: #8b7355; // 锈褐色
+  // 文字颜色 - 暖羊皮纸与鎏金象牙
+  --text-primary: #fbf4e8;
+  --text-secondary: #cbb99e;
+  --text-muted: #8a7865;
 
-  // 边框颜色 - 铁锈色边缘
-  --border-color: rgba(197, 160, 89, 0.18);
-  --border-color-light: rgba(197, 160, 89, 0.1);
-  --border-color-hover: rgba(255, 112, 67, 0.3);
-  --border-color-active: rgba(255, 112, 67, 0.5);
+  // 边框颜色 - 锻金细边
+  --border-color: rgba(223, 180, 100, 0.18);
+  --border-color-light: rgba(243, 213, 152, 0.09);
+  --border-color-hover: rgba(223, 180, 100, 0.36);
+  --border-color-active: rgba(243, 213, 152, 0.56);
 
-  // 渐变 - 夕阳铁锈渐变
-  --gradient-primary: linear-gradient(135deg, #ff7043 0%, #c5a059 50%, #4db6ac 100%);
-  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(26, 15, 15, 0.5) 100%);
+  // 渐变
+  --gradient-primary: linear-gradient(135deg, #e7bf70 0%, #c86d3b 48%, #9b1c31 100%);
+  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(10, 6, 9, 0.52) 100%);
   --gradient-card: linear-gradient(
     135deg,
-    rgba(255, 112, 67, 0.06) 0%,
-    rgba(141, 64, 4, 0.06) 100%
+    rgba(223, 180, 100, 0.09) 0%,
+    rgba(169, 29, 54, 0.08) 55%,
+    rgba(45, 32, 74, 0.07) 100%
   );
 
-  // 阴影 - 暖色发光效果
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.7);
-  --shadow-glow: 0 0 20px rgba(255, 112, 67, 0.25);
-  --shadow-glow-strong: 0 0 40px rgba(255, 112, 67, 0.4);
+  // 阴影 - 暖金与绯红圣殿辉光
+  --shadow-sm: 0 2px 10px rgba(4, 2, 4, 0.56);
+  --shadow-md: 0 6px 22px rgba(4, 2, 4, 0.64);
+  --shadow-lg: 0 12px 38px rgba(4, 2, 4, 0.74);
+  --shadow-glow: 0 0 22px rgba(223, 180, 100, 0.26), 0 0 42px rgba(169, 29, 54, 0.16);
+  --shadow-glow-strong: 0 0 36px rgba(223, 180, 100, 0.42), 0 0 64px rgba(169, 29, 54, 0.24);
 
-  // 滚动条 - 铁锈色风格
-  --scrollbar-thumb: rgba(197, 160, 89, 0.25);
-  --scrollbar-thumb-hover: rgba(197, 160, 89, 0.4);
+  // 滚动条 - 鎏金风格
+  --scrollbar-thumb: rgba(223, 180, 100, 0.24);
+  --scrollbar-thumb-hover: rgba(243, 213, 152, 0.42);
+
+  // 鎏金黑曜绯红悬浮提示 Token
+  --tooltip-bg: linear-gradient(
+    135deg,
+    rgba(24, 13, 18, 0.95) 0%,
+    rgba(38, 16, 24, 0.95) 100%
+  );
+  --tooltip-solid-bg: rgba(28, 14, 20, 0.96);
+  --tooltip-border: rgba(223, 180, 100, 0.4);
+  --tooltip-shadow:
+    0 12px 28px -8px rgba(4, 2, 4, 0.78),
+    0 0 18px -6px rgba(223, 180, 100, 0.3),
+    inset 0 1px 0 rgba(243, 213, 152, 0.18);
+
+  .el-button--primary {
+    background: linear-gradient(135deg, #e7bf70 0%, #c86d3b 50%, #9b1c31 100%);
+    text-shadow: 0 1px 2px rgba(12, 4, 8, 0.42);
+    box-shadow:
+      0 6px 22px -6px rgba(223, 180, 100, 0.42),
+      0 0 0 1px rgba(243, 213, 152, 0.22) inset;
+
+    &:hover {
+      box-shadow:
+        0 10px 28px -6px rgba(223, 180, 100, 0.56),
+        0 0 18px -4px rgba(169, 29, 54, 0.44),
+        0 0 0 1px rgba(255, 236, 194, 0.32) inset;
+    }
+  }
+}
+
+html.gothic[data-surface='glass'] {
+  --surface-bg: rgba(19, 12, 16, 0.56);
+  --surface-bg-elevated: rgba(22, 13, 18, 0.86);
+  --surface-border: rgba(223, 180, 100, 0.18);
+  --surface-blur: 20px;
+  --surface-shadow:
+    0 18px 42px -18px rgba(4, 2, 4, 0.76),
+    inset 0 1px 0 rgba(243, 213, 152, 0.14);
+}
+
+html.gothic[data-surface='silk'] {
+  --surface-bg: rgba(24, 14, 19, 0.72);
+  --surface-bg-elevated: rgba(26, 15, 21, 0.91);
+  --surface-border: rgba(243, 213, 152, 0.22);
+  --surface-blur: 14px;
+  --surface-shadow:
+    0 20px 44px -20px rgba(4, 2, 4, 0.72),
+    inset 0 1px 0 rgba(243, 213, 152, 0.14);
+}
+
+html.gothic[data-surface='minimal'] {
+  --surface-bg: rgba(14, 8, 12, 0.36);
+  --surface-bg-elevated: rgba(20, 12, 16, 0.76);
+  --surface-border: rgba(223, 180, 100, 0.1);
+  --surface-blur: 8px;
+  --surface-shadow:
+    0 10px 26px -14px rgba(4, 2, 4, 0.58),
+    inset 0 1px 0 rgba(243, 213, 152, 0.08);
+}
+
+// 剪纸戏梦主题 - 朱砂描金・宣纸月幕・梨园皮影戏梦风格
+html.papercut {
+  // 主色调 - 正朱砂红与描金宫灯黄
+  --primary-color: #e85a4f;
+  --primary-color-rgb: 232, 90, 79;
+  --primary-light: #ff8b7e;
+  --primary-dark: #c43c35;
+  --accent-color: #f2c56d;
+  --accent-color-rgb: 242, 197, 109;
+
+  // 背景色 - 深墨漆紫半透明基色
+  --bg-primary: transparent;
+  --bg-primary-rgb: 14, 9, 18;
+  --bg-secondary: rgba(24, 14, 24, 0.72);
+  --bg-secondary-rgb: 24, 14, 24;
+  --bg-tertiary: rgba(34, 19, 30, 0.82);
+  --bg-card: rgba(26, 15, 25, 0.58);
+  --bg-hover: rgba(242, 197, 109, 0.11);
+
+  // 文字颜色 - 暖宣纸月白与古宣灰
+  --text-primary: #fdf6e8;
+  --text-secondary: #d5c4b2;
+  --text-muted: #968378;
+
+  // 边框颜色 - 描金细边
+  --border-color: rgba(242, 197, 109, 0.19);
+  --border-color-light: rgba(255, 232, 178, 0.09);
+  --border-color-hover: rgba(242, 197, 109, 0.36);
+  --border-color-active: rgba(232, 90, 79, 0.56);
+
+  // 渐变 - 朱砂鎏金与青绿微光
+  --gradient-primary: linear-gradient(135deg, #e85a4f 0%, #d4443d 48%, #dfa144 100%);
+  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(14, 9, 18, 0.52) 100%);
+  --gradient-card: linear-gradient(
+    135deg,
+    rgba(232, 90, 79, 0.09) 0%,
+    rgba(242, 197, 109, 0.08) 55%,
+    rgba(38, 128, 130, 0.07) 100%
+  );
+
+  // 阴影 - 朱砂与暖宫灯双色辉光
+  --shadow-sm: 0 2px 10px rgba(6, 3, 8, 0.56);
+  --shadow-md: 0 6px 22px rgba(6, 3, 8, 0.64);
+  --shadow-lg: 0 12px 38px rgba(6, 3, 8, 0.74);
+  --shadow-glow: 0 0 22px rgba(232, 90, 79, 0.28), 0 0 42px rgba(242, 197, 109, 0.18);
+  --shadow-glow-strong: 0 0 36px rgba(232, 90, 79, 0.42), 0 0 64px rgba(242, 197, 109, 0.26);
+
+  // 滚动条 - 暖金风格
+  --scrollbar-thumb: rgba(242, 197, 109, 0.24);
+  --scrollbar-thumb-hover: rgba(255, 224, 152, 0.42);
+
+  // 深漆梅紫朱砂悬浮提示 Token
+  --tooltip-bg: linear-gradient(
+    135deg,
+    rgba(28, 14, 24, 0.95) 0%,
+    rgba(46, 18, 24, 0.95) 100%
+  );
+  --tooltip-solid-bg: rgba(34, 15, 24, 0.96);
+  --tooltip-border: rgba(242, 197, 109, 0.42);
+  --tooltip-shadow:
+    0 12px 28px -8px rgba(6, 3, 8, 0.78),
+    0 0 18px -6px rgba(232, 90, 79, 0.3),
+    inset 0 1px 0 rgba(255, 228, 168, 0.18);
+
+  .el-button--primary {
+    background: linear-gradient(135deg, #e85a4f 0%, #d4443d 48%, #dfa144 100%);
+    text-shadow: 0 1px 2px rgba(14, 5, 8, 0.42);
+    box-shadow:
+      0 6px 22px -6px rgba(232, 90, 79, 0.46),
+      0 0 0 1px rgba(255, 228, 168, 0.22) inset;
+
+    &:hover {
+      box-shadow:
+        0 10px 28px -6px rgba(232, 90, 79, 0.58),
+        0 0 18px -4px rgba(242, 197, 109, 0.42),
+        0 0 0 1px rgba(255, 240, 200, 0.32) inset;
+    }
+  }
+}
+
+html.papercut[data-surface='glass'] {
+  --surface-bg: rgba(24, 14, 24, 0.56);
+  --surface-bg-elevated: rgba(28, 15, 26, 0.86);
+  --surface-border: rgba(242, 197, 109, 0.19);
+  --surface-blur: 20px;
+  --surface-shadow:
+    0 18px 42px -18px rgba(6, 3, 8, 0.76),
+    inset 0 1px 0 rgba(255, 228, 168, 0.14);
+}
+
+html.papercut[data-surface='silk'] {
+  --surface-bg: rgba(28, 16, 26, 0.72);
+  --surface-bg-elevated: rgba(32, 18, 28, 0.91);
+  --surface-border: rgba(255, 228, 168, 0.22);
+  --surface-blur: 14px;
+  --surface-shadow:
+    0 20px 44px -20px rgba(6, 3, 8, 0.72),
+    inset 0 1px 0 rgba(255, 228, 168, 0.14);
+}
+
+html.papercut[data-surface='minimal'] {
+  --surface-bg: rgba(16, 10, 18, 0.36);
+  --surface-bg-elevated: rgba(24, 14, 24, 0.76);
+  --surface-border: rgba(242, 197, 109, 0.11);
+  --surface-blur: 8px;
+  --surface-shadow:
+    0 10px 26px -14px rgba(6, 3, 8, 0.58),
+    inset 0 1px 0 rgba(255, 228, 168, 0.08);
+}
+
+// 虚空湮灭主题 - 黑曜奇点・电紫晶与切伦科夫冰青风格
+html.quantum {
+  // 主色调 - 电紫晶与切伦科夫冰青
+  --primary-color: #b86bff;
+  --primary-color-rgb: 184, 107, 255;
+  --primary-light: #e0b8ff;
+  --primary-dark: #8b3dff;
+  --accent-color: #22e6ff;
+  --accent-color-rgb: 34, 230, 255;
+
+  // 背景色 - 深黑曜紫半透明基色
+  --bg-primary: transparent;
+  --bg-primary-rgb: 5, 2, 13;
+  --bg-secondary: rgba(11, 6, 24, 0.72);
+  --bg-secondary-rgb: 11, 6, 24;
+  --bg-tertiary: rgba(18, 10, 38, 0.82);
+  --bg-card: rgba(14, 8, 30, 0.58);
+  --bg-hover: rgba(184, 107, 255, 0.12);
+
+  // 文字颜色 - 高对比度星紫冷白
+  --text-primary: #f6f1ff;
+  --text-secondary: #c3b4e6;
+  --text-muted: #7f70a6;
+
+  // 边框颜色 - 电紫晶细边与冰青激活态
+  --border-color: rgba(184, 107, 255, 0.2);
+  --border-color-light: rgba(224, 184, 255, 0.09);
+  --border-color-hover: rgba(184, 107, 255, 0.4);
+  --border-color-active: rgba(34, 230, 255, 0.58);
+
+  // 渐变 - 紫・洋红・冰青虚空湮灭渐变
+  --gradient-primary: linear-gradient(135deg, #b86bff 0%, #f038a8 48%, #22e6ff 100%);
+  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(5, 2, 13, 0.52) 100%);
+  --gradient-card: linear-gradient(
+    135deg,
+    rgba(184, 107, 255, 0.09) 0%,
+    rgba(240, 56, 168, 0.08) 52%,
+    rgba(34, 230, 255, 0.07) 100%
+  );
+
+  // 阴影 - 紫晶与冰青双色奇点辉光
+  --shadow-sm: 0 2px 10px rgba(3, 1, 8, 0.58);
+  --shadow-md: 0 6px 22px rgba(3, 1, 8, 0.66);
+  --shadow-lg: 0 12px 38px rgba(3, 1, 8, 0.76);
+  --shadow-glow: 0 0 22px rgba(184, 107, 255, 0.3), 0 0 42px rgba(34, 230, 255, 0.16);
+  --shadow-glow-strong: 0 0 36px rgba(184, 107, 255, 0.46), 0 0 64px rgba(34, 230, 255, 0.24);
+
+  // 滚动条 - 电紫晶风格
+  --scrollbar-thumb: rgba(184, 107, 255, 0.24);
+  --scrollbar-thumb-hover: rgba(34, 230, 255, 0.42);
+
+  // 虚空黑曜紫悬浮提示 Token
+  --tooltip-bg: linear-gradient(
+    135deg,
+    rgba(14, 7, 30, 0.95) 0%,
+    rgba(26, 10, 42, 0.95) 100%
+  );
+  --tooltip-solid-bg: rgba(18, 8, 36, 0.96);
+  --tooltip-border: rgba(184, 107, 255, 0.42);
+  --tooltip-shadow:
+    0 12px 28px -8px rgba(3, 1, 8, 0.8),
+    0 0 18px -6px rgba(184, 107, 255, 0.34),
+    inset 0 1px 0 rgba(224, 184, 255, 0.18);
+
+  .el-button--primary {
+    background: linear-gradient(135deg, #8b3dff 0%, #f038a8 52%, #22e6ff 100%);
+    text-shadow: 0 1px 2px rgba(6, 2, 14, 0.44);
+    box-shadow:
+      0 6px 22px -6px rgba(184, 107, 255, 0.46),
+      0 0 0 1px rgba(224, 184, 255, 0.22) inset;
+
+    &:hover {
+      box-shadow:
+        0 10px 28px -6px rgba(184, 107, 255, 0.6),
+        0 0 18px -4px rgba(34, 230, 255, 0.44),
+        0 0 0 1px rgba(240, 224, 255, 0.32) inset;
+    }
+  }
+}
+
+html.quantum[data-surface='glass'] {
+  --surface-bg: rgba(11, 6, 24, 0.56);
+  --surface-bg-elevated: rgba(14, 7, 30, 0.86);
+  --surface-border: rgba(184, 107, 255, 0.2);
+  --surface-blur: 20px;
+  --surface-shadow:
+    0 18px 42px -18px rgba(3, 1, 8, 0.78),
+    inset 0 1px 0 rgba(224, 184, 255, 0.14);
+}
+
+html.quantum[data-surface='silk'] {
+  --surface-bg: rgba(14, 8, 30, 0.72);
+  --surface-bg-elevated: rgba(18, 9, 36, 0.91);
+  --surface-border: rgba(224, 184, 255, 0.22);
+  --surface-blur: 14px;
+  --surface-shadow:
+    0 20px 44px -20px rgba(3, 1, 8, 0.74),
+    inset 0 1px 0 rgba(224, 184, 255, 0.14);
+}
+
+html.quantum[data-surface='minimal'] {
+  --surface-bg: rgba(8, 4, 18, 0.36);
+  --surface-bg-elevated: rgba(12, 6, 26, 0.76);
+  --surface-border: rgba(184, 107, 255, 0.12);
+  --surface-blur: 8px;
+  --surface-shadow:
+    0 10px 26px -14px rgba(3, 1, 8, 0.6),
+    inset 0 1px 0 rgba(224, 184, 255, 0.08);
+}
+
+// 糖果乐园主题 - 童话甜品奇境・覆盆子糖霜粉与蒂芙尼薄荷青风格
+html.sugarland {
+  // 主色调 - 覆盆子糖霜粉与蒂芙尼薄荷青（兼顾华丽度与浅色高对比度）
+  --primary-color: #ef4788;
+  --primary-color-rgb: 239, 71, 136;
+  --primary-light: #ff7db1;
+  --primary-dark: #c92a6a;
+  --accent-color: #14b8a6;
+  --accent-color-rgb: 20, 184, 166;
+
+  // 背景色 - 透明以显示童话动态背景
+  --bg-primary: transparent;
+  --bg-primary-rgb: 255, 243, 248;
+  --bg-secondary: rgba(255, 246, 251, 0.84);
+  --bg-secondary-rgb: 255, 246, 251;
+  --bg-tertiary: rgba(255, 250, 253, 0.92);
+  --bg-card: rgba(255, 252, 254, 0.72);
+  --bg-hover: rgba(239, 71, 136, 0.1);
+
+  // 文字颜色 - 高对比度暖可可李子紫
+  --text-primary: #3b2347;
+  --text-secondary: #6c4f7a;
+  --text-muted: #9378a3;
+
+  // 边框颜色 - 玫瑰粉糖霜边缘
+  --border-color: rgba(239, 71, 136, 0.2);
+  --border-color-light: rgba(239, 71, 136, 0.1);
+  --border-color-hover: rgba(239, 71, 136, 0.38);
+  --border-color-active: rgba(239, 71, 136, 0.56);
+
+  // 渐变 - 覆盆子紫青马卡龙糖釉渐变
+  --gradient-primary: linear-gradient(135deg, #f2488a 0%, #c855d8 52%, #14b8a6 100%);
+  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(255, 242, 248, 0.48) 100%);
+  --gradient-card: linear-gradient(
+    135deg,
+    rgba(239, 71, 136, 0.08) 0%,
+    rgba(168, 85, 247, 0.06) 52%,
+    rgba(20, 184, 166, 0.07) 100%
+  );
+
+  // 阴影 - 柔和莓果暖影与粉青双色辉光
+  --shadow-sm: 0 2px 10px rgba(201, 42, 106, 0.12);
+  --shadow-md: 0 6px 20px rgba(201, 42, 106, 0.16);
+  --shadow-lg: 0 14px 36px rgba(154, 48, 128, 0.2);
+  --shadow-glow: 0 0 22px rgba(239, 71, 136, 0.28), 0 0 38px rgba(20, 184, 166, 0.18);
+  --shadow-glow-strong: 0 0 36px rgba(239, 71, 136, 0.4), 0 0 58px rgba(20, 184, 166, 0.24);
+
+  // 滚动条 - 莓果糖霜风格
+  --scrollbar-thumb: rgba(239, 71, 136, 0.28);
+  --scrollbar-thumb-hover: rgba(239, 71, 136, 0.44);
+
+  // Element Plus 主色桥接 - 浅色糖果乐园（与 #ffffff 混合而非继承深色 :root）
+  --el-color-primary: var(--primary-color);
+  --el-color-primary-light-3: color-mix(in srgb, var(--primary-color) 70%, #ffffff);
+  --el-color-primary-light-5: color-mix(in srgb, var(--primary-color) 50%, #ffffff);
+  --el-color-primary-light-7: color-mix(in srgb, var(--primary-color) 30%, #ffffff);
+  --el-color-primary-light-8: color-mix(in srgb, var(--primary-color) 20%, #ffffff);
+  --el-color-primary-light-9: color-mix(in srgb, var(--primary-color) 10%, #ffffff);
+  --el-color-primary-dark-2: var(--primary-dark);
+
+  // 自定义主题悬浮提示 Token - 玫瑰珍珠浅色
+  --tooltip-bg: linear-gradient(
+    135deg,
+    rgba(255, 248, 252, 0.96) 0%,
+    rgba(244, 252, 250, 0.96) 100%
+  );
+  --tooltip-solid-bg: rgba(255, 247, 251, 0.97);
+  --tooltip-border: rgba(239, 71, 136, 0.34);
+  --tooltip-text: var(--text-primary);
+  --tooltip-shadow:
+    0 12px 28px -8px rgba(201, 42, 106, 0.22),
+    0 4px 14px -4px rgba(59, 35, 71, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  .el-button--primary {
+    background: linear-gradient(135deg, #f23d86 0%, #c84ee0 50%, #14b8a6 100%);
+    text-shadow: 0 1px 2px rgba(92, 18, 56, 0.3);
+    box-shadow:
+      0 6px 22px -6px rgba(239, 60, 134, 0.48),
+      0 0 0 1px rgba(255, 255, 255, 0.56) inset,
+      0 1px 0 rgba(255, 255, 255, 0.72) inset;
+
+    &:hover {
+      box-shadow:
+        0 10px 28px -6px rgba(239, 60, 134, 0.58),
+        0 0 20px -4px rgba(20, 184, 166, 0.44),
+        0 0 0 1px rgba(255, 255, 255, 0.72) inset;
+    }
+  }
+
+  .craft-surface,
+  .glass {
+    background-image: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(255, 224, 240, 0.14) 52%,
+      rgba(214, 252, 245, 0.16) 100%
+    );
+  }
+
+  .el-switch.is-checked .el-switch__core {
+    background: linear-gradient(90deg, #ef3c86 0%, #b46cf5 52%, #14b8a6 100%);
+    border-color: transparent;
+  }
+
+  .el-dialog {
+    box-shadow:
+      var(--shadow-lg),
+      inset 0 2px 0 rgba(255, 198, 228, 0.72),
+      inset 0 -1px 0 rgba(164, 242, 230, 0.48);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+      180deg,
+      rgba(239, 71, 136, 0.38) 0%,
+      rgba(176, 114, 245, 0.36) 52%,
+      rgba(20, 184, 166, 0.36) 100%
+    );
+
+    &:hover {
+      background: linear-gradient(
+        180deg,
+        rgba(239, 71, 136, 0.58) 0%,
+        rgba(176, 114, 245, 0.54) 52%,
+        rgba(20, 184, 166, 0.54) 100%
+      );
+    }
+  }
+}
+
+html.sugarland[data-surface='glass'] {
+  --surface-bg: rgba(255, 250, 253, 0.72);
+  --surface-bg-elevated: rgba(255, 252, 254, 0.94);
+  --surface-border: rgba(239, 71, 136, 0.2);
+  --surface-blur: 18px;
+  --surface-shadow:
+    0 14px 36px -14px rgba(154, 48, 128, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0 rgba(178, 242, 232, 0.36);
+}
+
+html.sugarland[data-surface='silk'] {
+  --surface-bg: rgba(255, 249, 252, 0.86);
+  --surface-bg-elevated: rgba(255, 252, 254, 0.97);
+  --surface-border: rgba(239, 71, 136, 0.22);
+  --surface-blur: 14px;
+  --surface-shadow:
+    0 16px 36px -14px rgba(154, 48, 128, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 206, 228, 0.36);
+}
+
+html.sugarland[data-surface='minimal'] {
+  --surface-bg: rgba(255, 251, 253, 0.56);
+  --surface-bg-elevated: rgba(255, 252, 254, 0.9);
+  --surface-border: rgba(239, 71, 136, 0.14);
+  --surface-blur: 8px;
+  --surface-shadow:
+    0 10px 24px -14px rgba(154, 48, 128, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+// 废土余晖主题 - 余烬遗机・火烧云熔金落日与锈蚀遗迹风格
+html.wasteland {
+  // 主色调 - 熔金夕阳橙与珍贵氧化铜遗迹青绿
+  --primary-color: #ff7a38;
+  --primary-color-rgb: 255, 122, 56;
+  --primary-light: #ffc078;
+  --primary-dark: #d9461f;
+  --accent-color: #3ec9bc;
+  --accent-color-rgb: 62, 201, 188;
+
+  // 背景色 - 黑曜锈铁半透明基色
+  --bg-primary: transparent;
+  --bg-primary-rgb: 14, 8, 9;
+  --bg-secondary: rgba(24, 14, 14, 0.74);
+  --bg-secondary-rgb: 24, 14, 14;
+  --bg-tertiary: rgba(38, 21, 20, 0.84);
+  --bg-card: rgba(28, 16, 16, 0.6);
+  --bg-hover: rgba(255, 122, 56, 0.13);
+
+  // 文字颜色 - 高对比度暖象牙与古铜金
+  --text-primary: #fbf0e4;
+  --text-secondary: #d9b994;
+  --text-muted: #987b64;
+
+  // 边框颜色 - 锻造古铜细边与落日金激活态
+  --border-color: rgba(232, 168, 76, 0.22);
+  --border-color-light: rgba(255, 212, 152, 0.1);
+  --border-color-hover: rgba(255, 134, 62, 0.42);
+  --border-color-active: rgba(255, 168, 86, 0.56);
+
+  // 渐变 - 废土余晖落日熔金渐变
+  --gradient-primary: linear-gradient(135deg, #d9461f 0%, #ff7a38 48%, #f5b95b 100%);
+  --gradient-bg: linear-gradient(180deg, transparent 0%, rgba(14, 8, 9, 0.54) 100%);
+  --gradient-card: linear-gradient(
+    135deg,
+    rgba(255, 122, 56, 0.1) 0%,
+    rgba(232, 168, 76, 0.08) 54%,
+    rgba(62, 201, 188, 0.06) 100%
+  );
+
+  // 阴影 - 落日熔橙与微弱氧化铜绿辉光
+  --shadow-sm: 0 2px 10px rgba(6, 3, 4, 0.56);
+  --shadow-md: 0 6px 22px rgba(6, 3, 4, 0.64);
+  --shadow-lg: 0 12px 38px rgba(6, 3, 4, 0.74);
+  --shadow-glow: 0 0 22px rgba(255, 122, 56, 0.3), 0 0 42px rgba(232, 168, 76, 0.16);
+  --shadow-glow-strong: 0 0 36px rgba(255, 122, 56, 0.46), 0 0 64px rgba(62, 201, 188, 0.18);
+
+  // 滚动条 - 古铜金与落日橙金悬停
+  --scrollbar-thumb: rgba(232, 168, 76, 0.28);
+  --scrollbar-thumb-hover: rgba(255, 148, 76, 0.48);
+
+  // 黑曜锈铁熔金悬浮提示 Token
+  --tooltip-bg: linear-gradient(
+    135deg,
+    rgba(24, 13, 13, 0.95) 0%,
+    rgba(42, 18, 15, 0.95) 100%
+  );
+  --tooltip-solid-bg: rgba(28, 14, 14, 0.96);
+  --tooltip-border: rgba(232, 168, 76, 0.44);
+  --tooltip-shadow:
+    0 12px 28px -8px rgba(6, 3, 4, 0.8),
+    0 0 18px -6px rgba(255, 122, 56, 0.36),
+    inset 0 1px 0 rgba(255, 214, 154, 0.2);
+
+  .el-button--primary {
+    background: linear-gradient(135deg, #d9461f 0%, #ff7a38 48%, #f5b95b 100%);
+    text-shadow: 0 1px 2px rgba(14, 6, 4, 0.44);
+    box-shadow:
+      0 6px 22px -6px rgba(255, 122, 56, 0.48),
+      0 0 0 1px rgba(255, 214, 154, 0.24) inset;
+
+    &:hover {
+      box-shadow:
+        0 10px 28px -6px rgba(255, 122, 56, 0.62),
+        0 0 18px -4px rgba(245, 185, 91, 0.44),
+        0 0 0 1px rgba(255, 236, 200, 0.34) inset;
+    }
+  }
+}
+
+html.wasteland[data-surface='glass'] {
+  --surface-bg: rgba(22, 13, 14, 0.56);
+  --surface-bg-elevated: rgba(26, 15, 16, 0.86);
+  --surface-border: rgba(230, 166, 86, 0.2);
+  --surface-blur: 20px;
+  --surface-shadow:
+    0 18px 42px -18px rgba(6, 3, 4, 0.78),
+    inset 0 1px 0 rgba(255, 210, 152, 0.14);
+}
+
+html.wasteland[data-surface='silk'] {
+  --surface-bg: rgba(26, 15, 16, 0.72);
+  --surface-bg-elevated: rgba(30, 17, 18, 0.91);
+  --surface-border: rgba(255, 176, 116, 0.22);
+  --surface-blur: 14px;
+  --surface-shadow:
+    0 20px 44px -20px rgba(6, 3, 4, 0.74),
+    inset 0 1px 0 rgba(255, 210, 152, 0.14);
+}
+
+html.wasteland[data-surface='minimal'] {
+  --surface-bg: rgba(16, 10, 11, 0.36);
+  --surface-bg-elevated: rgba(22, 13, 14, 0.76);
+  --surface-border: rgba(230, 166, 86, 0.11);
+  --surface-blur: 8px;
+  --surface-shadow:
+    0 10px 26px -14px rgba(6, 3, 4, 0.6),
+    inset 0 1px 0 rgba(255, 210, 152, 0.08);
 }
 
 // ==================== 重置样式 ====================

@@ -464,18 +464,18 @@ export interface OrbitalContrastPalette {
 const SCENE_ORBITAL_PAIRS: Partial<Record<Theme, StudioPalettePair>> = {
   interstellar: { primary: '#ffb703', accent: '#ff5400' },
   gothic: { primary: '#38f2ff', accent: '#a78bfa' },
-  papercut: { primary: '#10f5b2', accent: '#00c2ff' },
+  papercut: { primary: '#26f0c8', accent: '#ffd166' },
   quantum: { primary: '#ff3b9a', accent: '#ffbe0b' },
-  sugarland: { primary: '#38bdf8', accent: '#facc15' },
+  sugarland: { primary: '#ff6bb5', accent: '#2ee6d0' },
   wasteland: { primary: '#00f5ff', accent: '#a3ff12' }
 }
 
 const SCENE_ORBITAL_SURFACE_HUES: Partial<Record<Theme, { h: number; s: number }>> = {
   interstellar: { h: 225 / 360, s: 0.45 },
   gothic: { h: 34 / 360, s: 0.34 },
-  papercut: { h: 275 / 360, s: 0.3 },
-  quantum: { h: 215 / 360, s: 0.52 },
-  sugarland: { h: 335 / 360, s: 0.46 },
+  papercut: { h: 348 / 360, s: 0.34 },
+  quantum: { h: 268 / 360, s: 0.46 },
+  sugarland: { h: 334 / 360, s: 0.5 },
   wasteland: { h: 24 / 360, s: 0.38 }
 }
 

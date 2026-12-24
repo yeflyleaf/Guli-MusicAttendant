@@ -1348,44 +1348,50 @@ const sceneThemes: { value: Theme; labelKey: string; previewGradient: string; ac
   {
     value: 'interstellar',
     labelKey: 'settings.appearance.themeInterstellar',
-    previewGradient: 'linear-gradient(135deg, #060814 0%, #111b3a 60%, #1e1b4b 100%)',
-    accentGlow: 'radial-gradient(circle, rgba(0, 242, 254, 0.45), transparent 70%)',
+    previewGradient: 'linear-gradient(135deg, #020512 0%, #091738 42%, #241958 76%, #040a1d 100%)',
+    accentGlow:
+      'radial-gradient(circle at 22% 24%, rgba(0, 242, 254, 0.56), transparent 46%), radial-gradient(circle at 78% 76%, rgba(139, 92, 246, 0.42), transparent 52%)',
     accentHex: '#00f2fe'
   },
   {
     value: 'gothic',
     labelKey: 'settings.appearance.themeGothic',
-    previewGradient: 'linear-gradient(135deg, #080709 0%, #261219 60%, #1a1410 100%)',
-    accentGlow: 'radial-gradient(circle, rgba(197, 160, 89, 0.45), transparent 70%)',
-    accentHex: '#c5a059'
+    previewGradient: 'linear-gradient(135deg, #09050a 0%, #240f19 38%, #3c1c18 72%, #130a0d 100%)',
+    accentGlow:
+      'radial-gradient(circle at 50% 24%, rgba(169, 29, 54, 0.52), transparent 48%), radial-gradient(circle at 24% 82%, rgba(255, 184, 77, 0.48), transparent 46%), radial-gradient(circle at 78% 82%, rgba(223, 180, 100, 0.42), transparent 46%)',
+    accentHex: '#dfb464'
   },
   {
     value: 'papercut',
     labelKey: 'settings.appearance.themePapercut',
-    previewGradient: 'linear-gradient(135deg, #1a1c29 0%, #2d2642 60%, #45282c 100%)',
-    accentGlow: 'radial-gradient(circle, rgba(255, 236, 179, 0.4), transparent 70%)',
-    accentHex: '#ffecb3'
+    previewGradient: 'linear-gradient(135deg, #0e0914 0%, #2a111d 42%, #4a1922 72%, #141a28 100%)',
+    accentGlow:
+      'radial-gradient(circle at 50% 28%, rgba(255, 232, 168, 0.56), transparent 46%), radial-gradient(circle at 20% 78%, rgba(232, 90, 79, 0.5), transparent 46%), radial-gradient(circle at 82% 78%, rgba(242, 197, 109, 0.42), transparent 48%)',
+    accentHex: '#e85a4f'
   },
   {
     value: 'quantum',
     labelKey: 'settings.appearance.themeQuantum',
-    previewGradient: 'linear-gradient(135deg, #020c1b 0%, #062140 60%, #1f0a47 100%)',
-    accentGlow: 'radial-gradient(circle, rgba(0, 240, 255, 0.45), transparent 70%)',
-    accentHex: '#00f0ff'
+    previewGradient: 'linear-gradient(135deg, #04020b 0%, #14072b 42%, #2d0c4e 74%, #090318 100%)',
+    accentGlow:
+      'radial-gradient(circle at 50% 42%, rgba(184, 107, 255, 0.56), transparent 46%), radial-gradient(circle at 20% 78%, rgba(34, 230, 255, 0.44), transparent 48%), radial-gradient(circle at 82% 24%, rgba(240, 56, 168, 0.48), transparent 48%)',
+    accentHex: '#b86bff'
   },
   {
     value: 'sugarland',
     labelKey: 'settings.appearance.themeSugarland',
-    previewGradient: 'linear-gradient(135deg, #ffe3ee 0%, #fff0f7 55%, #dfffea 100%)',
-    accentGlow: 'radial-gradient(circle, rgba(255, 107, 157, 0.42), transparent 70%)',
-    accentHex: '#ff6b9d'
+    previewGradient: 'linear-gradient(135deg, #dfd0ff 0%, #f7d4f2 28%, #ffd4eb 54%, #ffebd6 78%, #d4f6f0 100%)',
+    accentGlow:
+      'radial-gradient(circle at 20% 24%, rgba(239, 60, 134, 0.48), transparent 46%), radial-gradient(circle at 50% 42%, rgba(255, 224, 114, 0.52), transparent 48%), radial-gradient(circle at 82% 76%, rgba(44, 202, 180, 0.46), transparent 48%), radial-gradient(circle at 76% 22%, rgba(159, 114, 248, 0.36), transparent 44%)',
+    accentHex: '#ef3c86'
   },
   {
     value: 'wasteland',
     labelKey: 'settings.appearance.themeWasteland',
-    previewGradient: 'linear-gradient(145deg, #110d12 0%, #3d1e17 44%, #c45b28 78%, #1a2c29 100%)',
-    accentGlow: 'radial-gradient(circle, rgba(255, 112, 67, 0.45), transparent 70%)',
-    accentHex: '#ff7043'
+    previewGradient: 'linear-gradient(135deg, #090609 0%, #2a1312 38%, #6d2c19 72%, #131c1e 100%)',
+    accentGlow:
+      'radial-gradient(circle at 50% 34%, rgba(255, 122, 61, 0.58), transparent 46%), radial-gradient(circle at 22% 76%, rgba(230, 166, 86, 0.42), transparent 48%), radial-gradient(circle at 80% 76%, rgba(38, 230, 216, 0.44), transparent 48%)',
+    accentHex: '#ff7a3d'
   }
 ]
 
@@ -2828,6 +2834,207 @@ const handleResetSettings = async () => {
     background: rgba(0, 0, 0, 0.25);
   }
 
+  &.scene-interstellar .scene-disc {
+    border-color: rgba(165, 243, 252, 0.78);
+    background: radial-gradient(circle at 30% 28%, #67e8f9 0%, #1d4ed8 46%, #1e1b4b 88%);
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.38);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(165, 243, 252, 0.76);
+      border-top-color: rgba(196, 181, 253, 0.35);
+      transform: translate(-50%, -50%) rotate(-21deg);
+      box-shadow: 0 0 8px rgba(0, 242, 254, 0.32);
+    }
+  }
+
+  &.scene-gothic .scene-disc {
+    border-color: rgba(243, 213, 152, 0.85);
+    background:
+      radial-gradient(circle at 50% 50%, #e7bf70 0%, #a91d36 38%, #1d448f 70%, #14080e 100%);
+    box-shadow:
+      0 0 14px rgba(223, 180, 100, 0.45),
+      0 0 6px rgba(169, 29, 54, 0.42);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 7px;
+      height: 11px;
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      background: linear-gradient(to top, #f97316 0%, #fde68a 60%, #fffbeb 100%);
+      transform: translate(-50%, -54%);
+      box-shadow: 0 0 8px rgba(255, 214, 122, 0.9);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px dashed rgba(243, 213, 152, 0.58);
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &.scene-papercut .scene-disc {
+    border-color: rgba(242, 197, 109, 0.88);
+    background: radial-gradient(circle at 46% 38%, #fff6d9 0%, #f2c56d 38%, #d6453c 72%, #4a111a 100%);
+    box-shadow:
+      0 0 14px rgba(242, 197, 109, 0.48),
+      0 0 7px rgba(232, 90, 79, 0.44);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(to bottom, #ffd87a 0%, #e85a4f 55%, #a82424 100%);
+      border: 1px solid rgba(255, 240, 200, 0.78);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px rgba(255, 212, 118, 0.85);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 226, 152, 0.62);
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &.scene-quantum .scene-disc {
+    border-color: rgba(224, 184, 255, 0.88);
+    background: radial-gradient(circle at 50% 50%, #020006 0%, #020006 44%, #8b3dff 72%, #f038a8 100%);
+    box-shadow:
+      0 0 14px rgba(184, 107, 255, 0.55),
+      0 0 8px rgba(34, 230, 255, 0.42);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.6px solid rgba(34, 230, 255, 0.86);
+      border-right-color: rgba(240, 56, 168, 0.82);
+      border-top-color: rgba(224, 184, 255, 0.4);
+      transform: translate(-50%, -50%) rotate(-14deg);
+      box-shadow: 0 0 10px rgba(184, 107, 255, 0.52);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px dashed rgba(224, 184, 255, 0.58);
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &.scene-sugarland .scene-disc {
+    border-color: rgba(255, 247, 224, 0.96);
+    background:
+      radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 244, 198, 0.9) 18%, transparent 24%),
+      conic-gradient(
+        from 0deg,
+        #ef3c86 0deg,
+        #ffb27d 45deg,
+        #ffe066 95deg,
+        #38dec6 155deg,
+        #6bc8ff 210deg,
+        #9f72f8 275deg,
+        #ff8ec0 325deg,
+        #ef3c86 360deg
+      );
+    box-shadow:
+      0 0 16px rgba(239, 60, 134, 0.5),
+      0 0 10px rgba(44, 202, 180, 0.44),
+      inset 0 0 0 1.5px rgba(244, 182, 76, 0.72);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 4px;
+      width: 7px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      transform: rotate(-32deg);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.2px dashed rgba(244, 182, 76, 0.86);
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &.scene-wasteland .scene-disc {
+    border-color: rgba(255, 168, 92, 0.88);
+    background: radial-gradient(circle at 50% 50%, #0d1618 0%, #1c1110 42%, #7a2d18 76%, #ff7a3d 100%);
+    box-shadow:
+      0 0 14px rgba(255, 122, 61, 0.55),
+      0 0 8px rgba(38, 230, 216, 0.44);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      background: radial-gradient(circle, #e8fffd 0%, #26e6d8 60%, #0e7490 100%);
+      border: 1px solid rgba(255, 226, 178, 0.84);
+      transform: translate(-50%, -50%) rotate(45deg);
+      box-shadow: 0 0 10px rgba(38, 230, 216, 0.92);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px dashed rgba(230, 166, 86, 0.7);
+      transform: translate(-50%, -50%);
+    }
+  }
+
   .scene-caption {
     display: flex;
     align-items: center;
@@ -3845,6 +4052,61 @@ const handleResetSettings = async () => {
 .sil-stage-vinyl .stage-art,
 .sil-stage-halo .stage-art {
   border-radius: 50%;
+}
+
+.sil-preview.sil-stage-halo {
+  gap: 8px;
+}
+
+.sil-stage-halo .stage-art {
+  position: relative;
+  border: none;
+  background: conic-gradient(
+    #38bdf8,
+    #6366f1,
+    #a855f7,
+    #ec4899,
+    #f59e0b,
+    #10b981,
+    #22d3ee,
+    #38bdf8
+  );
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -3.5px;
+    border-radius: 50%;
+    background: conic-gradient(
+      #38bdf8,
+      #6366f1,
+      #a855f7,
+      #ec4899,
+      #f59e0b,
+      #10b981,
+      #22d3ee,
+      #38bdf8
+    );
+    -webkit-mask-image:
+      radial-gradient(circle, transparent 0 58%, #000 60% 100%),
+      repeating-conic-gradient(#000 0deg 8deg, transparent 8deg 24deg);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(circle, transparent 0 58%, #000 60% 100%),
+      repeating-conic-gradient(#000 0deg 8deg, transparent 8deg 24deg);
+    mask-composite: intersect;
+    opacity: 0.9;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: rgba(var(--bg-secondary-rgb), 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
 }
 
 .sil-stage-poster .stage-art {
